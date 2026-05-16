@@ -594,6 +594,22 @@ tr:last-child td {
   background: rgba(88, 166, 255, 0.05);
 }
 
+.evidence-list {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid rgba(139, 148, 158, 0.22);
+  border-radius: 8px;
+  background: rgba(139, 148, 158, 0.05);
+}
+
+.evidence-item {
+  display: grid;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
 .settings-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(220px, 1fr));

@@ -153,7 +153,10 @@
     "notesPlaceholder": "操作员备注",
     "emailSubjectPlaceholder": "授权测试邮箱标题",
     "emailBodyPlaceholder": "粘贴授权测试邮件正文",
-    "saveInboxEvidence": "保存邮箱证据"
+    "saveInboxEvidence": "保存邮箱证据",
+    "inboxEvidence": "邮箱证据",
+    "evidenceLinks": "链接",
+    "evidenceCodeDetected": "已识别验证码"
   },
   "browserSessions": {
     "handoff": "浏览器接管",

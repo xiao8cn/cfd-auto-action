@@ -452,6 +452,19 @@ export default async function Home() {
                   <p>{task.instructions}</p>
                   <p className="mono">{task.browserSessionRef}</p>
                   {task.auditTrail.length > 0 ? <p>{task.auditTrail.at(-1)}</p> : null}
+                  {task.inboxEvidence.length > 0 ? (
+                    <div className="evidence-list">
+                      <strong>{t("tasks.inboxEvidence")}</strong>
+                      {task.inboxEvidence.map((evidence) => (
+                        <div className="evidence-item" key={evidence.id}>
+                          <p className="mono">{evidence.subject}</p>
+                          <p>{evidence.redactedTextPreview}</p>
+                          <span className="badge blue">{t("tasks.evidenceLinks")}: {evidence.links.length}</span>
+                          {evidence.code ? <span className="badge yellow">{t("tasks.evidenceCodeDetected")}</span> : null}
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                   {sessionsByTaskId.get(task.id) ? (
                     <div className="session-box">
                       <strong>{t("browserSessions.handoff")}</strong>

@@ -124,6 +124,37 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
 
       <section className="section">
         <div className="section-header">
+          <h3>{t("sections.humanTasks")}</h3>
+          <span className="badge blue">{detail.humanTasks.length}</span>
+        </div>
+        <div className="task-list">
+          {detail.humanTasks.map((task) => (
+            <article className="task" key={task.id}>
+              <h4>
+                {task.reason} <span className="badge yellow">{task.status}</span>
+              </h4>
+              <p>{task.instructions}</p>
+              <p className="mono">{task.browserSessionRef}</p>
+              {task.inboxEvidence.length > 0 ? (
+                <div className="evidence-list">
+                  <strong>{t("tasks.inboxEvidence")}</strong>
+                  {task.inboxEvidence.map((evidence) => (
+                    <div className="evidence-item" key={evidence.id}>
+                      <p className="mono">{evidence.subject}</p>
+                      <p>{evidence.redactedTextPreview}</p>
+                      <span className="badge blue">{t("tasks.evidenceLinks")}: {evidence.links.length}</span>
+                      {evidence.code ? <span className="badge yellow">{t("tasks.evidenceCodeDetected")}</span> : null}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-header">
           <h3>{t("sections.businessDiffs")}</h3>
           <span className="badge blue">{detail.businessDiffs.length}</span>
         </div>

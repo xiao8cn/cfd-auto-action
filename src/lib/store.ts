@@ -16,6 +16,7 @@ import type {
   FlowStage,
   FlowStep,
   HumanTask,
+  HumanTaskWithEvidence,
   MaterializedLiveProbe,
   ResumeCheckpoint,
   RunBatch,
@@ -49,6 +50,7 @@ import {
   latestAcceptedVisualDiffDecisionsByStage,
 } from "@/lib/baseline-review";
 import { canCreateResumeCheckpointForTask } from "@/lib/human-task-completion";
+import { attachEvidenceToHumanTasks } from "@/lib/human-task-evidence";
 import { createProfileQuality, summarizeProfileQuality } from "@/lib/profile-quality";
 import { createAutomationReport, type AutomationReport } from "@/lib/reporting";
 import {
@@ -925,10 +927,11 @@ export async function getRunDetail(
       return undefined;
     }
     const run = dbRowToRun(runRows[0]);
-    const [steps, artifacts, humanTasks, browserSessions, resumeCheckpoints, businessSnapshots, businessDiffs, changes] = await Promise.all([
+    const [steps, artifacts, humanTasks, inboxEvidence, browserSessions, resumeCheckpoints, businessSnapshots, businessDiffs, changes] = await Promise.all([
       sql`select * from flow_steps where run_id = ${id} order by started_at`,
       sql`select * from artifacts where run_id = ${id} order by created_at`,
       sql`select * from human_tasks where run_id = ${id} order by created_at desc`,
+      sql`select * from test_inbox_evidence where run_id = ${id} order by created_at desc`,
       sql`select * from browser_sessions where run_id = ${id} order by created_at desc`,
       sql`select * from resume_checkpoints where run_id = ${id} order by created_at desc`,
       sql`select * from step_business_snapshots where run_id = ${id} order by created_at`,
@@ -936,12 +939,16 @@ export async function getRunDetail(
       sql`select * from change_records where current_run_id = ${id} order by created_at desc`,
     ]);
     const artifactList = artifacts.map(dbRowToArtifact);
+    const taskList = attachEvidenceToHumanTasks(
+      humanTasks.map(dbRowToHumanTask),
+      inboxEvidence.map(dbRowToTestInboxEvidence),
+    );
     const changeList = changes.map(dbRowToChange);
     return {
       run,
       steps: steps.map(dbRowToStep),
       artifacts: artifactList,
-      humanTasks: humanTasks.map(dbRowToHumanTask),
+      humanTasks: taskList,
       browserSessions: browserSessions.map(dbRowToBrowserSession),
       resumeCheckpoints: resumeCheckpoints.map(dbRowToResumeCheckpoint),
       businessSnapshots: businessSnapshots.map(dbRowToBusinessSnapshot),
@@ -1089,11 +1096,17 @@ export async function cleanupExpiredArtifacts(
   }
 }
 
-export async function listHumanTasks(): Promise<HumanTask[]> {
+export async function listHumanTasks(): Promise<HumanTaskWithEvidence[]> {
   const sql = getDb();
   try {
-    const rows = await sql`select * from human_tasks order by created_at desc`;
-    return rows.map(dbRowToHumanTask);
+    const [taskRows, evidenceRows] = await Promise.all([
+      sql`select * from human_tasks order by created_at desc`,
+      sql`select * from test_inbox_evidence order by created_at desc`,
+    ]);
+    return attachEvidenceToHumanTasks(
+      taskRows.map(dbRowToHumanTask),
+      evidenceRows.map(dbRowToTestInboxEvidence),
+    );
   } catch (err) {
     throw new Error(`listHumanTasks failed: ${err instanceof Error ? err.message : String(err)}`);
   }

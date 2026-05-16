@@ -272,6 +272,10 @@ export type TestInboxEvidence = {
   auditTrail: string[];
 };
 
+export type HumanTaskWithEvidence = HumanTask & {
+  inboxEvidence: TestInboxEvidence[];
+};
+
 export type BrowserSession = {
   id: string;
   runId: string;
@@ -454,7 +458,7 @@ export type RunDetail = {
   run: AutomationRun;
   steps: FlowStep[];
   artifacts: Artifact[];
-  humanTasks: HumanTask[];
+  humanTasks: HumanTaskWithEvidence[];
   browserSessions: BrowserSession[];
   resumeCheckpoints: ResumeCheckpoint[];
   businessSnapshots: StepBusinessSnapshot[];

@@ -1,0 +1,91 @@
+import { describe, expect, it } from "vitest";
+import {
+  getBrokerScriptProfile,
+  selectSignupCandidateForProfile,
+} from "@/lib/broker-script-profiles";
+
+describe("broker script profiles", () => {
+  const cfdBrokerProfiles = [
+    ["fusion-markets", "Fusion Markets CFD onboarding profile"],
+    ["fp-markets", "FP Markets CFD onboarding profile"],
+    ["blackbull-markets", "BlackBull Markets CFD onboarding profile"],
+    ["pepperstone", "Pepperstone CFD onboarding profile"],
+    ["global-prime", "Global Prime CFD onboarding profile"],
+    ["xm", "XM CFD onboarding profile"],
+    ["etoro", "eToro CFD onboarding profile"],
+    ["avatrade", "AvaTrade CFD onboarding profile"],
+    ["activtrades", "ActivTrades CFD onboarding profile"],
+    ["axi", "Axi CFD onboarding profile"],
+    ["plus500", "Plus500 CFD onboarding profile"],
+  ] as const;
+
+  it.each([
+    ["plus500", "Plus500 CFD onboarding profile"],
+    ["etoro", "eToro CFD onboarding profile"],
+    ["avatrade", "AvaTrade CFD onboarding profile"],
+  ])("provides a broker-specific profile for %s", (brokerId, expectedName) => {
+    const profile = getBrokerScriptProfile(brokerId);
+
+    expect(profile.name).toBe(expectedName);
+    expect(profile.brokerId).toBe(brokerId);
+    expect(profile.version).toMatch(/^v\d+/);
+    expect(profile.onboardingEntryHints.length).toBeGreaterThan(0);
+  });
+
+  it.each(cfdBrokerProfiles)("covers the CFD target pool with profile %s", (brokerId, expectedName) => {
+    const profile = getBrokerScriptProfile(brokerId);
+
+    expect(profile.id).toBe(`${brokerId}-cfd-onboarding-v1`);
+    expect(profile.name).toBe(expectedName);
+    expect(profile.onboardingEntryHints[0].hrefIncludes.join(" ")).toContain(brokerId.split("-")[0]);
+  });
+
+  it("selects a profile-specific signup candidate before a generic account link", () => {
+    const profile = getBrokerScriptProfile("plus500");
+
+    const candidate = selectSignupCandidateForProfile(profile, [
+      { text: "Open Account", href: "https://example.test/open-account" },
+      { text: "Start Trading", href: "https://www.plus500.com/en/trading" },
+    ]);
+
+    expect(candidate).toEqual({
+      text: "Start Trading",
+      href: "https://www.plus500.com/en/trading",
+      matchedBy: "profile",
+      matchedHint: "plus500-start-trading",
+    });
+  });
+
+  it("falls back to the generic onboarding profile for unknown brokers", () => {
+    const profile = getBrokerScriptProfile("unknown-broker");
+
+    expect(profile.id).toBe("generic-onboarding-v1");
+    expect(selectSignupCandidateForProfile(profile, [{ text: "Register", href: "https://broker.test/register" }])).toMatchObject({
+      href: "https://broker.test/register",
+      matchedBy: "generic",
+    });
+  });
+
+  it("models defensive verifications as human checkpoints only", () => {
+    const profiles = cfdBrokerProfiles.map(([brokerId]) => getBrokerScriptProfile(brokerId));
+
+    for (const profile of profiles) {
+      expect(profile.defensiveCheckpoints).toEqual(
+        expect.arrayContaining(["cloudflare", "captcha", "slider", "email", "mfa", "kyc", "poa"]),
+      );
+      expect(profile.disallowedActions).toEqual(
+        expect.arrayContaining(["captcha-solving-service", "verification-bypass", "synthetic-identity-submission"]),
+      );
+      expect(profile.operatorGuidance.join(" ").toLowerCase()).not.toMatch(/bypass|solve captcha|disable cloudflare/);
+    }
+  });
+
+  it.each(["plus500", "fusion-markets", "fp-markets"])("%s has a deep priority onboarding profile", (brokerId) => {
+    const profile = getBrokerScriptProfile(brokerId);
+
+    expect(profile.id).toContain(brokerId);
+    expect(profile.signupCandidates.length).toBeGreaterThanOrEqual(2);
+    expect(profile.defensiveCheckpoints).toContain("email");
+    expect(profile.assistedStages).toEqual(expect.arrayContaining(["kyc", "poa", "deposit-gate"]));
+  });
+});

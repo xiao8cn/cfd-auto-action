@@ -1,0 +1,72 @@
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  closeBrowserSessionTakeover,
+  getBrowserSessionTakeoverStatus,
+  prepareBrowserSessionOpen,
+} from "@/lib/browser-session-takeover";
+import type { BrowserSession } from "@/lib/types";
+
+describe("browser session takeover", () => {
+  it("prepares an operator handoff only when storage state exists", async () => {
+    const rootDir = await fs.mkdtemp(path.join(os.tmpdir(), "otacation-takeover-"));
+    const storageStatePath = path.join(rootDir, "storage-state.json");
+    await fs.writeFile(storageStatePath, JSON.stringify({ cookies: [], origins: [] }), "utf8");
+
+    const session: BrowserSession = {
+      id: "pw-session-run-plus500-1",
+      runId: "run-plus500-1",
+      humanTaskId: "task-run-plus500-1",
+      brokerId: "plus500",
+      brokerName: "Plus500",
+      status: "handoff-required",
+      pausedStage: "official-site",
+      handoffUrl: "https://www.plus500.com/",
+      storageStatePath,
+      contextPath: rootDir,
+      createdAt: "2026-05-16T10:00:00.000Z",
+      updatedAt: "2026-05-16T10:00:00.000Z",
+      expiresAt: "2026-05-16T22:00:00.000Z",
+      lastKnownUrl: "https://www.plus500.com/",
+      takeoverInstructions: "Do not bypass defensive checks.",
+      auditTrail: [],
+    };
+
+    await expect(prepareBrowserSessionOpen(session)).resolves.toMatchObject({
+      sessionId: session.id,
+      mode: "prepare",
+      status: "operator-active",
+      handoffUrl: session.handoffUrl,
+      storageStatePath,
+      auditMessage: expect.stringContaining("prepared"),
+    });
+  });
+
+  it("rejects missing storage state instead of opening a broken handoff", async () => {
+    const session = {
+      id: "missing-session",
+      storageStatePath: "/tmp/does-not-exist/storage-state.json",
+    } as BrowserSession;
+
+    await expect(prepareBrowserSessionOpen(session)).rejects.toThrow("Storage state not found");
+  });
+
+  it("reports inactive takeover ids without throwing", () => {
+    expect(getBrowserSessionTakeoverStatus("takeover-missing")).toEqual({
+      takeoverId: "takeover-missing",
+      active: false,
+    });
+  });
+
+  it("returns a closed=false result for missing takeover ids", async () => {
+    await expect(closeBrowserSessionTakeover("takeover-missing")).resolves.toMatchObject({
+      takeoverId: "takeover-missing",
+      closed: false,
+      status: "operator-active",
+      storageStateSaved: false,
+      auditMessage: expect.stringContaining("not active"),
+    });
+  });
+});

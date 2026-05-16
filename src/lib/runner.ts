@@ -1,7 +1,9 @@
 import { createArtifactPolicy, isSensitiveStep } from "@/lib/privacy";
+import { createBrowserSessionForTask } from "@/lib/browser-session";
 import type {
   Artifact,
   AutomationRun,
+  BrowserSession,
   BrokerTarget,
   FlowStage,
   FlowStep,
@@ -44,6 +46,7 @@ export type MaterializedRun = {
   steps: FlowStep[];
   artifacts: Artifact[];
   humanTasks: HumanTask[];
+  browserSessions: BrowserSession[];
 };
 
 export function createMockRunnerEvents(target: BrokerTarget): RunnerEvent[] {
@@ -96,7 +99,7 @@ export function createMockRunnerEvents(target: BrokerTarget): RunnerEvent[] {
     },
     {
       type: "artifact-requested",
-      stepId: "step-5",
+      stepId: "step-4",
       stage: "kyc",
       url: `${target.canonicalUrl.replace(/\/$/, "")}/identity-verification`,
       uri: `/artifacts/${target.id}/kyc.png`,
@@ -125,10 +128,11 @@ export function materializeRunnerEvents(target: BrokerTarget, events: RunnerEven
   const steps: FlowStep[] = [];
   const artifacts: Artifact[] = [];
   const humanTasks: HumanTask[] = [];
+  const browserSessions: BrowserSession[] = [];
 
   for (const event of events) {
     if (event.type === "step") {
-      const id = `step-${steps.length + 1}`;
+      const id = stepIdForRun(runId, steps.length + 1);
       steps.push({
         id,
         runId,
@@ -148,10 +152,11 @@ export function materializeRunnerEvents(target: BrokerTarget, events: RunnerEven
     }
 
     if (event.type === "artifact-requested") {
+      const stepNumber = Number(event.stepId.replace("step-", ""));
       artifacts.push(
         createArtifactPolicy({
           runId,
-          stepId: event.stepId,
+          stepId: Number.isFinite(stepNumber) ? stepIdForRun(runId, stepNumber) : event.stepId,
           kind: "screenshot",
           stage: event.stage,
           url: event.url,
@@ -161,7 +166,7 @@ export function materializeRunnerEvents(target: BrokerTarget, events: RunnerEven
     }
 
     if (event.type === "human-task") {
-      humanTasks.push({
+      const task: HumanTask = {
         id: `task-${runId}-${humanTasks.length + 1}`,
         runId,
         brokerId: target.id,
@@ -174,7 +179,15 @@ export function materializeRunnerEvents(target: BrokerTarget, events: RunnerEven
         auditTrail: [
           `Runner paused at ${event.stage}. Verification must be completed by an authorized operator.`,
         ],
-      });
+      };
+      humanTasks.push(task);
+      browserSessions.push(
+        createBrowserSessionForTask(task, {
+          handoffUrl: event.url,
+          pausedStage: event.stage,
+          createdAt: task.createdAt,
+        }),
+      );
     }
 
     if (event.type === "summary") {
@@ -186,5 +199,9 @@ export function materializeRunnerEvents(target: BrokerTarget, events: RunnerEven
     }
   }
 
-  return { run, steps, artifacts, humanTasks };
+  return { run, steps, artifacts, humanTasks, browserSessions };
+}
+
+function stepIdForRun(runId: string, stepNumber: number) {
+  return `${runId}-step-${stepNumber}`;
 }

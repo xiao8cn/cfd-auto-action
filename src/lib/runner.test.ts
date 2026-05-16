@@ -4,10 +4,10 @@ import { createMockRunnerEvents, materializeRunnerEvents } from "@/lib/runner";
 
 describe("runner event materialization", () => {
   it("materializes normalized steps, artifacts, and human tasks", () => {
-    const [target] = createBestBrokersSnapshot({ topN: 1 }).targets;
+    const [target] = createBestBrokersSnapshot({ targetLimit: 1 }).targets;
     const materialized = materializeRunnerEvents(target, createMockRunnerEvents(target));
 
-    expect(materialized.run.brokerName).toBe("ActivTrades");
+    expect(materialized.run.brokerName).toBe("Fusion Markets");
     expect(materialized.run.status).toBe("paused");
     expect(materialized.steps.map((step) => step.stage)).toContain("source-monitor");
     expect(materialized.steps.map((step) => step.stage)).toContain("kyc");
@@ -17,12 +17,20 @@ describe("runner event materialization", () => {
     });
   });
 
-  it("does not persist a raw screenshot for the mock KYC step", () => {
-    const [target] = createBestBrokersSnapshot({ topN: 1 }).targets;
+  it("persists raw KYC screenshots for controlled test-only comparison", () => {
+    const [target] = createBestBrokersSnapshot({ targetLimit: 1 }).targets;
     const materialized = materializeRunnerEvents(target, createMockRunnerEvents(target));
-    const skipped = materialized.artifacts.find((artifact) => artifact.privacy === "skipped-sensitive");
+    const sensitiveRaw = materialized.artifacts.find((artifact) => artifact.privacy === "sensitive-raw");
 
-    expect(skipped).toBeDefined();
-    expect(skipped?.uri).toBeUndefined();
+    expect(sensitiveRaw).toBeDefined();
+    expect(sensitiveRaw?.uri).toContain("/kyc.png");
+  });
+
+  it("links every artifact to a materialized step", () => {
+    const [target] = createBestBrokersSnapshot({ targetLimit: 1 }).targets;
+    const materialized = materializeRunnerEvents(target, createMockRunnerEvents(target));
+    const stepIds = new Set(materialized.steps.map((step) => step.id));
+
+    expect(materialized.artifacts.every((artifact) => stepIds.has(artifact.stepId))).toBe(true);
   });
 });

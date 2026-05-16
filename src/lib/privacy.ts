@@ -1,4 +1,4 @@
-import type { Artifact, ArtifactKind, FlowStage } from "@/lib/types";
+import type { Artifact, ArtifactKind, FlowStage, SensitiveArtifactPolicy } from "@/lib/types";
 
 const sensitiveStages = new Set<FlowStage>(["kyc", "poa", "suitability"]);
 
@@ -33,15 +33,17 @@ export function createArtifactPolicy(input: {
   url: string;
   requestedUri?: string;
   labels?: string[];
+  sensitiveArtifactPolicy?: SensitiveArtifactPolicy;
 }): Artifact {
   const createdAt = new Date().toISOString();
+  const policy = input.sensitiveArtifactPolicy ?? "allow-raw-test-only";
   const sensitive = isSensitiveStep({
     stage: input.stage,
     url: input.url,
     labels: input.labels,
   });
 
-  if (sensitive && input.kind === "screenshot") {
+  if (sensitive && input.kind === "screenshot" && policy !== "allow-raw-test-only") {
     return {
       id: `artifact-${input.stepId}-${input.kind}`,
       runId: input.runId,
@@ -59,7 +61,7 @@ export function createArtifactPolicy(input: {
     runId: input.runId,
     stepId: input.stepId,
     kind: input.kind,
-    privacy: "non-sensitive",
+    privacy: sensitive ? "sensitive-raw" : "non-sensitive",
     uri: input.requestedUri,
     createdAt,
     retentionDays: 30,

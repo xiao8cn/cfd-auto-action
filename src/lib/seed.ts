@@ -1,5 +1,6 @@
+import fs from "node:fs/promises";
+import path from "node:path";
 import { createBestBrokersSnapshot } from "@/lib/bestbrokers";
-import { createMockRunnerEvents, materializeRunnerEvents } from "@/lib/runner";
 import type {
   Artifact,
   AutomationRun,
@@ -11,6 +12,38 @@ import type {
 } from "@/lib/types";
 import type postgres from "postgres";
 
+let schemaEnsurePromise: Promise<void> | null = null;
+
+export async function ensureSchema(sql: postgres.Sql) {
+  if (schemaEnsurePromise) {
+    return schemaEnsurePromise;
+  }
+
+  schemaEnsurePromise = applySchema(sql).catch((err) => {
+    schemaEnsurePromise = null;
+    throw err;
+  });
+
+  return schemaEnsurePromise;
+}
+
+async function applySchema(sql: postgres.Sql) {
+  const schemaPath = path.join(/*turbopackIgnore: true*/ process.cwd(), "src", "lib", "schema.sql");
+  const schemaSql = await fs.readFile(schemaPath, "utf8");
+  const statements = schemaSql
+    .split(";")
+    .map((statement) => statement.trim())
+    .filter(Boolean);
+
+  for (const statement of statements) {
+    await sql.unsafe(`${statement};`);
+  }
+}
+
+export function resetSchemaEnsureForTests() {
+  schemaEnsurePromise = null;
+}
+
 async function insertSnapshot(sql: postgres.Sql, snapshot: BestBrokersSnapshot) {
   await sql`
     insert into bestbrokers_snapshots (
@@ -20,7 +53,7 @@ async function insertSnapshot(sql: postgres.Sql, snapshot: BestBrokersSnapshot) 
       ${snapshot.capturedAt},
       ${snapshot.sourceUrl},
       ${snapshot.sourceStatus},
-      ${snapshot.topN},
+      ${snapshot.targetCount},
       ${snapshot.brokerCount},
       ${snapshot.notes},
       ${sql.json(snapshot)}
@@ -160,17 +193,27 @@ async function insertChange(sql: postgres.Sql, change: ChangeRecord) {
 }
 
 export async function seedDatabase(sql: postgres.Sql): Promise<{ seeded: boolean }> {
-  const existing = await sql`select 1 from broker_targets limit 1`;
-  if (existing.length > 0) {
+  await ensureSchema(sql);
+
+  const existing = await sql`select name from broker_targets order by bestbrokers_rank limit 1`;
+  if (existing.length > 0 && existing[0].name === "Fusion Markets") {
     return { seeded: false };
   }
 
   try {
     await sql.begin(async (trx) => {
       const db = trx as unknown as postgres.Sql;
+      await db`delete from artifacts`;
+      await db`delete from browser_sessions`;
+      await db`delete from human_tasks`;
+      await db`delete from flow_steps`;
+      await db`delete from change_records`;
+      await db`delete from automation_runs`;
+      await db`delete from broker_targets`;
+      await db`delete from bestbrokers_snapshots`;
+
       const initialSnapshot = createBestBrokersSnapshot({
         capturedAt: "2026-05-16T01:30:00.000Z",
-        topN: 20,
         sourceStatus: "fallback-seed",
       });
 
@@ -186,6 +229,7 @@ export async function seedDatabase(sql: postgres.Sql): Promise<{ seeded: boolean
         await insertBrokerTarget(db, target);
       }
 
+      const { createMockRunnerEvents, materializeRunnerEvents } = await import("@/lib/runner");
       const firstMaterialized = materializeRunnerEvents(
         initialSnapshot.targets[0],
         createMockRunnerEvents(initialSnapshot.targets[0]),
@@ -223,20 +267,20 @@ export async function seedDatabase(sql: postgres.Sql): Promise<{ seeded: boolean
 
       const changes: ChangeRecord[] = [
         {
-          id: "change-rank-activtrades",
-          brokerId: "activtrades",
-          brokerName: "ActivTrades",
-          changedArea: "BestBrokers Top 20",
+          id: "change-cfd-fusion-markets",
+          brokerId: "fusion-markets",
+          brokerName: "Fusion Markets",
+          changedArea: "BestBrokers CFD brokers",
           severity: "medium",
           analystDecision: "new",
           summary:
-            "Initial Top 20 snapshot created from BestBrokers source seed. Awaiting live refresh confirmation.",
+            "Initial CFD broker snapshot created from BestBrokers source seed. Awaiting live refresh confirmation.",
           createdAt: "2026-05-16T01:35:00.000Z",
         },
         {
-          id: "change-kyc-admiral",
-          brokerId: "admiral-markets",
-          brokerName: "Admiral Markets",
+          id: "change-kyc-fp-markets",
+          brokerId: "fp-markets",
+          brokerName: "FP Markets",
           currentRunId: secondMaterialized.run.id,
           changedArea: "Onboarding copy",
           severity: "low",

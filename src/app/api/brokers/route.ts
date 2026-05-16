@@ -16,10 +16,10 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { refresh?: boolean; topN?: number };
+  const body = (await request.json().catch(() => ({}))) as { refresh?: boolean; targetLimit?: number };
 
   if (body.refresh) {
-    const snapshot = await fetchBestBrokersSnapshot(body.topN ?? 20);
+    const snapshot = await fetchBestBrokersSnapshot(body.targetLimit);
     await replaceSourceSnapshot(snapshot);
   }
 

@@ -1,6 +1,7 @@
 import { ActionPanel } from "@/components/action-panel";
 import { getBrokerMatrix, getOperationalSummary, getRunDetail, listChanges, listHumanTasks, listRuns } from "@/lib/store";
 import type { FlowStage, StepStatus } from "@/lib/types";
+import { getTranslations } from "next-intl/server";
 import {
   AlertTriangle,
   BarChart3,
@@ -18,16 +19,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 
-const stageLabels: Array<[FlowStage, string]> = [
-  ["official-site", "Site"],
-  ["signup", "Signup"],
-  ["email-verification", "Email"],
-  ["profile", "Profile"],
-  ["suitability", "Suit"],
-  ["kyc", "KYC"],
-  ["poa", "POA"],
-];
-
 const statusTone: Record<string, string> = {
   completed: "green",
   passed: "green",
@@ -39,6 +30,18 @@ const statusTone: Record<string, string> = {
 };
 
 export default async function Home() {
+  const t = await getTranslations();
+
+  const stageLabels: Array<[FlowStage, string]> = [
+    ["official-site", t("stages.official-site")],
+    ["signup", t("stages.signup")],
+    ["email-verification", t("stages.email-verification")],
+    ["profile", t("stages.profile")],
+    ["suitability", t("stages.suitability")],
+    ["kyc", t("stages.kyc")],
+    ["poa", t("stages.poa")],
+  ];
+
   const [summary, matrix, runs, humanTasks, changes] = await Promise.all([
     getOperationalSummary(),
     getBrokerMatrix(),
@@ -56,28 +59,28 @@ export default async function Home() {
             <Bot size={20} />
           </div>
           <div>
-            <h1>Otacation</h1>
-            <p>Broker flow monitor</p>
+            <h1>{t("brand.title")}</h1>
+            <p>{t("brand.subtitle")}</p>
           </div>
         </div>
         <nav className="nav" aria-label="Primary navigation">
           <a className="nav-item active" href="#dashboard">
-            <BarChart3 size={16} /> Dashboard
+            <BarChart3 size={16} /> {t("nav.dashboard")}
           </a>
           <a className="nav-item" href="#source">
-            <Database size={16} /> BestBrokers Monitor
+            <Database size={16} /> {t("nav.source")}
           </a>
           <a className="nav-item" href="#matrix">
-            <ListChecks size={16} /> Broker Matrix
+            <ListChecks size={16} /> {t("nav.matrix")}
           </a>
           <a className="nav-item" href="#tasks">
-            <CirclePause size={16} /> Human Tasks
+            <CirclePause size={16} /> {t("nav.tasks")}
           </a>
           <a className="nav-item" href="#changes">
-            <FileDiff size={16} /> Change Log
+            <FileDiff size={16} /> {t("nav.changes")}
           </a>
           <a className="nav-item" href="#settings">
-            <Settings size={16} /> Settings
+            <Settings size={16} /> {t("nav.settings")}
           </a>
         </nav>
       </aside>
@@ -95,18 +98,18 @@ export default async function Home() {
         </div>
 
         <section className="grid metrics" aria-label="Operational summary">
-          <Metric icon={<Globe2 size={15} />} label="Top N targets" value={summary.topN} />
-          <Metric icon={<ShieldCheck size={15} />} label="Enabled brokers" value={summary.enabledTargets} />
-          <Metric icon={<Clock3 size={15} />} label="Runs recorded" value={summary.runs} />
-          <Metric icon={<CirclePause size={15} />} label="Paused runs" value={summary.pausedRuns} />
-          <Metric icon={<AlertTriangle size={15} />} label="Human tasks" value={summary.openHumanTasks} />
-          <Metric icon={<History size={15} />} label="Changes" value={summary.changes} />
+          <Metric icon={<Globe2 size={15} />} label={t("metrics.topN")} value={summary.topN} />
+          <Metric icon={<ShieldCheck size={15} />} label={t("metrics.enabledBrokers")} value={summary.enabledTargets} />
+          <Metric icon={<Clock3 size={15} />} label={t("metrics.runsRecorded")} value={summary.runs} />
+          <Metric icon={<CirclePause size={15} />} label={t("metrics.pausedRuns")} value={summary.pausedRuns} />
+          <Metric icon={<AlertTriangle size={15} />} label={t("metrics.humanTasks")} value={summary.openHumanTasks} />
+          <Metric icon={<History size={15} />} label={t("metrics.changes")} value={summary.changes} />
         </section>
 
         <section className="section" id="source">
           <div className="section-header">
             <div>
-              <h3>BestBrokers Monitor</h3>
+              <h3>{t("sections.sourceMonitor")}</h3>
               <p>
                 Source status: <span className={`badge ${summary.sourceStatus === "live" ? "green" : "yellow"}`}>{summary.sourceStatus}</span>{" "}
                 captured <span className="mono">{summary.sourceCapturedAt}</span>
@@ -118,12 +121,12 @@ export default async function Home() {
             <table>
               <thead>
                 <tr>
-                  <th>Rank</th>
-                  <th>Broker</th>
-                  <th>Official Site</th>
-                  <th>Script Profile</th>
-                  <th>Last Run</th>
-                  <th>Open Tasks</th>
+                  <th>{t("table.rank")}</th>
+                  <th>{t("table.broker")}</th>
+                  <th>{t("table.officialSite")}</th>
+                  <th>{t("table.scriptProfile")}</th>
+                  <th>{t("table.lastRun")}</th>
+                  <th>{t("table.openTasks")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -146,9 +149,9 @@ export default async function Home() {
                     <td className="mono">{broker.scriptProfile}</td>
                     <td>
                       {broker.latestRun ? (
-                        <span className={`badge ${statusTone[broker.latestRun.status]}`}>{broker.latestRun.status}</span>
+                        <span className={`badge ${statusTone[broker.latestRun.status]}`}>{t(`status.${broker.latestRun.status}`)}</span>
                       ) : (
-                        <span className="badge">not-run</span>
+                        <span className="badge">{t("status.notRun")}</span>
                       )}
                     </td>
                     <td>
@@ -164,7 +167,7 @@ export default async function Home() {
         <section className="section" id="matrix">
           <div className="section-header">
             <div>
-              <h3>Broker Matrix</h3>
+              <h3>{t("sections.brokerMatrix")}</h3>
               <p>Stage status across the Top 20 automation target pool.</p>
             </div>
             <div className="stage-grid" aria-label="Stage legend">
@@ -179,10 +182,10 @@ export default async function Home() {
             <table>
               <thead>
                 <tr>
-                  <th>Broker</th>
-                  <th>Stages</th>
-                  <th>Latest Summary</th>
-                  <th>Changes</th>
+                  <th>{t("table.broker")}</th>
+                  <th>{t("table.stages")}</th>
+                  <th>{t("table.latestSummary")}</th>
+                  <th>{t("metrics.changes")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -198,7 +201,7 @@ export default async function Home() {
                         ))}
                       </div>
                     </td>
-                    <td className="muted">{broker.latestRun?.summary ?? "No automation run yet."}</td>
+                    <td className="muted">{broker.latestRun?.summary ?? t("errors.runNotFound")}</td>
                     <td>
                       <span className={`badge ${broker.changeCount > 0 ? "blue" : ""}`}>{broker.changeCount}</span>
                     </td>
@@ -213,7 +216,7 @@ export default async function Home() {
           <section className="section">
             <div className="section-header">
               <div>
-                <h3>Latest Run Detail</h3>
+                <h3>{t("sections.latestRun")}</h3>
                 <p>Timeline and privacy handling for the most recent run.</p>
               </div>
               {latestDetail ? <span className={`badge ${statusTone[latestDetail.run.status]}`}>{latestDetail.run.status}</span> : null}
@@ -222,7 +225,7 @@ export default async function Home() {
               {latestDetail?.steps.map((step) => (
                 <article className="timeline-item" key={step.id}>
                   <div>
-                    <span className={`badge ${statusTone[step.status]}`}>{step.status}</span>
+                    <span className={`badge ${statusTone[step.status]}`}>{t(`status.${step.status}`)}</span>
                     <p className="mono">{step.stage}</p>
                   </div>
                   <div>
@@ -231,22 +234,22 @@ export default async function Home() {
                   </div>
                   {step.sensitive ? (
                     <span className="badge red">
-                      <Lock size={13} /> sensitive
+                      <Lock size={13} /> {t("privacy.sensitive")}
                     </span>
                   ) : (
                     <span className="badge green">
-                      <Check size={13} /> capturable
+                      <Check size={13} /> {t("privacy.capturable")}
                     </span>
                   )}
                 </article>
-              )) ?? <p className="muted">No runs yet.</p>}
+              )) ?? <p className="muted">{t("errors.runNotFound")}</p>}
             </div>
           </section>
 
           <section className="section" id="tasks">
             <div className="section-header">
               <div>
-                <h3>Human Task Queue</h3>
+                <h3>{t("sections.humanTasks")}</h3>
                 <p>Verification checkpoints that require authorized operator action.</p>
               </div>
             </div>
@@ -260,7 +263,7 @@ export default async function Home() {
                   <p className="mono">{task.browserSessionRef}</p>
                 </article>
               ))}
-              {humanTasks.length === 0 ? <p className="muted">No open human tasks.</p> : null}
+              {humanTasks.length === 0 ? <p className="muted">{t("errors.taskNotFound")}</p> : null}
             </div>
           </section>
         </div>
@@ -268,7 +271,7 @@ export default async function Home() {
         <section className="section" id="changes">
           <div className="section-header">
             <div>
-              <h3>Change Log</h3>
+              <h3>{t("sections.changeLog")}</h3>
               <p>BestBrokers ranking deltas and broker onboarding changes.</p>
             </div>
           </div>
@@ -287,7 +290,7 @@ export default async function Home() {
         </section>
 
         <p className="footer-note" id="settings">
-          Safety policy: Cloudflare, CAPTCHA, sliders, email verification, MFA, liveness, KYC, and POA gates are human-assisted checkpoints. Raw sensitive screenshots and identity documents are not persisted.
+          {t("safety")}
         </p>
       </main>
     </div>

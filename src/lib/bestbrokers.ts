@@ -1,6 +1,7 @@
 import type { BestBrokersSnapshot, BrokerTarget } from "@/lib/types";
 
-export const BESTBROKERS_SOURCE_URL = "https://www.bestbrokers.com/";
+export const BESTBROKERS_SOURCE_URL = "https://www.bestbrokers.com/cfd-brokers/";
+export const BESTBROKERS_REVIEW_BASE_URL = "https://www.bestbrokers.com/";
 export const DEFAULT_TOP_N = 20;
 
 const allBrokersSeed = [
@@ -99,7 +100,7 @@ export function buildTarget(name: string, rank: number, capturedAt: string): Bro
     id: slugifyBrokerName(name),
     name,
     canonicalUrl: normalizeUrl(knownOfficialUrls[name] ?? `https://${slug}.com/`),
-    bestBrokersReviewUrl: `${BESTBROKERS_SOURCE_URL}${slug}/`,
+    bestBrokersReviewUrl: `${BESTBROKERS_REVIEW_BASE_URL}${slug}/`,
     bestBrokersRank: rank,
     jurisdictions: [],
     enabled: rank <= DEFAULT_TOP_N,

@@ -25,109 +25,134 @@ const stages: FlowStage[] = [
 
 // ── Row mapping: snake_case DB columns → camelCase TS properties ──
 
-function dbRowToSnapshot(row: any): BestBrokersSnapshot {
+type DbRow = Record<string, unknown>;
+
+function str(row: DbRow, key: string): string {
+  return String(row[key] ?? "");
+}
+
+function num(row: DbRow, key: string): number {
+  return Number(row[key] ?? 0);
+}
+
+function optionalStr(row: DbRow, key: string): string | undefined {
+  const v = row[key];
+  return v === null || v === undefined ? undefined : String(v);
+}
+
+function optionalNum(row: DbRow, key: string): number | undefined {
+  const v = row[key];
+  return v === null || v === undefined ? undefined : Number(v);
+}
+
+function strArray(row: DbRow, key: string): string[] {
+  const v = row[key];
+  return Array.isArray(v) ? (v as string[]) : [];
+}
+
+function dbRowToSnapshot(row: DbRow): BestBrokersSnapshot {
   return {
-    id: row.id,
-    capturedAt: row.captured_at,
-    sourceUrl: row.source_url,
-    sourceStatus: row.source_status,
-    topN: row.top_n,
-    brokerCount: row.broker_count,
+    id: str(row, "id"),
+    capturedAt: str(row, "captured_at"),
+    sourceUrl: str(row, "source_url"),
+    sourceStatus: str(row, "source_status") as BestBrokersSnapshot["sourceStatus"],
+    topN: num(row, "top_n"),
+    brokerCount: num(row, "broker_count"),
     targets: [],
-    notes: row.notes,
+    notes: str(row, "notes"),
   };
 }
 
-function dbRowToTarget(row: any): BrokerTarget {
+function dbRowToTarget(row: DbRow): BrokerTarget {
   return {
-    id: row.id,
-    name: row.name,
-    canonicalUrl: row.canonical_url,
-    bestBrokersReviewUrl: row.bestbrokers_review_url,
-    bestBrokersRank: row.bestbrokers_rank,
-    previousRank: row.previous_rank ?? undefined,
-    trustScore: row.trust_score ?? undefined,
-    jurisdictions: row.jurisdictions ?? [],
-    enabled: row.enabled,
-    scriptProfile: row.script_profile,
-    riskNotes: row.risk_notes,
-    source: row.source,
-    sourceCapturedAt: row.source_captured_at,
+    id: str(row, "id"),
+    name: str(row, "name"),
+    canonicalUrl: str(row, "canonical_url"),
+    bestBrokersReviewUrl: str(row, "bestbrokers_review_url"),
+    bestBrokersRank: num(row, "bestbrokers_rank"),
+    previousRank: optionalNum(row, "previous_rank"),
+    trustScore: optionalStr(row, "trust_score"),
+    jurisdictions: strArray(row, "jurisdictions"),
+    enabled: Boolean(row.enabled),
+    scriptProfile: str(row, "script_profile"),
+    riskNotes: str(row, "risk_notes"),
+    source: str(row, "source") as BrokerTarget["source"],
+    sourceCapturedAt: str(row, "source_captured_at"),
   };
 }
 
-function dbRowToRun(row: any): AutomationRun {
+function dbRowToRun(row: DbRow): AutomationRun {
   return {
-    id: row.id,
-    brokerId: row.broker_id,
-    brokerName: row.broker_name,
-    startedAt: row.started_at,
-    endedAt: row.ended_at ?? undefined,
-    status: row.status,
-    environment: row.environment,
-    operator: row.operator ?? undefined,
-    summary: row.summary,
+    id: str(row, "id"),
+    brokerId: str(row, "broker_id"),
+    brokerName: str(row, "broker_name"),
+    startedAt: str(row, "started_at"),
+    endedAt: optionalStr(row, "ended_at"),
+    status: str(row, "status") as AutomationRun["status"],
+    environment: str(row, "environment") as AutomationRun["environment"],
+    operator: optionalStr(row, "operator"),
+    summary: str(row, "summary"),
   };
 }
 
-function dbRowToStep(row: any): FlowStep {
+function dbRowToStep(row: DbRow): FlowStep {
   return {
-    id: row.id,
-    runId: row.run_id,
-    stage: row.stage,
-    url: row.url,
-    status: row.status,
-    startedAt: row.started_at,
-    endedAt: row.ended_at ?? undefined,
-    detectedLabels: row.detected_labels ?? [],
-    notes: row.notes,
-    sensitive: row.sensitive,
+    id: str(row, "id"),
+    runId: str(row, "run_id"),
+    stage: str(row, "stage") as FlowStep["stage"],
+    url: str(row, "url"),
+    status: str(row, "status") as FlowStep["status"],
+    startedAt: str(row, "started_at"),
+    endedAt: optionalStr(row, "ended_at"),
+    detectedLabels: strArray(row, "detected_labels"),
+    notes: str(row, "notes"),
+    sensitive: Boolean(row.sensitive),
   };
 }
 
-function dbRowToArtifact(row: any): Artifact {
+function dbRowToArtifact(row: DbRow): Artifact {
   return {
-    id: row.id,
-    runId: row.run_id,
-    stepId: row.step_id,
-    kind: row.kind,
-    privacy: row.privacy,
-    uri: row.uri ?? undefined,
-    skippedReason: row.skipped_reason ?? undefined,
-    createdAt: row.created_at,
-    retentionDays: row.retention_days,
+    id: str(row, "id"),
+    runId: str(row, "run_id"),
+    stepId: str(row, "step_id"),
+    kind: str(row, "kind") as Artifact["kind"],
+    privacy: str(row, "privacy") as Artifact["privacy"],
+    uri: optionalStr(row, "uri"),
+    skippedReason: optionalStr(row, "skipped_reason"),
+    createdAt: str(row, "created_at"),
+    retentionDays: num(row, "retention_days"),
   };
 }
 
-function dbRowToHumanTask(row: any): HumanTask {
+function dbRowToHumanTask(row: DbRow): HumanTask {
   return {
-    id: row.id,
-    runId: row.run_id,
-    brokerId: row.broker_id,
-    brokerName: row.broker_name,
-    reason: row.reason,
-    status: row.status,
-    browserSessionRef: row.browser_session_ref,
-    instructions: row.instructions,
-    createdAt: row.created_at,
-    completedAt: row.completed_at ?? undefined,
-    operator: row.operator ?? undefined,
-    auditTrail: row.audit_trail ?? [],
+    id: str(row, "id"),
+    runId: str(row, "run_id"),
+    brokerId: str(row, "broker_id"),
+    brokerName: str(row, "broker_name"),
+    reason: str(row, "reason") as HumanTask["reason"],
+    status: str(row, "status") as HumanTask["status"],
+    browserSessionRef: str(row, "browser_session_ref"),
+    instructions: str(row, "instructions"),
+    createdAt: str(row, "created_at"),
+    completedAt: optionalStr(row, "completed_at"),
+    operator: optionalStr(row, "operator"),
+    auditTrail: strArray(row, "audit_trail"),
   };
 }
 
-function dbRowToChange(row: any): ChangeRecord {
+function dbRowToChange(row: DbRow): ChangeRecord {
   return {
-    id: row.id,
-    brokerId: row.broker_id,
-    brokerName: row.broker_name,
-    baselineRunId: row.baseline_run_id ?? undefined,
-    currentRunId: row.current_run_id ?? undefined,
-    changedArea: row.changed_area,
-    severity: row.severity,
-    analystDecision: row.analyst_decision,
-    summary: row.summary,
-    createdAt: row.created_at,
+    id: str(row, "id"),
+    brokerId: str(row, "broker_id"),
+    brokerName: str(row, "broker_name"),
+    baselineRunId: optionalStr(row, "baseline_run_id"),
+    currentRunId: optionalStr(row, "current_run_id"),
+    changedArea: str(row, "changed_area"),
+    severity: str(row, "severity") as ChangeRecord["severity"],
+    analystDecision: str(row, "analyst_decision") as ChangeRecord["analystDecision"],
+    summary: str(row, "summary"),
+    createdAt: str(row, "created_at"),
   };
 }
 
@@ -146,8 +171,8 @@ export async function getSourceSnapshot(): Promise<BestBrokersSnapshot> {
     const targets = await sql`select * from broker_targets order by bestbrokers_rank`;
     snapshot.targets = targets.map(dbRowToTarget);
     return snapshot;
-  } catch (err: any) {
-    throw new Error(`getSourceSnapshot failed: ${err.message}`);
+  } catch (err) {
+    throw new Error(`getSourceSnapshot failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -195,8 +220,8 @@ export async function replaceSourceSnapshot(snapshot: BestBrokersSnapshot): Prom
         `;
       }
     });
-  } catch (err: any) {
-    throw new Error(`replaceSourceSnapshot failed: ${err.message}`);
+  } catch (err) {
+    throw new Error(`replaceSourceSnapshot failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -205,8 +230,8 @@ export async function listBrokerTargets(): Promise<BrokerTarget[]> {
   try {
     const rows = await sql`select * from broker_targets order by bestbrokers_rank`;
     return rows.map(dbRowToTarget);
-  } catch (err: any) {
-    throw new Error(`listBrokerTargets failed: ${err.message}`);
+  } catch (err) {
+    throw new Error(`listBrokerTargets failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -215,8 +240,8 @@ export async function listRuns(): Promise<AutomationRun[]> {
   try {
     const rows = await sql`select * from automation_runs order by started_at desc`;
     return rows.map(dbRowToRun);
-  } catch (err: any) {
-    throw new Error(`listRuns failed: ${err.message}`);
+  } catch (err) {
+    throw new Error(`listRuns failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -241,8 +266,8 @@ export async function getRunDetail(
       artifacts: artifacts.map(dbRowToArtifact),
       humanTasks: humanTasks.map(dbRowToHumanTask),
     };
-  } catch (err: any) {
-    throw new Error(`getRunDetail failed: ${err.message}`);
+  } catch (err) {
+    throw new Error(`getRunDetail failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -251,8 +276,8 @@ export async function listHumanTasks(): Promise<HumanTask[]> {
   try {
     const rows = await sql`select * from human_tasks order by created_at desc`;
     return rows.map(dbRowToHumanTask);
-  } catch (err: any) {
-    throw new Error(`listHumanTasks failed: ${err.message}`);
+  } catch (err) {
+    throw new Error(`listHumanTasks failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -282,8 +307,8 @@ export async function completeHumanTask(
       returning *
     `;
     return dbRowToHumanTask(rows[0]);
-  } catch (err: any) {
-    throw new Error(`completeHumanTask failed: ${err.message}`);
+  } catch (err) {
+    throw new Error(`completeHumanTask failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -292,8 +317,8 @@ export async function listChanges(): Promise<ChangeRecord[]> {
   try {
     const rows = await sql`select * from change_records order by created_at desc`;
     return rows.map(dbRowToChange);
-  } catch (err: any) {
-    throw new Error(`listChanges failed: ${err.message}`);
+  } catch (err) {
+    throw new Error(`listChanges failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -396,8 +421,8 @@ export async function startMockRun(brokerId: string) {
     });
 
     return materialized;
-  } catch (err: any) {
-    throw new Error(`startMockRun failed: ${err.message}`);
+  } catch (err) {
+    throw new Error(`startMockRun failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -438,8 +463,8 @@ export async function getBrokerMatrix(): Promise<BrokerMatrixRow[]> {
         changeCount: changeList.filter((change) => change.brokerId === target.id).length,
       };
     });
-  } catch (err: any) {
-    throw new Error(`getBrokerMatrix failed: ${err.message}`);
+  } catch (err) {
+    throw new Error(`getBrokerMatrix failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -486,7 +511,7 @@ export async function getOperationalSummary(): Promise<{
       openHumanTasks: Number(openTaskCount[0].c),
       changes: Number(changeCount[0].c),
     };
-  } catch (err: any) {
-    throw new Error(`getOperationalSummary failed: ${err.message}`);
+  } catch (err) {
+    throw new Error(`getOperationalSummary failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }

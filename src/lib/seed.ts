@@ -167,6 +167,7 @@ export async function seedDatabase(sql: postgres.Sql): Promise<{ seeded: boolean
 
   try {
     await sql.begin(async (trx) => {
+      const db = trx as unknown as postgres.Sql;
       const initialSnapshot = createBestBrokersSnapshot({
         capturedAt: "2026-05-16T01:30:00.000Z",
         topN: 20,
@@ -179,10 +180,10 @@ export async function seedDatabase(sql: postgres.Sql): Promise<{ seeded: boolean
         );
       }
 
-      await insertSnapshot(trx, initialSnapshot);
+      await insertSnapshot(db, initialSnapshot);
 
       for (const target of initialSnapshot.targets) {
-        await insertBrokerTarget(trx, target);
+        await insertBrokerTarget(db, target);
       }
 
       const firstMaterialized = materializeRunnerEvents(
@@ -199,25 +200,25 @@ export async function seedDatabase(sql: postgres.Sql): Promise<{ seeded: boolean
         "Reached profile stage in mock run; no defensive challenge encountered before stop point.";
       secondMaterialized.humanTasks = [];
 
-      await insertRun(trx, firstMaterialized.run);
-      await insertRun(trx, secondMaterialized.run);
+      await insertRun(db, firstMaterialized.run);
+      await insertRun(db, secondMaterialized.run);
 
       for (const step of firstMaterialized.steps) {
-        await insertStep(trx, step);
+        await insertStep(db, step);
       }
       for (const step of secondMaterialized.steps) {
-        await insertStep(trx, step);
+        await insertStep(db, step);
       }
 
       for (const artifact of firstMaterialized.artifacts) {
-        await insertArtifact(trx, artifact);
+        await insertArtifact(db, artifact);
       }
       for (const artifact of secondMaterialized.artifacts) {
-        await insertArtifact(trx, artifact);
+        await insertArtifact(db, artifact);
       }
 
       for (const task of firstMaterialized.humanTasks) {
-        await insertHumanTask(trx, task);
+        await insertHumanTask(db, task);
       }
 
       const changes: ChangeRecord[] = [
@@ -246,12 +247,12 @@ export async function seedDatabase(sql: postgres.Sql): Promise<{ seeded: boolean
       ];
 
       for (const change of changes) {
-        await insertChange(trx, change);
+        await insertChange(db, change);
       }
     });
-  } catch (err: any) {
+  } catch (err) {
     console.error("Database seed failed:", err);
-    throw new Error(`Database seed failed: ${err.message}`);
+    throw new Error(`Database seed failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   return { seeded: true };

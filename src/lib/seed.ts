@@ -159,85 +159,100 @@ async function insertChange(sql: postgres.Sql, change: ChangeRecord) {
   `;
 }
 
-export async function seedDatabase(sql: postgres.Sql) {
+export async function seedDatabase(sql: postgres.Sql): Promise<{ seeded: boolean }> {
   const existing = await sql`select 1 from broker_targets limit 1`;
   if (existing.length > 0) {
-    return;
+    return { seeded: false };
   }
 
-  const initialSnapshot = createBestBrokersSnapshot({
-    capturedAt: "2026-05-16T01:30:00.000Z",
-    topN: 20,
-    sourceStatus: "fallback-seed",
-  });
+  try {
+    await sql.begin(async (trx) => {
+      const initialSnapshot = createBestBrokersSnapshot({
+        capturedAt: "2026-05-16T01:30:00.000Z",
+        topN: 20,
+        sourceStatus: "fallback-seed",
+      });
 
-  await insertSnapshot(sql, initialSnapshot);
+      if (initialSnapshot.targets.length < 2) {
+        throw new Error(
+          `Expected at least 2 targets in seed snapshot, got ${initialSnapshot.targets.length}`,
+        );
+      }
 
-  for (const target of initialSnapshot.targets) {
-    await insertBrokerTarget(sql, target);
+      await insertSnapshot(trx, initialSnapshot);
+
+      for (const target of initialSnapshot.targets) {
+        await insertBrokerTarget(trx, target);
+      }
+
+      const firstMaterialized = materializeRunnerEvents(
+        initialSnapshot.targets[0],
+        createMockRunnerEvents(initialSnapshot.targets[0]),
+      );
+
+      const secondMaterialized = materializeRunnerEvents(
+        initialSnapshot.targets[1],
+        createMockRunnerEvents(initialSnapshot.targets[1]),
+      );
+      secondMaterialized.run.status = "completed";
+      secondMaterialized.run.summary =
+        "Reached profile stage in mock run; no defensive challenge encountered before stop point.";
+      secondMaterialized.humanTasks = [];
+
+      await insertRun(trx, firstMaterialized.run);
+      await insertRun(trx, secondMaterialized.run);
+
+      for (const step of firstMaterialized.steps) {
+        await insertStep(trx, step);
+      }
+      for (const step of secondMaterialized.steps) {
+        await insertStep(trx, step);
+      }
+
+      for (const artifact of firstMaterialized.artifacts) {
+        await insertArtifact(trx, artifact);
+      }
+      for (const artifact of secondMaterialized.artifacts) {
+        await insertArtifact(trx, artifact);
+      }
+
+      for (const task of firstMaterialized.humanTasks) {
+        await insertHumanTask(trx, task);
+      }
+
+      const changes: ChangeRecord[] = [
+        {
+          id: "change-rank-activtrades",
+          brokerId: "activtrades",
+          brokerName: "ActivTrades",
+          changedArea: "BestBrokers Top 20",
+          severity: "medium",
+          analystDecision: "new",
+          summary:
+            "Initial Top 20 snapshot created from BestBrokers source seed. Awaiting live refresh confirmation.",
+          createdAt: "2026-05-16T01:35:00.000Z",
+        },
+        {
+          id: "change-kyc-admiral",
+          brokerId: "admiral-markets",
+          brokerName: "Admiral Markets",
+          currentRunId: secondMaterialized.run.id,
+          changedArea: "Onboarding copy",
+          severity: "low",
+          analystDecision: "new",
+          summary: "Mock run detected a profile-stage wording change candidate for analyst review.",
+          createdAt: "2026-05-16T01:42:00.000Z",
+        },
+      ];
+
+      for (const change of changes) {
+        await insertChange(trx, change);
+      }
+    });
+  } catch (err: any) {
+    console.error("Database seed failed:", err);
+    throw new Error(`Database seed failed: ${err.message}`);
   }
 
-  const firstMaterialized = materializeRunnerEvents(
-    initialSnapshot.targets[0],
-    createMockRunnerEvents(initialSnapshot.targets[0]),
-  );
-
-  const secondMaterialized = materializeRunnerEvents(
-    initialSnapshot.targets[1],
-    createMockRunnerEvents(initialSnapshot.targets[1]),
-  );
-  secondMaterialized.run.status = "completed";
-  secondMaterialized.run.summary =
-    "Reached profile stage in mock run; no defensive challenge encountered before stop point.";
-  secondMaterialized.humanTasks = [];
-
-  await insertRun(sql, firstMaterialized.run);
-  await insertRun(sql, secondMaterialized.run);
-
-  for (const step of firstMaterialized.steps) {
-    await insertStep(sql, step);
-  }
-  for (const step of secondMaterialized.steps) {
-    await insertStep(sql, step);
-  }
-
-  for (const artifact of firstMaterialized.artifacts) {
-    await insertArtifact(sql, artifact);
-  }
-  for (const artifact of secondMaterialized.artifacts) {
-    await insertArtifact(sql, artifact);
-  }
-
-  for (const task of firstMaterialized.humanTasks) {
-    await insertHumanTask(sql, task);
-  }
-
-  const changes: ChangeRecord[] = [
-    {
-      id: "change-rank-activtrades",
-      brokerId: "activtrades",
-      brokerName: "ActivTrades",
-      changedArea: "BestBrokers Top 20",
-      severity: "medium",
-      analystDecision: "new",
-      summary:
-        "Initial Top 20 snapshot created from BestBrokers source seed. Awaiting live refresh confirmation.",
-      createdAt: "2026-05-16T01:35:00.000Z",
-    },
-    {
-      id: "change-kyc-admiral",
-      brokerId: "admiral-markets",
-      brokerName: "Admiral Markets",
-      currentRunId: secondMaterialized.run.id,
-      changedArea: "Onboarding copy",
-      severity: "low",
-      analystDecision: "new",
-      summary: "Mock run detected a profile-stage wording change candidate for analyst review.",
-      createdAt: "2026-05-16T01:42:00.000Z",
-    },
-  ];
-
-  for (const change of changes) {
-    await insertChange(sql, change);
-  }
+  return { seeded: true };
 }

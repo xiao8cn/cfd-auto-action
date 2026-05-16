@@ -51,6 +51,7 @@
     "failed": "失败",
     "open": "待处理",
     "notRun": "未运行",
+    "not-run": "未运行",
     "queued": "排队中",
     "skipped": "已跳过"
   },
@@ -74,6 +75,26 @@
     "switchLanguage": "切换语言"
   },
   "safety": "安全策略：Cloudflare、CAPTCHA、滑块、邮箱验证、MFA、活体检测、KYC 和 POA 关卡均为人工辅助检查点。敏感截图和身份证件不会被保存。",
+  "sourceStatus": {
+    "live": "实时",
+    "fallback-seed": "种子回退"
+  },
+  "taskReason": {
+    "cloudflare": "Cloudflare",
+    "captcha": "验证码",
+    "slider": "滑块",
+    "email": "邮箱",
+    "mfa": "MFA",
+    "liveness": "活体检测",
+    "kyc": "KYC",
+    "poa": "POA",
+    "manual-review": "人工审核"
+  },
+  "severity": {
+    "high": "高",
+    "medium": "中",
+    "low": "低"
+  },
   "errors": {
     "unknownBroker": "未知券商目标",
     "runNotFound": "运行未找到",

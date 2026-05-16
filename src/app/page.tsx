@@ -111,7 +111,7 @@ export default async function Home() {
             <div>
               <h3>{t("sections.sourceMonitor")}</h3>
               <p>
-                {t("source.statusLabel")}: <span className={`badge ${summary.sourceStatus === "live" ? "green" : "yellow"}`}>{summary.sourceStatus}</span>{" "}
+                {t("source.statusLabel")}: <span className={`badge ${summary.sourceStatus === "live" ? "green" : "yellow"}`}>{t(`sourceStatus.${summary.sourceStatus}`)}</span>{" "}
                 {t("source.capturedAt")} <span className="mono">{summary.sourceCapturedAt}</span>
               </p>
             </div>
@@ -257,7 +257,7 @@ export default async function Home() {
               {humanTasks.map((task) => (
                 <article className="task" key={task.id}>
                   <h4>
-                    {task.brokerName} <span className="badge yellow">{task.reason}</span>
+                    {task.brokerName} <span className="badge yellow">{t(`taskReason.${task.reason}`)}</span>
                   </h4>
                   <p>{task.instructions}</p>
                   <p className="mono">{task.browserSessionRef}</p>
@@ -279,7 +279,7 @@ export default async function Home() {
             {changes.map((change) => (
               <article className="change" key={change.id}>
                 <h4>
-                  {change.brokerName} <span className={`badge ${change.severity === "high" ? "red" : change.severity === "medium" ? "yellow" : "blue"}`}>{change.severity}</span>
+                  {change.brokerName} <span className={`badge ${change.severity === "high" ? "red" : change.severity === "medium" ? "yellow" : "blue"}`}>{t(`severity.${change.severity}`)}</span>
                 </h4>
                 <p>
                   <strong>{change.changedArea}</strong>: {change.summary}

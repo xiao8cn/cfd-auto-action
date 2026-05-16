@@ -51,6 +51,7 @@
     "failed": "failed",
     "open": "open",
     "notRun": "not-run",
+    "not-run": "not run",
     "queued": "queued",
     "skipped": "skipped"
   },
@@ -74,6 +75,26 @@
     "switchLanguage": "Switch Language"
   },
   "safety": "Safety policy: Cloudflare, CAPTCHA, sliders, email verification, MFA, liveness, KYC, and POA gates are human-assisted checkpoints. Raw sensitive screenshots and identity documents are not persisted.",
+  "sourceStatus": {
+    "live": "live",
+    "fallback-seed": "fallback seed"
+  },
+  "taskReason": {
+    "cloudflare": "Cloudflare",
+    "captcha": "CAPTCHA",
+    "slider": "Slider",
+    "email": "Email",
+    "mfa": "MFA",
+    "liveness": "Liveness",
+    "kyc": "KYC",
+    "poa": "POA",
+    "manual-review": "Manual Review"
+  },
+  "severity": {
+    "high": "high",
+    "medium": "medium",
+    "low": "low"
+  },
   "errors": {
     "unknownBroker": "Unknown broker target",
     "runNotFound": "Run not found",

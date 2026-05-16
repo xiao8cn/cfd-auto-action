@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { extractVerificationEvidence } from "@/lib/test-inbox";
+import {
+  createTestInboxEvidence,
+  extractVerificationEvidence,
+} from "@/lib/test-inbox";
+import type { HumanTask } from "@/lib/types";
 
 describe("test inbox parser", () => {
   it("extracts verification link and code from authorized test email", () => {
@@ -32,4 +36,58 @@ describe("test inbox parser", () => {
       links: [],
     });
   });
+
+  it("creates redacted inbox evidence for an email checkpoint task", () => {
+    const evidence = createTestInboxEvidence({
+      task: task("email"),
+      message: {
+        subject: "Verify your Plus500 account",
+        text: "Code 123456. Continue at https://broker.test/verify?token=secret",
+        html: "",
+      },
+      operator: "analyst-1",
+      createdAt: "2026-05-16T10:00:00.000Z",
+    });
+
+    expect(evidence).toMatchObject({
+      humanTaskId: "task-1",
+      runId: "run-1",
+      brokerId: "plus500",
+      code: "123456",
+      links: ["https://broker.test/verify?token=secret"],
+      operator: "analyst-1",
+    });
+    expect(evidence.redactedTextPreview).toContain("[code-redacted]");
+    expect(evidence.redactedTextPreview).toContain("[verification-link-redacted]");
+    expect(evidence.redactedTextPreview).not.toContain("123456");
+    expect(evidence.redactedTextPreview).not.toContain("token=secret");
+  });
+
+  it("rejects inbox evidence for non-email checkpoint tasks", () => {
+    expect(() =>
+      createTestInboxEvidence({
+        task: task("captcha"),
+        message: {
+          subject: "Verify",
+          text: "Code 123456",
+          html: "",
+        },
+      }),
+    ).toThrow("Test inbox evidence can only be attached to email verification tasks");
+  });
 });
+
+function task(reason: HumanTask["reason"]): HumanTask {
+  return {
+    id: "task-1",
+    runId: "run-1",
+    brokerId: "plus500",
+    brokerName: "Plus500",
+    reason,
+    browserSessionRef: "session-1",
+    instructions: "Complete email verification.",
+    status: "open",
+    createdAt: "2026-05-16T09:00:00.000Z",
+    auditTrail: [],
+  };
+}

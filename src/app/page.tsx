@@ -469,7 +469,7 @@ export default async function Home() {
                       ) : null}
                     </div>
                   ) : null}
-                  <HumanTaskActions taskId={task.id} status={task.status} />
+                  <HumanTaskActions taskId={task.id} status={task.status} reason={task.reason} />
                 </article>
               ))}
               {humanTasks.length === 0 ? <p className="muted">{t("errors.taskNotFound")}</p> : null}

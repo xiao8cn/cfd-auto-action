@@ -257,6 +257,21 @@ export type HumanTask = {
   auditTrail: string[];
 };
 
+export type TestInboxEvidence = {
+  id: string;
+  humanTaskId: string;
+  runId: string;
+  brokerId: string;
+  brokerName: string;
+  subject: string;
+  code?: string;
+  links: string[];
+  redactedTextPreview: string;
+  operator: string;
+  createdAt: string;
+  auditTrail: string[];
+};
+
 export type BrowserSession = {
   id: string;
   runId: string;

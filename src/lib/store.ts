@@ -24,6 +24,7 @@ import type {
   RunQueueItem,
   StepBusinessSnapshot,
   TargetAuditStatus,
+  TestInboxEvidence,
   VisualDiffDecision,
   VisualDiffDecisionStatus,
   VisualDiffSummary,
@@ -65,6 +66,10 @@ import {
   type ScreenshotStageBaseline,
 } from "@/lib/screenshot-diff";
 import { createSourceChangeRecords } from "@/lib/source-change";
+import {
+  createTestInboxEvidence,
+  type TestInboxMessage,
+} from "@/lib/test-inbox";
 import { createVisualDiffSummaries } from "@/lib/visual-diff-summary";
 
 const stages: FlowStage[] = [
@@ -215,6 +220,23 @@ function dbRowToHumanTask(row: DbRow): HumanTask {
     createdAt: str(row, "created_at"),
     completedAt: optionalStr(row, "completed_at"),
     operator: optionalStr(row, "operator"),
+    auditTrail: strArray(row, "audit_trail"),
+  };
+}
+
+function dbRowToTestInboxEvidence(row: DbRow): TestInboxEvidence {
+  return {
+    id: str(row, "id"),
+    humanTaskId: str(row, "human_task_id"),
+    runId: str(row, "run_id"),
+    brokerId: str(row, "broker_id"),
+    brokerName: str(row, "broker_name"),
+    subject: str(row, "subject"),
+    code: optionalStr(row, "code"),
+    links: strArray(row, "links"),
+    redactedTextPreview: str(row, "redacted_text_preview"),
+    operator: str(row, "operator"),
+    createdAt: str(row, "created_at"),
     auditTrail: strArray(row, "audit_trail"),
   };
 }
@@ -1085,6 +1107,80 @@ export async function listBrowserSessions(): Promise<BrowserSession[]> {
     return rows.map(dbRowToBrowserSession);
   } catch (err) {
     throw new Error(`listBrowserSessions failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+export async function listTestInboxEvidenceForTask(
+  humanTaskId: string,
+): Promise<TestInboxEvidence[]> {
+  const sql = getDb();
+  try {
+    const rows = await sql`
+      select *
+      from test_inbox_evidence
+      where human_task_id = ${humanTaskId}
+      order by created_at desc
+    `;
+    return rows.map(dbRowToTestInboxEvidence);
+  } catch (err) {
+    throw new Error(`listTestInboxEvidenceForTask failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+export async function attachTestInboxEvidence(
+  humanTaskId: string,
+  input: {
+    message: TestInboxMessage;
+    operator?: string;
+  },
+): Promise<TestInboxEvidence | undefined> {
+  const sql = getDb();
+  try {
+    await ensureSchema(sql);
+    const rows = await sql`select * from human_tasks where id = ${humanTaskId}`;
+    if (rows.length === 0) {
+      return undefined;
+    }
+
+    const task = dbRowToHumanTask(rows[0]);
+    const evidence = createTestInboxEvidence({
+      task,
+      message: input.message,
+      operator: input.operator,
+    });
+
+    const insertedRows = await sql`
+      insert into test_inbox_evidence (
+        id, human_task_id, run_id, broker_id, broker_name, subject,
+        code, links, redacted_text_preview, operator, created_at,
+        audit_trail, payload
+      ) values (
+        ${evidence.id},
+        ${evidence.humanTaskId},
+        ${evidence.runId},
+        ${evidence.brokerId},
+        ${evidence.brokerName},
+        ${evidence.subject},
+        ${evidence.code ?? null},
+        ${sql.array(evidence.links)},
+        ${evidence.redactedTextPreview},
+        ${evidence.operator},
+        ${evidence.createdAt},
+        ${sql.array(evidence.auditTrail)},
+        ${sql.json(evidence)}
+      )
+      returning *
+    `;
+
+    await sql`
+      update human_tasks
+      set audit_trail = array_append(audit_trail, ${`Attached test inbox evidence ${evidence.id} by ${evidence.operator}.`})
+      where id = ${humanTaskId}
+    `;
+
+    return dbRowToTestInboxEvidence(insertedRows[0]);
+  } catch (err) {
+    throw new Error(`attachTestInboxEvidence failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 

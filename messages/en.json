@@ -150,7 +150,10 @@
   },
   "tasks": {
     "complete": "Mark complete",
-    "notesPlaceholder": "Operator notes"
+    "notesPlaceholder": "Operator notes",
+    "emailSubjectPlaceholder": "Authorized test email subject",
+    "emailBodyPlaceholder": "Paste authorized test email body",
+    "saveInboxEvidence": "Save inbox evidence"
   },
   "browserSessions": {
     "handoff": "Browser handoff",

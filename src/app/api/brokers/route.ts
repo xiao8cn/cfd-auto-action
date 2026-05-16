@@ -3,10 +3,15 @@ import { getBrokerMatrix, getOperationalSummary, getSourceSnapshot, replaceSourc
 import { NextResponse } from "next/server";
 
 export async function GET() {
+  const [source, summary, matrix] = await Promise.all([
+    getSourceSnapshot(),
+    getOperationalSummary(),
+    getBrokerMatrix(),
+  ]);
   return NextResponse.json({
-    source: getSourceSnapshot(),
-    summary: getOperationalSummary(),
-    matrix: getBrokerMatrix(),
+    source,
+    summary,
+    matrix,
   });
 }
 
@@ -15,12 +20,17 @@ export async function POST(request: Request) {
 
   if (body.refresh) {
     const snapshot = await fetchBestBrokersSnapshot(body.topN ?? 20);
-    replaceSourceSnapshot(snapshot);
+    await replaceSourceSnapshot(snapshot);
   }
 
+  const [source, summary, matrix] = await Promise.all([
+    getSourceSnapshot(),
+    getOperationalSummary(),
+    getBrokerMatrix(),
+  ]);
   return NextResponse.json({
-    source: getSourceSnapshot(),
-    summary: getOperationalSummary(),
-    matrix: getBrokerMatrix(),
+    source,
+    summary,
+    matrix,
   });
 }

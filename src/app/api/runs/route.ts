@@ -2,7 +2,7 @@ import { listRuns, startMockRun } from "@/lib/store";
 import { NextResponse } from "next/server";
 
 export async function GET() {
-  return NextResponse.json({ runs: listRuns() });
+  return NextResponse.json({ runs: await listRuns() });
 }
 
 export async function POST(request: Request) {
@@ -13,7 +13,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "brokerId or brokerIds is required" }, { status: 400 });
   }
 
-  const started = brokerIds.map((brokerId) => startMockRun(brokerId));
+  const started = await Promise.all(brokerIds.map((brokerId) => startMockRun(brokerId)));
   const missing = brokerIds.filter((_, index) => !started[index]);
 
   if (missing.length > 0) {

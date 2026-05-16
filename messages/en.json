@@ -169,7 +169,7 @@
     "empty": "No run artifacts yet"
   },
   "actions": {
-    "refreshSource": "Refresh Source",
+    "refreshSource": "Refresh + Queue Changes",
     "startMockRun": "Start Mock Run",
     "startLiveProbe": "Start Live Probe",
     "switchLanguage": "Switch Language"
@@ -202,6 +202,11 @@
     "startItem": "Start queue item",
     "openRun": "Open run",
     "runWorkerOnce": "Run due queue"
+  },
+  "batchTrigger": {
+    "manual": "manual",
+    "scheduled": "scheduled",
+    "source-change": "source change"
   },
   "resume": {
     "run": "Resume run"

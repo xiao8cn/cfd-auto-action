@@ -74,6 +74,7 @@ export function BatchRunsPanel({
               <p>{batch.summary}</p>
             </div>
             <div className="queue-item">
+              <span className="badge">{t(`batchTrigger.${batch.triggerType}`)}</span>
               <span className="badge blue">{batch.status}</span>
               {queueItems.some((item) => item.status === "queued" || item.status === "failed") ? (
                 <button className="button compact secondary" onClick={() => startBatch(batch.id)} disabled={busy !== null}>

@@ -1,3 +1,4 @@
+import { fetchBestBrokersSnapshot } from "@/lib/bestbrokers";
 import { getDb, waitForInitialSeed } from "@/lib/db";
 import type {
   Artifact,
@@ -68,6 +69,7 @@ import {
   type ScreenshotStageBaseline,
 } from "@/lib/screenshot-diff";
 import { createSourceChangeRecords } from "@/lib/source-change";
+import { createSourceChangeBatchInput } from "@/lib/source-refresh";
 import {
   createTestInboxEvidence,
   type TestInboxMessage,
@@ -452,8 +454,8 @@ export async function getSourceSnapshot(): Promise<BestBrokersSnapshot> {
   }
 }
 
-export async function replaceSourceSnapshot(snapshot: BestBrokersSnapshot): Promise<void> {
-  const sql = getDb();
+export async function replaceSourceSnapshot(snapshot: BestBrokersSnapshot): Promise<{ snapshot: BestBrokersSnapshot; changes: ChangeRecord[] }> {
+  const sql = await getSeededDb();
   try {
     await ensureSchema(sql);
     const previousRows = await sql`select * from broker_targets where source = 'bestbrokers' order by bestbrokers_rank`;
@@ -546,9 +548,65 @@ export async function replaceSourceSnapshot(snapshot: BestBrokersSnapshot): Prom
         `;
       }
     });
+
+    return { snapshot, changes: sourceChanges };
   } catch (err) {
     throw new Error(`replaceSourceSnapshot failed: ${err instanceof Error ? err.message : String(err)}`);
   }
+}
+
+export async function refreshBestBrokersSource({
+  targetLimit,
+  createBatchOnChanges = false,
+  mode,
+  createdBy = "source-monitor",
+}: {
+  targetLimit?: number;
+  createBatchOnChanges?: boolean;
+  mode?: RunMode;
+  createdBy?: string;
+} = {}): Promise<{
+  snapshot: BestBrokersSnapshot;
+  changes: ChangeRecord[];
+  batch?: RunBatch;
+  queueItems?: RunQueueItem[];
+  skippedBatchReason?: string;
+}> {
+  const snapshot = await fetchBestBrokersSnapshot(targetLimit);
+  const result = await replaceSourceSnapshot(snapshot);
+
+  if (!createBatchOnChanges) {
+    return result;
+  }
+
+  if (snapshot.sourceStatus !== "live") {
+    return {
+      ...result,
+      skippedBatchReason: "BestBrokers refresh used fallback seed; source-change batch was not created.",
+    };
+  }
+
+  const settings = await getAutomationSettings();
+  const batchInput = createSourceChangeBatchInput({
+    changes: result.changes,
+    snapshot,
+    mode: mode ?? settings.defaultRunMode,
+    createdBy,
+  });
+
+  if (!batchInput) {
+    return {
+      ...result,
+      skippedBatchReason: "No runnable BestBrokers source changes detected.",
+    };
+  }
+
+  const batchResult = await createRunBatch(batchInput);
+  return {
+    ...result,
+    batch: batchResult.batch,
+    queueItems: batchResult.queueItems,
+  };
 }
 
 export async function listBrokerTargets(): Promise<BrokerTarget[]> {

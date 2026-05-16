@@ -169,7 +169,7 @@
     "empty": "暂无运行产物"
   },
   "actions": {
-    "refreshSource": "刷新源数据",
+    "refreshSource": "刷新并排队变更",
     "startMockRun": "开始模拟运行",
     "startLiveProbe": "开始真实探测",
     "switchLanguage": "切换语言"
@@ -202,6 +202,11 @@
     "startItem": "启动队列项",
     "openRun": "打开运行",
     "runWorkerOnce": "运行待处理队列"
+  },
+  "batchTrigger": {
+    "manual": "手动",
+    "scheduled": "定时",
+    "source-change": "源变更"
   },
   "resume": {
     "run": "恢复运行"

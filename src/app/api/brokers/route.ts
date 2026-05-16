@@ -1,5 +1,5 @@
-import { fetchBestBrokersSnapshot } from "@/lib/bestbrokers";
-import { getBrokerMatrix, getOperationalSummary, getSourceSnapshot, replaceSourceSnapshot } from "@/lib/store";
+import { getBrokerMatrix, getOperationalSummary, getSourceSnapshot, refreshBestBrokersSource } from "@/lib/store";
+import type { RunMode } from "@/lib/types";
 import { NextResponse } from "next/server";
 
 export async function GET() {
@@ -16,11 +16,22 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { refresh?: boolean; targetLimit?: number };
+  const body = (await request.json().catch(() => ({}))) as {
+    refresh?: boolean;
+    targetLimit?: number;
+    createBatchOnChanges?: boolean;
+    mode?: RunMode;
+    createdBy?: string;
+  };
+  let refresh;
 
   if (body.refresh) {
-    const snapshot = await fetchBestBrokersSnapshot(body.targetLimit);
-    await replaceSourceSnapshot(snapshot);
+    refresh = await refreshBestBrokersSource({
+      targetLimit: body.targetLimit,
+      createBatchOnChanges: body.createBatchOnChanges,
+      mode: body.mode,
+      createdBy: body.createdBy,
+    });
   }
 
   const [source, summary, matrix] = await Promise.all([
@@ -32,5 +43,6 @@ export async function POST(request: Request) {
     source,
     summary,
     matrix,
+    refresh,
   });
 }

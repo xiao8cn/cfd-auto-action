@@ -13,7 +13,7 @@ export function ActionPanel({ firstBrokerId }: { firstBrokerId: string }) {
     await fetch("/api/brokers", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ refresh: true }),
+      body: JSON.stringify({ refresh: true, createBatchOnChanges: true }),
     });
     window.location.reload();
   }

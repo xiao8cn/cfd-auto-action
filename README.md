@@ -32,6 +32,10 @@ npm run build
 npx playwright test
 ```
 
+## BestBrokers source refresh
+
+The dashboard source action refreshes `https://www.bestbrokers.com/cfd-brokers/`, persists the new source snapshot, records rank/regulator/official-URL target changes, and creates a `source-change` run batch for runnable changed broker targets. Removed targets are recorded as source changes for analyst review but are not queued for official-site automation because there is no current BestBrokers target to run.
+
 ## Safety boundary
 
 The runner does not bypass Cloudflare, CAPTCHA, sliders, MFA, email verification, liveness checks, KYC, or POA gates. Those events create human tasks and audit entries.

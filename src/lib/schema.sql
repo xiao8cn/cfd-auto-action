@@ -3,8 +3,8 @@ create table if not exists bestbrokers_snapshots (
   captured_at timestamptz not null,
   source_url text not null,
   source_status text not null,
-  top_n integer not null,
-  broker_count integer not null,
+  top_n integer not null check (top_n > 0),
+  broker_count integer not null check (broker_count >= 0),
   notes text not null,
   payload jsonb not null
 );
@@ -72,7 +72,7 @@ create table if not exists human_tasks (
 create table if not exists artifacts (
   id text primary key,
   run_id text not null references automation_runs(id),
-  step_id text not null,
+  step_id text not null references flow_steps(id),
   kind text not null,
   privacy text not null,
   uri text,
@@ -86,8 +86,8 @@ create table if not exists change_records (
   id text primary key,
   broker_id text not null references broker_targets(id),
   broker_name text not null,
-  baseline_run_id text,
-  current_run_id text,
+  baseline_run_id text references automation_runs(id),
+  current_run_id text references automation_runs(id),
   changed_area text not null,
   severity text not null,
   analyst_decision text not null,
@@ -95,3 +95,10 @@ create table if not exists change_records (
   created_at timestamptz not null,
   payload jsonb not null
 );
+
+create index if not exists idx_automation_runs_broker on automation_runs(broker_id);
+create index if not exists idx_flow_steps_run on flow_steps(run_id);
+create index if not exists idx_human_tasks_run on human_tasks(run_id);
+create index if not exists idx_artifacts_run on artifacts(run_id);
+create index if not exists idx_change_records_broker on change_records(broker_id);
+create index if not exists idx_broker_targets_enabled on broker_targets(enabled);

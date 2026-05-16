@@ -97,6 +97,17 @@
     "ignored": "Ignored",
     "needs-follow-up": "Needs follow-up"
   },
+  "businessProfile": {
+    "currentRequirements": "Current Requirements",
+    "currentRequirementsDesc": "Latest business-facing KYC, POA, suitability, and deposit gate requirements from the newest run.",
+    "noCurrentRequirements": "No current requirement snapshots yet.",
+    "requiredFields": "Required fields",
+    "documentsRequested": "Documents requested",
+    "accountTypes": "Account types",
+    "suitabilityQuestions": "Suitability questions",
+    "countryRestrictions": "Country restrictions",
+    "depositGateState": "Deposit gate"
+  },
   "table": {
     "rank": "Rank",
     "broker": "Broker",
@@ -131,7 +142,8 @@
     "profile": "Profile",
     "suitability": "Suit",
     "kyc": "KYC",
-    "poa": "POA"
+    "poa": "POA",
+    "deposit-gate": "Deposit"
   },
   "privacy": {
     "sensitive": "sensitive",

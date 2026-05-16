@@ -1,5 +1,6 @@
 import { BusinessDiffActions } from "@/components/business-diff-actions";
 import { VisualDiffActions } from "@/components/visual-diff-actions";
+import { summarizeBusinessProfile, type BusinessProfileStageSummary } from "@/lib/business-profile";
 import { getBrokerBusinessProfile } from "@/lib/store";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
@@ -13,6 +14,15 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
   if (!profile) {
     notFound();
   }
+  const businessSummary = summarizeBusinessProfile(profile.businessSnapshots);
+  const summaryLabels = {
+    requiredFields: t("businessProfile.requiredFields"),
+    documentsRequested: t("businessProfile.documentsRequested"),
+    accountTypes: t("businessProfile.accountTypes"),
+    suitabilityQuestions: t("businessProfile.suitabilityQuestions"),
+    countryRestrictions: t("businessProfile.countryRestrictions"),
+    depositGateState: t("businessProfile.depositGateState"),
+  };
 
   return (
     <main className="main standalone">
@@ -31,6 +41,27 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
         <Metric label={t("sections.businessDiffs")} value={profile.businessDiffs.length} />
         <Metric label={t("sections.screenshotDiffs")} value={profile.visualDiffs.length} />
         <Metric label={t("metrics.humanTasks")} value={profile.openHumanTasks.length} />
+      </section>
+
+      <section className="section">
+        <div className="section-header">
+          <div>
+            <h3>{t("businessProfile.currentRequirements")}</h3>
+            <p>{t("businessProfile.currentRequirementsDesc")}</p>
+          </div>
+          <span className="badge blue">{businessSummary.length}</span>
+        </div>
+        <div className="change-list">
+          {businessSummary.map((summary) => (
+            <article className="change" key={`${summary.stage}-${summary.updatedAt}`}>
+              <h4>
+                {t(`stages.${summary.stage}`)} <span className="badge">{summary.sensitivity}</span>
+              </h4>
+              <BusinessSummaryRows summary={summary} labels={summaryLabels} />
+            </article>
+          ))}
+          {businessSummary.length === 0 ? <p className="muted">{t("businessProfile.noCurrentRequirements")}</p> : null}
+        </div>
       </section>
 
       <section className="section">
@@ -102,6 +133,49 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
         </div>
       </section>
     </main>
+  );
+}
+
+function BusinessSummaryRows({
+  summary,
+  labels,
+}: {
+  summary: BusinessProfileStageSummary;
+  labels: {
+    requiredFields: string;
+    documentsRequested: string;
+    accountTypes: string;
+    suitabilityQuestions: string;
+    countryRestrictions: string;
+    depositGateState: string;
+  };
+}) {
+  return (
+    <div className="evidence-list">
+      <SummaryRow label={labels.requiredFields} values={summary.requiredFields} />
+      <SummaryRow label={labels.documentsRequested} values={summary.documentsRequested} />
+      <SummaryRow label={labels.accountTypes} values={summary.accountTypeOptions} />
+      <SummaryRow label={labels.suitabilityQuestions} values={summary.suitabilityQuestions} />
+      <SummaryRow label={labels.countryRestrictions} values={summary.countryRestrictions} />
+      {summary.depositGateState ? (
+        <p>
+          <strong>{labels.depositGateState}</strong>: {summary.depositGateState}
+        </p>
+      ) : null}
+      {summary.manualBlockerReason ? <p>{summary.manualBlockerReason}</p> : null}
+    </div>
+  );
+}
+
+function SummaryRow({ label, values }: { label: string; values?: string[] }) {
+  if (!values || values.length === 0) {
+    return null;
+  }
+
+  return (
+    <p>
+      <strong>{label}</strong>: {values.join(", ")}
+    </p>
   );
 }
 

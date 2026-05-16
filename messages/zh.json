@@ -97,6 +97,17 @@
     "ignored": "已忽略",
     "needs-follow-up": "需跟进"
   },
+  "businessProfile": {
+    "currentRequirements": "当前业务要求",
+    "currentRequirementsDesc": "来自最新运行的 KYC、POA、适当性和入金门槛业务摘要。",
+    "noCurrentRequirements": "暂无当前要求快照。",
+    "requiredFields": "必填字段",
+    "documentsRequested": "要求文件",
+    "accountTypes": "账户类型",
+    "suitabilityQuestions": "适当性问题",
+    "countryRestrictions": "国家限制",
+    "depositGateState": "入金门槛"
+  },
   "table": {
     "rank": "排名",
     "broker": "券商",
@@ -131,7 +142,8 @@
     "profile": "资料",
     "suitability": "适当性",
     "kyc": "KYC",
-    "poa": "POA"
+    "poa": "POA",
+    "deposit-gate": "入金"
   },
   "privacy": {
     "sensitive": "敏感",

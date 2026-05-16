@@ -80,6 +80,10 @@ test("assisted repeated runs produce screenshot diff history", async ({ page, co
   expect(updatedReportPayload.report.visualReview.accepted).toBeGreaterThanOrEqual(acceptedBefore + 1);
 
   await page.goto("/brokers/fusion-markets");
+  await expect(page.getByRole("heading", { name: "Current Requirements" })).toBeVisible();
+  await expect(page.getByText("government identity document").first()).toBeVisible();
+  await expect(page.getByText("proof of address").first()).toBeVisible();
+  await expect(page.getByText("after-poa").first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Screenshot Diffs" })).toBeVisible();
   await expect(page.getByText(/Baseline:/).first()).toBeVisible();
   await expect(page.getByText("Accepted").first()).toBeVisible();

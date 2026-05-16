@@ -1,0 +1,72 @@
+{
+  "brand": { "title": "Otacation", "subtitle": "券商流程监控" },
+  "nav": {
+    "dashboard": "仪表盘",
+    "source": "BestBrokers 监控",
+    "matrix": "券商矩阵",
+    "tasks": "人工任务",
+    "changes": "变更日志",
+    "settings": "设置"
+  },
+  "metrics": {
+    "topN": "Top N 目标",
+    "enabledBrokers": "启用券商",
+    "runsRecorded": "已记录运行",
+    "pausedRuns": "暂停运行",
+    "humanTasks": "人工任务",
+    "changes": "变更"
+  },
+  "sections": {
+    "sourceMonitor": "BestBrokers 监控",
+    "brokerMatrix": "券商矩阵",
+    "latestRun": "最新运行详情",
+    "humanTasks": "人工任务队列",
+    "changeLog": "变更日志"
+  },
+  "table": {
+    "rank": "排名",
+    "broker": "券商",
+    "officialSite": "官网",
+    "scriptProfile": "脚本配置",
+    "lastRun": "上次运行",
+    "openTasks": "待处理任务",
+    "stages": "阶段",
+    "latestSummary": "最新摘要"
+  },
+  "status": {
+    "completed": "已完成",
+    "passed": "通过",
+    "paused": "暂停",
+    "running": "运行中",
+    "failed": "失败",
+    "open": "待处理",
+    "notRun": "未运行",
+    "queued": "排队中",
+    "skipped": "已跳过"
+  },
+  "stages": {
+    "official-site": "官网",
+    "signup": "注册",
+    "email-verification": "邮箱验证",
+    "profile": "资料",
+    "suitability": "适当性",
+    "kyc": "KYC",
+    "poa": "POA"
+  },
+  "privacy": {
+    "sensitive": "敏感",
+    "capturable": "可采集",
+    "skippedReason": "敏感 KYC/POA 或身份验证页面，未保存原始截图"
+  },
+  "actions": {
+    "refreshSource": "刷新源数据",
+    "startMockRun": "开始模拟运行",
+    "switchLanguage": "切换语言"
+  },
+  "safety": "安全策略：Cloudflare、CAPTCHA、滑块、邮箱验证、MFA、活体检测、KYC 和 POA 关卡均为人工辅助检查点。敏感截图和身份证件不会被保存。",
+  "errors": {
+    "unknownBroker": "未知券商目标",
+    "runNotFound": "运行未找到",
+    "taskNotFound": "任务未找到"
+  }
+}

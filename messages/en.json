@@ -1,0 +1,72 @@
+{
+  "brand": { "title": "Otacation", "subtitle": "Broker flow monitor" },
+  "nav": {
+    "dashboard": "Dashboard",
+    "source": "BestBrokers Monitor",
+    "matrix": "Broker Matrix",
+    "tasks": "Human Tasks",
+    "changes": "Change Log",
+    "settings": "Settings"
+  },
+  "metrics": {
+    "topN": "Top N targets",
+    "enabledBrokers": "Enabled brokers",
+    "runsRecorded": "Runs recorded",
+    "pausedRuns": "Paused runs",
+    "humanTasks": "Human tasks",
+    "changes": "Changes"
+  },
+  "sections": {
+    "sourceMonitor": "BestBrokers Monitor",
+    "brokerMatrix": "Broker Matrix",
+    "latestRun": "Latest Run Detail",
+    "humanTasks": "Human Task Queue",
+    "changeLog": "Change Log"
+  },
+  "table": {
+    "rank": "Rank",
+    "broker": "Broker",
+    "officialSite": "Official Site",
+    "scriptProfile": "Script Profile",
+    "lastRun": "Last Run",
+    "openTasks": "Open Tasks",
+    "stages": "Stages",
+    "latestSummary": "Latest Summary"
+  },
+  "status": {
+    "completed": "completed",
+    "passed": "passed",
+    "paused": "paused",
+    "running": "running",
+    "failed": "failed",
+    "open": "open",
+    "notRun": "not-run",
+    "queued": "queued",
+    "skipped": "skipped"
+  },
+  "stages": {
+    "official-site": "Site",
+    "signup": "Signup",
+    "email-verification": "Email",
+    "profile": "Profile",
+    "suitability": "Suit",
+    "kyc": "KYC",
+    "poa": "POA"
+  },
+  "privacy": {
+    "sensitive": "sensitive",
+    "capturable": "capturable",
+    "skippedReason": "Sensitive KYC/POA or identity verification page, raw screenshot not saved"
+  },
+  "actions": {
+    "refreshSource": "Refresh Source",
+    "startMockRun": "Start Mock Run",
+    "switchLanguage": "Switch Language"
+  },
+  "safety": "Safety policy: Cloudflare, CAPTCHA, sliders, email verification, MFA, liveness, KYC, and POA gates are human-assisted checkpoints. Raw sensitive screenshots and identity documents are not persisted.",
+  "errors": {
+    "unknownBroker": "Unknown broker target",
+    "runNotFound": "Run not found",
+    "taskNotFound": "Task not found"
+  }
+}

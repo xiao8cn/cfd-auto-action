@@ -91,6 +91,12 @@
     "missing": "missing",
     "not-applicable": "not applicable"
   },
+  "visualReviewDecision": {
+    "new": "New",
+    "accepted": "Accepted",
+    "ignored": "Ignored",
+    "needs-follow-up": "Needs follow-up"
+  },
   "table": {
     "rank": "Rank",
     "broker": "Broker",

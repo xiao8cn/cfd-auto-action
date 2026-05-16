@@ -47,4 +47,14 @@ describe("store schema initialization", () => {
       "select * from test_inbox_evidence order by created_at desc",
     ]);
   });
+
+  it("waits for schema initialization before loading broker visual diff decisions", async () => {
+    const { getBrokerBusinessProfile } = await import("@/lib/store");
+
+    await getBrokerBusinessProfile("fusion-markets");
+
+    expect(ensureSchema).toHaveBeenCalledWith(sql);
+    expect(queryLog[0]).toBe("ensureSchema");
+    expect(queryLog[1]).toBe("select * from broker_targets where id = ?");
+  });
 });

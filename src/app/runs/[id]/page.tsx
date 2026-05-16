@@ -65,6 +65,11 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
               <h4>
                 {diff.stage} <span className={`badge ${diff.artifact.privacy === "sensitive-raw" ? "red" : "green"}`}>{t(`artifactPrivacy.${diff.artifact.privacy}`)}</span>{" "}
                 {diff.change ? <span className="badge yellow">{diff.change.severity}</span> : null}
+                {diff.reviewDecision ? (
+                  <span className={`badge ${decisionTone(diff.reviewDecision.decision)}`}>
+                    {t(`visualReviewDecision.${diff.reviewDecision.decision}`)}
+                  </span>
+                ) : null}
               </h4>
               <p>{diff.change?.summary ?? diff.artifact.id}</p>
               <p className="mono">
@@ -189,4 +194,17 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
       </section>
     </main>
   );
+}
+
+function decisionTone(decision: string) {
+  if (decision === "accepted") {
+    return "green";
+  }
+  if (decision === "needs-follow-up") {
+    return "yellow";
+  }
+  if (decision === "ignored") {
+    return "";
+  }
+  return "blue";
 }

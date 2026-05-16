@@ -126,6 +126,7 @@ export type ProfileQualitySummary = {
 export type VisualDiffSummary = {
   artifact: Artifact;
   change?: ChangeRecord;
+  reviewDecision?: VisualDiffDecision;
   stage: string;
   baselineRunId?: string;
   currentRunId?: string;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createVisualDiffSummaries } from "@/lib/visual-diff-summary";
-import type { Artifact, ChangeRecord } from "@/lib/types";
+import type { Artifact, ChangeRecord, VisualDiffDecision } from "@/lib/types";
 
 const visualDiff: Artifact = {
   id: "artifact-run-2-step-2-visual-diff",
@@ -57,4 +57,35 @@ describe("visual diff summary", () => {
       },
     ]);
   });
+
+  it("attaches the latest review decision for each visual diff artifact", () => {
+    const olderDecision = decision("older", "ignored", "2026-05-16T01:00:00.000Z");
+    const newerDecision = decision("newer", "accepted", "2026-05-16T02:00:00.000Z");
+
+    expect(createVisualDiffSummaries([visualDiff], [change], [olderDecision, newerDecision])).toEqual([
+      expect.objectContaining({
+        artifact: visualDiff,
+        reviewDecision: newerDecision,
+      }),
+    ]);
+  });
 });
+
+function decision(
+  id: string,
+  status: VisualDiffDecision["decision"],
+  createdAt: string,
+): VisualDiffDecision {
+  return {
+    id,
+    artifactId: visualDiff.id,
+    brokerId: "plus500",
+    brokerName: "Plus500",
+    stage: "kyc",
+    decision: status,
+    operator: "local-operator",
+    notes: "",
+    createdAt,
+    auditTrail: [],
+  };
+}

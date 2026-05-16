@@ -58,13 +58,29 @@ test("assisted repeated runs produce screenshot diff history", async ({ page, co
   expect(reportResponse.ok()).toBeTruthy();
   const reportPayload = await reportResponse.json();
   expect(reportPayload.report.screenshotDiffs.sensitiveRaw).toBeGreaterThan(0);
+  const acceptedBefore = reportPayload.report.visualReview.accepted as number;
 
   await page.goto(`/runs/${second.runId}`);
   await expect(page.getByRole("heading", { name: "Screenshot Diffs" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open diff report" }).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Accept baseline" }).first()).toBeVisible();
+  const acceptButton = page.getByRole("button", { name: "Accept baseline" }).first();
+  await expect(acceptButton).toBeVisible();
+  const acceptResponse = page.waitForResponse((response) =>
+    response.url().includes("/api/visual-diffs/") &&
+    response.url().endsWith("/decision") &&
+    response.request().method() === "PATCH"
+  );
+  await acceptButton.click();
+  expect((await acceptResponse).ok()).toBeTruthy();
+  await expect(page.getByText("Accepted").first()).toBeVisible();
+
+  const updatedReportResponse = await request.get("/api/reports/summary");
+  expect(updatedReportResponse.ok()).toBeTruthy();
+  const updatedReportPayload = await updatedReportResponse.json();
+  expect(updatedReportPayload.report.visualReview.accepted).toBeGreaterThanOrEqual(acceptedBefore + 1);
 
   await page.goto("/brokers/fusion-markets");
   await expect(page.getByRole("heading", { name: "Screenshot Diffs" })).toBeVisible();
   await expect(page.getByText(/Baseline:/).first()).toBeVisible();
+  await expect(page.getByText("Accepted").first()).toBeVisible();
 });

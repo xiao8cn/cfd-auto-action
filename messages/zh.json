@@ -91,6 +91,12 @@
     "missing": "缺少证据",
     "not-applicable": "不适用"
   },
+  "visualReviewDecision": {
+    "new": "新变更",
+    "accepted": "已接受",
+    "ignored": "已忽略",
+    "needs-follow-up": "需跟进"
+  },
   "table": {
     "rank": "排名",
     "broker": "券商",

@@ -935,7 +935,7 @@ export async function getRunDetail(
       return undefined;
     }
     const run = dbRowToRun(runRows[0]);
-    const [steps, artifacts, humanTasks, inboxEvidence, browserSessions, resumeCheckpoints, businessSnapshots, businessDiffs, changes] = await Promise.all([
+    const [steps, artifacts, humanTasks, inboxEvidence, browserSessions, resumeCheckpoints, businessSnapshots, businessDiffs, changes, visualDiffDecisions] = await Promise.all([
       sql`select * from flow_steps where run_id = ${id} order by started_at`,
       sql`select * from artifacts where run_id = ${id} order by created_at`,
       sql`select * from human_tasks where run_id = ${id} order by created_at desc`,
@@ -945,6 +945,7 @@ export async function getRunDetail(
       sql`select * from step_business_snapshots where run_id = ${id} order by created_at`,
       sql`select * from business_diffs where current_run_id = ${id} order by created_at desc`,
       sql`select * from change_records where current_run_id = ${id} order by created_at desc`,
+      sql`select * from visual_diff_decisions where artifact_id in (select id from artifacts where run_id = ${id} and kind = 'visual-diff') order by created_at desc`,
     ]);
     const artifactList = artifacts.map(dbRowToArtifact);
     const taskList = attachEvidenceToHumanTasks(
@@ -961,7 +962,11 @@ export async function getRunDetail(
       resumeCheckpoints: resumeCheckpoints.map(dbRowToResumeCheckpoint),
       businessSnapshots: businessSnapshots.map(dbRowToBusinessSnapshot),
       businessDiffs: businessDiffs.map(dbRowToBusinessDiff),
-      visualDiffs: createVisualDiffSummaries(artifactList, changeList),
+      visualDiffs: createVisualDiffSummaries(
+        artifactList,
+        changeList,
+        visualDiffDecisions.map(dbRowToVisualDiffDecision),
+      ),
     };
   } catch (err) {
     throw new Error(`getRunDetail failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -1451,6 +1456,7 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
 } | undefined> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const targetRows = await sql`select * from broker_targets where id = ${id}`;
     if (targetRows.length === 0) {
       return undefined;
@@ -1464,7 +1470,7 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
     const runs = runRows.map(dbRowToRun);
     const latestRun = runs[0];
     const baselineRun = runs.find((run) => run.id !== latestRun?.id && run.status === "completed");
-    const [snapshotRows, diffRows, taskRows, artifactRows, changeRows] = await Promise.all([
+    const [snapshotRows, diffRows, taskRows, artifactRows, changeRows, decisionRows] = await Promise.all([
       latestRun
         ? sql`select * from step_business_snapshots where run_id = ${latestRun.id} order by created_at`
         : Promise.resolve([]),
@@ -1474,10 +1480,12 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
         ? sql`select * from artifacts where run_id in ${sql(runs.map((run) => run.id))} and kind = 'visual-diff' order by created_at desc`
         : Promise.resolve([]),
       sql`select * from change_records where broker_id = ${id} and changed_area like 'Screenshot diff:%' order by created_at desc`,
+      sql`select * from visual_diff_decisions where broker_id = ${id} order by created_at desc`,
     ]);
     const visualDiffs = createVisualDiffSummaries(
       artifactRows.map(dbRowToArtifact),
       changeRows.map(dbRowToChange),
+      decisionRows.map(dbRowToVisualDiffDecision),
     );
 
     return {

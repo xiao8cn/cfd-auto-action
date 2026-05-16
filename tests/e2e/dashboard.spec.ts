@@ -41,6 +41,7 @@ test("dashboard exposes BestBrokers source and broker automation matrix", async 
   await expect(page.getByText(/Needs maintenance:\s*\d+/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Operational Report" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open Markdown" })).toHaveAttribute("href", "/api/reports/summary?format=markdown");
+  await expect(page.getByRole("link", { name: "Open CSV" })).toHaveAttribute("href", "/api/reports/summary?format=csv");
   await expect(page.getByRole("columnheader", { name: "CFD licenses/regulators" })).toBeVisible();
   await expect(page.getByText("Safety policy")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Batch Runs" })).toBeVisible();

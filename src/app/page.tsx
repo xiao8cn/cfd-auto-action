@@ -30,6 +30,7 @@ import {
   ShieldCheck,
   ExternalLink,
   FileText,
+  Table2,
 } from "lucide-react";
 
 const statusTone: Record<string, string> = {
@@ -159,6 +160,10 @@ export default async function Home() {
               <a className="artifact-link" href="/api/reports/summary?format=markdown" target="_blank">
                 <FileText size={14} />
                 {t("report.openMarkdown")}
+              </a>
+              <a className="artifact-link" href="/api/reports/summary?format=csv" target="_blank">
+                <Table2 size={14} />
+                {t("report.openCsv")}
               </a>
             </div>
           </div>

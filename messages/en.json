@@ -75,6 +75,7 @@
   "report": {
     "openJson": "Open JSON",
     "openMarkdown": "Open Markdown",
+    "openCsv": "Open CSV",
     "openBusinessChanges": "Open business changes",
     "screenshotDiffs": "Screenshot diffs",
     "sensitiveRaw": "Sensitive raw",

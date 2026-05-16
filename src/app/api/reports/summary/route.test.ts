@@ -25,6 +25,13 @@ vi.mock("@/lib/store", () => ({
     },
     businessChanges: { high: 1, medium: 0, low: 0, open: 1 },
     screenshotDiffs: { total: 2, sensitiveRaw: 1, high: 0, medium: 2, low: 0 },
+    visualReview: { accepted: 1, ignored: 0, needsFollowUp: 1, new: 0 },
+    inboxEvidence: {
+      total: 2,
+      emailBlockers: 1,
+      emailBlockersWithEvidence: 1,
+      emailBlockersMissingEvidence: 0,
+    },
     blockers: [],
     highlights: ["Plus500: KYC document requirement changed"],
     markdown: "# Broker Automation Operational Report\n\n- Plus500: KYC document requirement changed",
@@ -52,5 +59,21 @@ describe("summary report API", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toContain("text/markdown");
     expect(body).toContain("# Broker Automation Operational Report");
+  });
+
+  it("returns CSV when requested", async () => {
+    const { GET } = await import("./route");
+
+    const response = await GET(new Request("http://127.0.0.1/api/reports/summary?format=csv"));
+    const body = await response.text();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toContain("text/csv");
+    expect(response.headers.get("content-disposition")).toContain("broker-automation-report.csv");
+    expect(body).toContain("metric,value");
+    expect(body).toContain("coverage.targets,11");
+    expect(body).toContain("screenshot_diffs.sensitive_raw,1");
+    expect(body).toContain("visual_review.needs_follow_up,1");
+    expect(body).toContain("inbox_evidence.email_blockers_with_evidence,1");
   });
 });

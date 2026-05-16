@@ -250,6 +250,57 @@ function inboxEvidenceStatus(task: HumanTask | HumanTaskWithEvidence): Automatio
   return inboxEvidenceCount(task) > 0 ? "available" : "missing";
 }
 
+export function renderReportCsv(report: AutomationReport): string {
+  const rows: Array<[string, string | number]> = [
+    ["generated_at", report.generatedAt],
+    ["coverage.source_status", report.coverage.sourceStatus],
+    ["coverage.source_captured_at", report.coverage.sourceCapturedAt],
+    ["coverage.targets", report.coverage.targets],
+    ["coverage.enabled_targets", report.coverage.enabledTargets],
+    ["coverage.runs", report.coverage.runs],
+    ["coverage.paused_runs", report.coverage.pausedRuns],
+    ["coverage.open_human_tasks", report.coverage.openHumanTasks],
+    ["coverage.changes", report.coverage.changes],
+    ["profile_quality.total", report.profileQuality.total],
+    ["profile_quality.profile_hit", report.profileQuality.profileHit],
+    ["profile_quality.generic_fallback", report.profileQuality.genericFallback],
+    ["profile_quality.manual_review", report.profileQuality.manualReview],
+    ["profile_quality.defensive_pause", report.profileQuality.defensivePause],
+    ["profile_quality.not_run", report.profileQuality.notRun],
+    ["profile_quality.maintenance_needed", report.profileQuality.maintenanceNeeded],
+    ["business_changes.high", report.businessChanges.high],
+    ["business_changes.medium", report.businessChanges.medium],
+    ["business_changes.low", report.businessChanges.low],
+    ["business_changes.open", report.businessChanges.open],
+    ["screenshot_diffs.total", report.screenshotDiffs.total],
+    ["screenshot_diffs.sensitive_raw", report.screenshotDiffs.sensitiveRaw],
+    ["screenshot_diffs.high", report.screenshotDiffs.high],
+    ["screenshot_diffs.medium", report.screenshotDiffs.medium],
+    ["screenshot_diffs.low", report.screenshotDiffs.low],
+    ["visual_review.accepted", report.visualReview.accepted],
+    ["visual_review.ignored", report.visualReview.ignored],
+    ["visual_review.needs_follow_up", report.visualReview.needsFollowUp],
+    ["visual_review.new", report.visualReview.new],
+    ["inbox_evidence.total", report.inboxEvidence.total],
+    ["inbox_evidence.email_blockers", report.inboxEvidence.emailBlockers],
+    ["inbox_evidence.email_blockers_with_evidence", report.inboxEvidence.emailBlockersWithEvidence],
+    ["inbox_evidence.email_blockers_missing_evidence", report.inboxEvidence.emailBlockersMissingEvidence],
+    ["blockers.total", report.blockers.length],
+  ];
+
+  return [["metric", "value"], ...rows]
+    .map((row) => row.map((value) => escapeCsvValue(String(value))).join(","))
+    .join("\n");
+}
+
+function escapeCsvValue(value: string): string {
+  if (!/[",\n\r]/.test(value)) {
+    return value;
+  }
+
+  return `"${value.replaceAll("\"", "\"\"")}"`;
+}
+
 function renderMarkdown(report: Omit<AutomationReport, "markdown">): string {
   const lines = [
     `# ${report.title}`,

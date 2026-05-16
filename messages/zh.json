@@ -75,6 +75,7 @@
   "report": {
     "openJson": "打开 JSON",
     "openMarkdown": "打开 Markdown",
+    "openCsv": "打开 CSV",
     "openBusinessChanges": "待处理业务变更",
     "screenshotDiffs": "截图差异",
     "sensitiveRaw": "敏感原始截图",

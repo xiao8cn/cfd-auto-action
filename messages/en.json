@@ -208,6 +208,15 @@
     "scheduled": "scheduled",
     "source-change": "source change"
   },
+  "worker": {
+    "due": "Due",
+    "delayed": "Delayed",
+    "running": "Running",
+    "paused": "Paused",
+    "failedExhausted": "Failed exhausted",
+    "maxAttempts": "max attempts",
+    "nextDueAt": "next due"
+  },
   "resume": {
     "run": "Resume run"
   },

@@ -55,8 +55,11 @@ import { attachEvidenceToHumanTasks } from "@/lib/human-task-evidence";
 import { createProfileQuality, summarizeProfileQuality } from "@/lib/profile-quality";
 import { createAutomationReport, type AutomationReport } from "@/lib/reporting";
 import {
+  buildRunnerWorkerHealth,
+  computeFailureRetryState,
   selectDueQueueItems,
   summarizeRunnerWorkerRun,
+  type RunnerWorkerHealth,
   type RunnerWorkerResult,
   type RunnerWorkerSummary,
 } from "@/lib/runner-worker";
@@ -87,6 +90,7 @@ const stages: FlowStage[] = [
   "poa",
   "deposit-gate",
 ];
+const runnerWorkerMaxAttempts = Number(process.env.RUNNER_WORKER_MAX_ATTEMPTS ?? 3);
 
 // ── Row mapping: snake_case DB columns → camelCase TS properties ──
 
@@ -727,7 +731,7 @@ export async function createRunBatch({
 }
 
 export async function listRunBatches(): Promise<Array<{ batch: RunBatch; queueItems: RunQueueItem[] }>> {
-  const sql = getDb();
+  const sql = await getSeededDb();
   try {
     await ensureSchema(sql);
     const [batchRows, itemRows] = await Promise.all([
@@ -748,7 +752,7 @@ export async function listRunBatches(): Promise<Array<{ batch: RunBatch; queueIt
 }
 
 export async function startRunQueueItem(id: string): Promise<{ queueItem: RunQueueItem; run?: AutomationRun }> {
-  const sql = getDb();
+  const sql = await getSeededDb();
   try {
     await ensureSchema(sql);
     const itemRows = await sql`select * from run_queue_items where id = ${id}`;
@@ -783,13 +787,32 @@ export async function startRunQueueItem(id: string): Promise<{ queueItem: RunQue
           : materialized.run.status === "failed"
             ? "failed"
             : "running";
+      const runFailureRetryState = nextStatus === "failed"
+        ? computeFailureRetryState({
+          attemptsAfterFailure: item.attempts + 1,
+          maxAttempts: runnerWorkerMaxAttempts,
+        })
+        : undefined;
       const updatedRows = await sql`
         update run_queue_items
         set
           run_id = ${materialized.run.id},
           status = ${nextStatus},
+          next_run_at = ${runFailureRetryState?.nextRunAt ?? null},
+          last_error = ${nextStatus === "failed" ? materialized.run.summary : null},
           updated_at = now(),
-          payload = payload || ${sql.json({ runId: materialized.run.id, status: nextStatus })}
+          payload = payload || ${sql.json({
+            runId: materialized.run.id,
+            status: nextStatus,
+            ...(runFailureRetryState
+              ? {
+                lastError: materialized.run.summary,
+                retryable: runFailureRetryState.retryable,
+                nextRunAt: runFailureRetryState.nextRunAt,
+                attempts: item.attempts + 1,
+              }
+              : {}),
+          })}
         where id = ${id}
         returning *
       `;
@@ -798,9 +821,24 @@ export async function startRunQueueItem(id: string): Promise<{ queueItem: RunQue
       return { queueItem: dbRowToRunQueueItem(updatedRows[0]), run: materialized.run };
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
+      const attemptsAfterFailure = item.attempts + 1;
+      const retryState = computeFailureRetryState({
+        attemptsAfterFailure,
+        maxAttempts: runnerWorkerMaxAttempts,
+      });
       const failedRows = await sql`
         update run_queue_items
-        set status = 'failed', last_error = ${message}, updated_at = now()
+        set
+          status = 'failed',
+          last_error = ${message},
+          next_run_at = ${retryState.nextRunAt ?? null},
+          updated_at = now(),
+          payload = payload || ${sql.json({
+            lastError: message,
+            retryable: retryState.retryable,
+            nextRunAt: retryState.nextRunAt,
+            attempts: attemptsAfterFailure,
+          })}
         where id = ${id}
         returning *
       `;
@@ -815,7 +853,7 @@ export async function startRunQueueItem(id: string): Promise<{ queueItem: RunQue
 export async function startRunBatch(
   id: string,
 ): Promise<{ batch: RunBatch; queueItems: RunQueueItem[]; started: Array<{ queueItem: RunQueueItem; run?: AutomationRun }> }> {
-  const sql = getDb();
+  const sql = await getSeededDb();
   try {
     await ensureSchema(sql);
     const batchRows = await sql`select * from run_batches where id = ${id}`;
@@ -862,7 +900,7 @@ export async function runDueQueueItems({
   results: RunnerWorkerResult[];
   summary: RunnerWorkerSummary;
 }> {
-  const sql = getDb();
+  const sql = await getSeededDb();
   try {
     await ensureSchema(sql);
     const rows = await sql`
@@ -875,6 +913,7 @@ export async function runDueQueueItems({
       items: rows.map(dbRowToRunQueueItem),
       now,
       limit,
+      maxAttempts: runnerWorkerMaxAttempts,
     });
     const results: RunnerWorkerResult[] = [];
 
@@ -890,6 +929,25 @@ export async function runDueQueueItems({
     };
   } catch (err) {
     throw new Error(`runDueQueueItems failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+export async function getRunnerWorkerHealth({
+  now = new Date(),
+}: {
+  now?: Date;
+} = {}): Promise<RunnerWorkerHealth> {
+  const sql = await getSeededDb();
+  try {
+    await ensureSchema(sql);
+    const rows = await sql`select * from run_queue_items order by priority, created_at`;
+    return buildRunnerWorkerHealth({
+      items: rows.map(dbRowToRunQueueItem),
+      now,
+      maxAttempts: runnerWorkerMaxAttempts,
+    });
+  } catch (err) {
+    throw new Error(`getRunnerWorkerHealth failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 

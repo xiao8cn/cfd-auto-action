@@ -45,6 +45,8 @@ test("dashboard exposes BestBrokers source and broker automation matrix", async 
   await expect(page.getByRole("columnheader", { name: "CFD licenses/regulators" })).toBeVisible();
   await expect(page.getByText("Safety policy")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Batch Runs" })).toBeVisible();
+  await expect(page.getByText("Due", { exact: true })).toBeVisible();
+  await expect(page.getByText("Failed exhausted", { exact: true })).toBeVisible();
 });
 
 test("assisted repeated runs produce screenshot diff history", async ({ page, context, request }) => {

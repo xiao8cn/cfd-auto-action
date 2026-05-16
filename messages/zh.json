@@ -208,6 +208,15 @@
     "scheduled": "定时",
     "source-change": "源变更"
   },
+  "worker": {
+    "due": "待执行",
+    "delayed": "延迟中",
+    "running": "运行中",
+    "paused": "已暂停",
+    "failedExhausted": "失败耗尽",
+    "maxAttempts": "最大尝试",
+    "nextDueAt": "下次执行"
+  },
   "resume": {
     "run": "恢复运行"
   },

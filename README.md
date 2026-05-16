@@ -36,6 +36,22 @@ npx playwright test
 
 The dashboard source action refreshes `https://www.bestbrokers.com/cfd-brokers/`, persists the new source snapshot, records rank/regulator/official-URL target changes, and creates a `source-change` run batch for runnable changed broker targets. Removed targets are recorded as source changes for analyst review but are not queued for official-site automation because there is no current BestBrokers target to run.
 
+## Runner worker
+
+Queue execution can be triggered from the dashboard, via `POST /api/runner-worker/run-once`, or as a local loop:
+
+```bash
+npm run worker
+```
+
+For one-shot local verification:
+
+```bash
+npm run worker:once
+```
+
+Failed queue items are retried with exponential backoff through `next_run_at`. `RUNNER_WORKER_MAX_ATTEMPTS` controls when a failed item stops being selected by the worker. The dashboard Batch Runs section and `GET /api/runner-worker/health` expose due, delayed, running, paused, and exhausted-failure counts.
+
 ## Safety boundary
 
 The runner does not bypass Cloudflare, CAPTCHA, sliders, MFA, email verification, liveness checks, KYC, or POA gates. Those events create human tasks and audit entries.

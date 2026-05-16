@@ -15,6 +15,23 @@ services:
     depends_on:
       - postgres
 
+  worker:
+    image: node:24-bookworm
+    working_dir: /workspace
+    command: sh -c "npm install && npm run worker"
+    environment:
+      DATABASE_URL: postgres://otacation:otacation@postgres:5432/otacation
+      ARTIFACT_ROOT: /workspace/artifacts
+      NEXT_PUBLIC_APP_ENV: local
+      RUNNER_WORKER_INTERVAL_MS: 30000
+      RUNNER_WORKER_LIMIT: 3
+      RUNNER_WORKER_MAX_ATTEMPTS: 3
+    volumes:
+      - .:/workspace
+      - node_modules:/workspace/node_modules
+    depends_on:
+      - postgres
+
   postgres:
     image: postgres:16
     environment:

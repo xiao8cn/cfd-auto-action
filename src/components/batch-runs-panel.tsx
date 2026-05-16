@@ -1,5 +1,6 @@
 "use client";
 
+import type { RunnerWorkerHealth } from "@/lib/runner-worker";
 import type { RunBatch, RunQueueItem } from "@/lib/types";
 import { Play, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -8,9 +9,11 @@ import { useState } from "react";
 export function BatchRunsPanel({
   brokerIds,
   batches,
+  workerHealth,
 }: {
   brokerIds: string[];
   batches: Array<{ batch: RunBatch; queueItems: RunQueueItem[] }>;
+  workerHealth: RunnerWorkerHealth;
 }) {
   const t = useTranslations();
   const [busy, setBusy] = useState<string | null>(null);
@@ -64,6 +67,17 @@ export function BatchRunsPanel({
           {t("batches.runWorkerOnce")}
         </button>
       </div>
+      <div className="quality-summary" aria-label="Worker health counters">
+        <WorkerMetric label={t("worker.due")} value={workerHealth.due} />
+        <WorkerMetric label={t("worker.delayed")} value={workerHealth.delayed} />
+        <WorkerMetric label={t("worker.running")} value={workerHealth.running} />
+        <WorkerMetric label={t("worker.paused")} value={workerHealth.paused} />
+        <WorkerMetric label={t("worker.failedExhausted")} value={workerHealth.failedExhausted} />
+      </div>
+      <p className="muted microcopy">
+        {t("worker.maxAttempts")}: {workerHealth.maxAttempts}
+        {workerHealth.nextDueAt ? ` · ${t("worker.nextDueAt")}: ${workerHealth.nextDueAt}` : ""}
+      </p>
       <div className="batch-list">
         {batches.length === 0 ? <p className="muted">{t("batches.empty")}</p> : null}
         {batches.slice(0, 4).map(({ batch, queueItems }) => (
@@ -102,6 +116,15 @@ export function BatchRunsPanel({
           </article>
         ))}
       </div>
+    </div>
+  );
+}
+
+function WorkerMetric({ label, value }: { label: string; value: number }) {
+  return (
+    <div className="metric">
+      <span className="label">{label}</span>
+      <strong>{value}</strong>
     </div>
   );
 }

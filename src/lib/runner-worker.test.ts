@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { selectDueQueueItems, summarizeRunnerWorkerRun } from "@/lib/runner-worker";
+import {
+  buildRunnerWorkerHealth,
+  computeFailureRetryState,
+  selectDueQueueItems,
+  summarizeRunnerWorkerRun,
+} from "@/lib/runner-worker";
 import type { RunQueueItem } from "@/lib/types";
 
 const now = new Date("2026-05-16T10:00:00.000Z");
@@ -26,13 +31,67 @@ describe("runner worker", () => {
       items: [
         item({ id: "future", nextRunAt: "2026-05-16T11:00:00.000Z", priority: 1 }),
         item({ id: "running", status: "running", priority: 1 }),
+        item({ id: "exhausted", status: "failed", attempts: 3, nextRunAt: "2026-05-16T09:00:00.000Z", priority: 1 }),
         item({ id: "failed-due", status: "failed", nextRunAt: "2026-05-16T09:00:00.000Z", priority: 3 }),
         item({ id: "queued-now", status: "queued", priority: 2 }),
         item({ id: "queued-due", status: "queued", nextRunAt: "2026-05-16T09:30:00.000Z", priority: 1 }),
       ],
       now,
+      maxAttempts: 3,
       limit: 2,
     }).map((queueItem) => queueItem.id)).toEqual(["queued-due", "failed-due"]);
+  });
+
+  it("computes exponential retry backoff until max attempts are exhausted", () => {
+    expect(computeFailureRetryState({
+      attemptsAfterFailure: 1,
+      now,
+      maxAttempts: 3,
+    })).toEqual({
+      retryable: true,
+      nextRunAt: "2026-05-16T10:05:00.000Z",
+    });
+
+    expect(computeFailureRetryState({
+      attemptsAfterFailure: 2,
+      now,
+      maxAttempts: 3,
+    })).toEqual({
+      retryable: true,
+      nextRunAt: "2026-05-16T10:10:00.000Z",
+    });
+
+    expect(computeFailureRetryState({
+      attemptsAfterFailure: 3,
+      now,
+      maxAttempts: 3,
+    })).toEqual({
+      retryable: false,
+      nextRunAt: undefined,
+    });
+  });
+
+  it("summarizes worker health from queue state", () => {
+    expect(buildRunnerWorkerHealth({
+      items: [
+        item({ id: "queued-due", status: "queued" }),
+        item({ id: "delayed", status: "failed", attempts: 1, nextRunAt: "2026-05-16T10:30:00.000Z" }),
+        item({ id: "exhausted", status: "failed", attempts: 3, nextRunAt: "2026-05-16T09:00:00.000Z" }),
+        item({ id: "running", status: "running" }),
+        item({ id: "paused", status: "paused" }),
+      ],
+      now,
+      maxAttempts: 3,
+    })).toEqual({
+      checkedAt: "2026-05-16T10:00:00.000Z",
+      maxAttempts: 3,
+      due: 1,
+      delayed: 1,
+      running: 1,
+      paused: 1,
+      failedExhausted: 1,
+      nextDueAt: "2026-05-16T10:30:00.000Z",
+    });
   });
 
   it("summarizes worker results by queue status", () => {

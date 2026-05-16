@@ -29,3 +29,14 @@ export async function waitForInitialSeed() {
   }
   return sql;
 }
+
+export async function closeDb() {
+  if (!client) {
+    return;
+  }
+
+  const current = client;
+  client = null;
+  seedPromise = null;
+  await current.end({ timeout: 5 });
+}

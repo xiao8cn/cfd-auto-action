@@ -1,9 +1,11 @@
 "use client";
 
-import { Play, RefreshCw } from "lucide-react";
+import { Play, RefreshCw, Languages } from "lucide-react";
 import { useState } from "react";
+import { useTranslations } from "next-intl";
 
 export function ActionPanel({ firstBrokerId }: { firstBrokerId: string }) {
+  const t = useTranslations();
   const [busy, setBusy] = useState<"refresh" | "run" | null>(null);
 
   async function refreshBestBrokers() {
@@ -26,15 +28,26 @@ export function ActionPanel({ firstBrokerId }: { firstBrokerId: string }) {
     window.location.reload();
   }
 
+  function switchLanguage() {
+    const current = document.cookie.match(/locale=(zh|en)/)?.[1] ?? "zh";
+    const next = current === "zh" ? "en" : "zh";
+    document.cookie = `locale=${next}; path=/; max-age=31536000`;
+    window.location.reload();
+  }
+
   return (
     <div className="actions">
-      <button className="button" onClick={refreshBestBrokers} disabled={busy !== null} title="Refresh BestBrokers source snapshot">
+      <button className="button" onClick={refreshBestBrokers} disabled={busy !== null} title={t("actions.refreshSource")}>
         <RefreshCw size={16} />
-        Refresh Source
+        {t("actions.refreshSource")}
       </button>
-      <button className="button primary" onClick={startMockRun} disabled={busy !== null} title="Start a mock onboarding run">
+      <button className="button primary" onClick={startMockRun} disabled={busy !== null} title={t("actions.startMockRun")}>
         <Play size={16} />
-        Start Mock Run
+        {t("actions.startMockRun")}
+      </button>
+      <button className="button" onClick={switchLanguage} disabled={busy !== null} title={t("actions.switchLanguage")}>
+        <Languages size={16} />
+        {t("actions.switchLanguage")}
       </button>
     </div>
   );

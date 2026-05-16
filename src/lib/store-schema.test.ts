@@ -19,6 +19,7 @@ const ensureSchema = vi.fn(async () => {
 
 vi.mock("@/lib/db", () => ({
   getDb: () => sql,
+  waitForInitialSeed: vi.fn(async () => sql),
 }));
 
 vi.mock("@/lib/seed", async () => {

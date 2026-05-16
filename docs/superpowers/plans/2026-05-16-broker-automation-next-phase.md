@@ -8,6 +8,19 @@
 
 **Tech Stack:** Next.js 16, React 19, TypeScript, Playwright, Postgres, Vitest, Playwright E2E, local artifact folder now, S3/MinIO-compatible interface later.
 
+## Completion Status
+
+Completed on 2026-05-17.
+
+Implementation commits cover baseline review, visual diff decisions, runner worker, priority broker script profiles, authorized test inbox evidence, reporting, business profile summaries, CSV report export, and the local Docker runtime contract.
+
+Final operational checks:
+- Docker Compose starts `postgres` and `minio` locally.
+- `http://127.0.0.1:3100/api/reports/summary` returns a seeded operational report with 11 enabled CFD targets on a fresh local database.
+- Manual browser check at `http://127.0.0.1:3100` confirms the dashboard, BestBrokers monitor, operational report, and CSV export link render.
+- Full automated verification passes with `npm run test`, `npm run lint`, `npm run build`, and `npx playwright test`.
+- Safety boundary remains intact: defensive verification, email, MFA, KYC, and POA gates are modeled as human checkpoints and audit events, not bypass logic.
+
 ---
 
 ## Current Baseline
@@ -56,7 +69,7 @@
 - Modify: `src/lib/types.ts`
 - Test: `src/lib/baseline-review.test.ts`
 
-- [ ] **Step 1: Write failing tests**
+- [x] **Step 1: Write failing tests**
 
 Create `src/lib/baseline-review.test.ts`:
 
@@ -106,7 +119,7 @@ describe("baseline review", () => {
 });
 ```
 
-- [ ] **Step 2: Run test and verify RED**
+- [x] **Step 2: Run test and verify RED**
 
 ```bash
 npm run test -- src/lib/baseline-review.test.ts
@@ -114,7 +127,7 @@ npm run test -- src/lib/baseline-review.test.ts
 
 Expected: fail because `src/lib/baseline-review.ts` does not exist.
 
-- [ ] **Step 3: Add types**
+- [x] **Step 3: Add types**
 
 Add to `src/lib/types.ts`:
 
@@ -135,7 +148,7 @@ export type VisualDiffDecision = {
 };
 ```
 
-- [ ] **Step 4: Implement pure baseline review logic**
+- [x] **Step 4: Implement pure baseline review logic**
 
 Create `src/lib/baseline-review.ts`:
 
@@ -188,7 +201,7 @@ export function chooseAcceptedBaseline(input: {
 }
 ```
 
-- [ ] **Step 5: Run test and verify GREEN**
+- [x] **Step 5: Run test and verify GREEN**
 
 ```bash
 npm run test -- src/lib/baseline-review.test.ts
@@ -196,7 +209,7 @@ npm run test -- src/lib/baseline-review.test.ts
 
 Expected: 2 tests pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/lib/types.ts src/lib/baseline-review.ts src/lib/baseline-review.test.ts
@@ -211,7 +224,7 @@ git commit -m "feat: add visual diff baseline review model"
 - Create: `src/app/api/visual-diffs/[artifactId]/decision/route.ts`
 - Test: `src/app/api/visual-diffs/[artifactId]/decision/route.test.ts`
 
-- [ ] **Step 1: Add failing API route test**
+- [x] **Step 1: Add failing API route test**
 
 Create `src/app/api/visual-diffs/[artifactId]/decision/route.test.ts`:
 
@@ -254,7 +267,7 @@ describe("visual diff decision API", () => {
 });
 ```
 
-- [ ] **Step 2: Run test and verify RED**
+- [x] **Step 2: Run test and verify RED**
 
 ```bash
 npm run test -- src/app/api/visual-diffs/[artifactId]/decision/route.test.ts
@@ -262,7 +275,7 @@ npm run test -- src/app/api/visual-diffs/[artifactId]/decision/route.test.ts
 
 Expected: fail because route does not exist.
 
-- [ ] **Step 3: Add schema table**
+- [x] **Step 3: Add schema table**
 
 Append to `src/lib/schema.sql`:
 
@@ -285,7 +298,7 @@ create index if not exists visual_diff_decisions_artifact_idx on visual_diff_dec
 create index if not exists visual_diff_decisions_broker_stage_idx on visual_diff_decisions(broker_id, stage, created_at desc);
 ```
 
-- [ ] **Step 4: Add store function**
+- [x] **Step 4: Add store function**
 
 Add to `src/lib/store.ts`:
 
@@ -339,7 +352,7 @@ export async function updateVisualDiffDecision(input: {
 }
 ```
 
-- [ ] **Step 5: Add API route**
+- [x] **Step 5: Add API route**
 
 Create `src/app/api/visual-diffs/[artifactId]/decision/route.ts`:
 
@@ -368,7 +381,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ artif
 }
 ```
 
-- [ ] **Step 6: Run route test and full unit suite**
+- [x] **Step 6: Run route test and full unit suite**
 
 ```bash
 npm run test -- src/app/api/visual-diffs/[artifactId]/decision/route.test.ts
@@ -377,7 +390,7 @@ npm run test
 
 Expected: all tests pass.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/lib/schema.sql src/lib/store.ts src/app/api/visual-diffs src/app/api/visual-diffs/[artifactId]/decision/route.test.ts
@@ -394,7 +407,7 @@ git commit -m "feat: persist visual diff review decisions"
 - Modify: `messages/zh.json`
 - Test: `tests/e2e/dashboard.spec.ts`
 
-- [ ] **Step 1: Add E2E expectation**
+- [x] **Step 1: Add E2E expectation**
 
 Extend `tests/e2e/dashboard.spec.ts` in the screenshot diff workflow:
 
@@ -404,7 +417,7 @@ await expect(page.getByRole("heading", { name: "Screenshot Diffs" })).toBeVisibl
 await expect(page.getByRole("button", { name: "Accept baseline" }).first()).toBeVisible();
 ```
 
-- [ ] **Step 2: Run E2E and verify RED**
+- [x] **Step 2: Run E2E and verify RED**
 
 ```bash
 npx playwright test tests/e2e/dashboard.spec.ts --grep "assisted repeated runs"
@@ -412,7 +425,7 @@ npx playwright test tests/e2e/dashboard.spec.ts --grep "assisted repeated runs"
 
 Expected: fail because no `Accept baseline` button exists.
 
-- [ ] **Step 3: Add client action component**
+- [x] **Step 3: Add client action component**
 
 Create `src/components/visual-diff-actions.tsx`:
 
@@ -457,7 +470,7 @@ export function VisualDiffActions({ artifactId }: { artifactId: string }) {
 }
 ```
 
-- [ ] **Step 4: Render actions in run and broker pages**
+- [x] **Step 4: Render actions in run and broker pages**
 
 Import and render under each screenshot diff card:
 
@@ -467,7 +480,7 @@ import { VisualDiffActions } from "@/components/visual-diff-actions";
 <VisualDiffActions artifactId={diff.artifact.id} />
 ```
 
-- [ ] **Step 5: Run E2E and verify GREEN**
+- [x] **Step 5: Run E2E and verify GREEN**
 
 ```bash
 npx playwright test tests/e2e/dashboard.spec.ts --grep "assisted repeated runs"
@@ -475,7 +488,7 @@ npx playwright test tests/e2e/dashboard.spec.ts --grep "assisted repeated runs"
 
 Expected: E2E passes and the button is visible.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/components/visual-diff-actions.tsx src/app/runs/[id]/page.tsx src/app/brokers/[id]/page.tsx messages/en.json messages/zh.json tests/e2e/dashboard.spec.ts
@@ -494,7 +507,7 @@ git commit -m "feat: add visual diff baseline review UI"
 - Create: `src/app/api/runner-worker/run-once/route.ts`
 - Modify: `src/lib/store.ts`
 
-- [ ] **Step 1: Write failing worker test**
+- [x] **Step 1: Write failing worker test**
 
 Create `src/lib/runner-worker.test.ts`:
 
@@ -521,7 +534,7 @@ describe("runner worker", () => {
 });
 ```
 
-- [ ] **Step 2: Run test and verify RED**
+- [x] **Step 2: Run test and verify RED**
 
 ```bash
 npm run test -- src/lib/runner-worker.test.ts
@@ -529,7 +542,7 @@ npm run test -- src/lib/runner-worker.test.ts
 
 Expected: fail because module does not exist.
 
-- [ ] **Step 3: Implement worker summary and process function**
+- [x] **Step 3: Implement worker summary and process function**
 
 Create `src/lib/runner-worker.ts`:
 
@@ -553,7 +566,7 @@ export function createRunWorkerSummary(items: RunQueueItem[]): RunWorkerSummary 
 }
 ```
 
-- [ ] **Step 4: Add store helper**
+- [x] **Step 4: Add store helper**
 
 Add to `src/lib/store.ts`:
 
@@ -577,7 +590,7 @@ export async function runDueQueueItems(limit = 3): Promise<RunWorkerSummary> {
 }
 ```
 
-- [ ] **Step 5: Add route**
+- [x] **Step 5: Add route**
 
 Create `src/app/api/runner-worker/run-once/route.ts`:
 
@@ -593,7 +606,7 @@ export async function POST(request: Request) {
 }
 ```
 
-- [ ] **Step 6: Run tests**
+- [x] **Step 6: Run tests**
 
 ```bash
 npm run test -- src/lib/runner-worker.test.ts
@@ -602,7 +615,7 @@ npm run test
 
 Expected: all tests pass.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/lib/runner-worker.ts src/lib/runner-worker.test.ts src/lib/store.ts src/app/api/runner-worker
@@ -621,7 +634,7 @@ git commit -m "feat: add due queue worker loop"
 - Modify: `src/lib/live-probe-runner.ts`
 - Test: `src/lib/live-probe-runner.test.ts`
 
-- [ ] **Step 1: Add profile tests for three priority brokers**
+- [x] **Step 1: Add profile tests for three priority brokers**
 
 Append to `src/lib/broker-script-profiles.test.ts`:
 
@@ -635,7 +648,7 @@ it.each(["plus500", "fusion-markets", "fp-markets"])("%s has a broker-specific o
 });
 ```
 
-- [ ] **Step 2: Run test and verify RED if profile depth is missing**
+- [x] **Step 2: Run test and verify RED if profile depth is missing**
 
 ```bash
 npm run test -- src/lib/broker-script-profiles.test.ts
@@ -643,7 +656,7 @@ npm run test -- src/lib/broker-script-profiles.test.ts
 
 Expected: fail for any broker with insufficient profile depth.
 
-- [ ] **Step 3: Update profiles**
+- [x] **Step 3: Update profiles**
 
 Ensure each priority profile has:
 
@@ -662,7 +675,7 @@ Ensure each priority profile has:
 
 Use equivalent broker-specific URLs/text for Fusion Markets and FP Markets.
 
-- [ ] **Step 4: Add live probe selector fallback test**
+- [x] **Step 4: Add live probe selector fallback test**
 
 Add to `src/lib/live-probe-runner.test.ts`:
 
@@ -677,7 +690,7 @@ it("prefers broker-specific signup candidates before generic links", () => {
 });
 ```
 
-- [ ] **Step 5: Run targeted tests**
+- [x] **Step 5: Run targeted tests**
 
 ```bash
 npm run test -- src/lib/broker-script-profiles.test.ts src/lib/live-probe-runner.test.ts
@@ -685,7 +698,7 @@ npm run test -- src/lib/broker-script-profiles.test.ts src/lib/live-probe-runner
 
 Expected: pass.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add src/lib/broker-script-profiles.ts src/lib/broker-script-profiles.test.ts src/lib/live-probe-runner.ts src/lib/live-probe-runner.test.ts
@@ -703,7 +716,7 @@ git commit -m "feat: deepen priority broker live probe profiles"
 - Create: `src/lib/test-inbox.test.ts`
 - Modify: `src/lib/types.ts`
 
-- [ ] **Step 1: Write failing parser tests**
+- [x] **Step 1: Write failing parser tests**
 
 Create `src/lib/test-inbox.test.ts`:
 
@@ -733,7 +746,7 @@ describe("test inbox parser", () => {
 });
 ```
 
-- [ ] **Step 2: Run test and verify RED**
+- [x] **Step 2: Run test and verify RED**
 
 ```bash
 npm run test -- src/lib/test-inbox.test.ts
@@ -741,7 +754,7 @@ npm run test -- src/lib/test-inbox.test.ts
 
 Expected: fail because module does not exist.
 
-- [ ] **Step 3: Implement parser only**
+- [x] **Step 3: Implement parser only**
 
 Create `src/lib/test-inbox.ts`:
 
@@ -765,7 +778,7 @@ export function extractVerificationEvidence(message: TestInboxMessage): Verifica
 }
 ```
 
-- [ ] **Step 4: Run test and full suite**
+- [x] **Step 4: Run test and full suite**
 
 ```bash
 npm run test -- src/lib/test-inbox.test.ts
@@ -774,7 +787,7 @@ npm run test
 
 Expected: all tests pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add src/lib/test-inbox.ts src/lib/test-inbox.test.ts
@@ -795,7 +808,7 @@ git commit -m "feat: parse authorized test inbox verification evidence"
 - Modify: `messages/en.json`
 - Modify: `messages/zh.json`
 
-- [ ] **Step 1: Add failing report test**
+- [x] **Step 1: Add failing report test**
 
 Append to `src/lib/reporting.test.ts`:
 
@@ -835,7 +848,7 @@ it("summarizes visual diff review decisions", () => {
 });
 ```
 
-- [ ] **Step 2: Run test and verify RED**
+- [x] **Step 2: Run test and verify RED**
 
 ```bash
 npm run test -- src/lib/reporting.test.ts
@@ -843,7 +856,7 @@ npm run test -- src/lib/reporting.test.ts
 
 Expected: fail because `visualReview` is not part of the report.
 
-- [ ] **Step 3: Add report field**
+- [x] **Step 3: Add report field**
 
 Extend `AutomationReport` in `src/lib/reporting.ts`:
 
@@ -858,7 +871,7 @@ visualReview: {
 
 Count decisions from `visualDiffDecisions`.
 
-- [ ] **Step 4: Query decisions from store**
+- [x] **Step 4: Query decisions from store**
 
 In `getAutomationReport()` load:
 
@@ -868,7 +881,7 @@ sql`select * from visual_diff_decisions order by created_at desc`
 
 Map rows into `VisualDiffDecision[]` and pass them to `createAutomationReport`.
 
-- [ ] **Step 5: Display metrics on Dashboard**
+- [x] **Step 5: Display metrics on Dashboard**
 
 Add four report counters:
 
@@ -877,7 +890,7 @@ Add four report counters:
 <Metric icon={<AlertTriangle size={15} />} label={t("report.followUpBaselines")} value={report.visualReview.needsFollowUp} />
 ```
 
-- [ ] **Step 6: Run verification**
+- [x] **Step 6: Run verification**
 
 ```bash
 npm run test
@@ -888,7 +901,7 @@ npx playwright test
 
 Expected: all pass.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add src/lib/reporting.ts src/lib/reporting.test.ts src/lib/store.ts src/app/page.tsx messages/en.json messages/zh.json
@@ -906,7 +919,7 @@ git commit -m "feat: report visual baseline review status"
 - Create: `.env.example`
 - Modify: `README.md`
 
-- [ ] **Step 1: Add Docker services**
+- [x] **Step 1: Add Docker services**
 
 `docker-compose.yml` must include:
 
@@ -940,7 +953,7 @@ volumes:
   otacation-minio:
 ```
 
-- [ ] **Step 2: Add env example**
+- [x] **Step 2: Add env example**
 
 `.env.example`:
 
@@ -950,7 +963,7 @@ ARTIFACT_ROOT=artifacts
 NEXT_PUBLIC_APP_ENV=local
 ```
 
-- [ ] **Step 3: Update README local workflow**
+- [x] **Step 3: Update README local workflow**
 
 Add:
 
@@ -974,7 +987,7 @@ npx playwright test
 ```
 ```
 
-- [ ] **Step 4: Run verification**
+- [x] **Step 4: Run verification**
 
 ```bash
 docker compose config
@@ -985,7 +998,7 @@ npm run build
 
 Expected: Docker config is valid and tests/build pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docker-compose.yml .env.example README.md
@@ -996,16 +1009,16 @@ git commit -m "chore: document local runtime contract"
 
 ## Final Verification Checklist
 
-- [ ] `npm run test`
-- [ ] `npm run lint`
-- [ ] `npm run build`
-- [ ] `npx playwright test`
-- [ ] `curl -s http://127.0.0.1:3100/api/reports/summary`
-- [ ] Manual browser check at `http://127.0.0.1:3100`
-- [ ] Confirm a repeated assisted run creates screenshot diffs.
-- [ ] Confirm KYC/POA visual diffs can be accepted as baseline.
-- [ ] Confirm report shows baseline review counts.
-- [ ] Confirm no CAPTCHA/Cloudflare/slider/email/MFA/KYC/POA bypass logic was added.
+- [x] `npm run test`
+- [x] `npm run lint`
+- [x] `npm run build`
+- [x] `npx playwright test`
+- [x] `curl -s http://127.0.0.1:3100/api/reports/summary`
+- [x] Manual browser check at `http://127.0.0.1:3100`
+- [x] Confirm a repeated assisted run creates screenshot diffs.
+- [x] Confirm KYC/POA visual diffs can be accepted as baseline.
+- [x] Confirm report shows baseline review counts.
+- [x] Confirm no CAPTCHA/Cloudflare/slider/email/MFA/KYC/POA bypass logic was added.
 
 ## Commit Sequence
 

@@ -2,7 +2,7 @@ import postgres from "postgres";
 import { seedDatabase } from "@/lib/seed";
 
 let client: postgres.Sql | null = null;
-let seeded = false;
+let seedPromise: Promise<{ seeded: boolean }> | null = null;
 
 export function getDb() {
   if (!client) {
@@ -11,10 +11,21 @@ export function getDb() {
     });
   }
 
-  if (!seeded) {
-    seeded = true;
-    seedDatabase(client).catch((err) => console.error("Seed failed:", err));
+  if (!seedPromise) {
+    seedPromise = seedDatabase(client).catch((err) => {
+      seedPromise = null;
+      console.error("Seed failed:", err);
+      throw err;
+    });
   }
 
   return client;
+}
+
+export async function waitForInitialSeed() {
+  const sql = getDb();
+  if (seedPromise) {
+    await seedPromise;
+  }
+  return sql;
 }

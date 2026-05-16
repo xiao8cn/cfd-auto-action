@@ -1,4 +1,4 @@
-import { getDb } from "@/lib/db";
+import { getDb, waitForInitialSeed } from "@/lib/db";
 import type {
   Artifact,
   AutomationSettings,
@@ -404,6 +404,10 @@ function dbRowToVisualDiffDecision(row: DbRow): VisualDiffDecision {
 
 // ── Exported store functions ──
 
+async function getSeededDb() {
+  return waitForInitialSeed();
+}
+
 export async function getAutomationSettings(): Promise<AutomationSettings> {
   const sql = getDb();
   try {
@@ -430,7 +434,7 @@ export async function updateAutomationSettings(
 }
 
 export async function getSourceSnapshot(): Promise<BestBrokersSnapshot> {
-  const sql = getDb();
+  const sql = await getSeededDb();
   try {
     await ensureSchema(sql);
     const rows = await sql`
@@ -548,7 +552,7 @@ export async function replaceSourceSnapshot(snapshot: BestBrokersSnapshot): Prom
 }
 
 export async function listBrokerTargets(): Promise<BrokerTarget[]> {
-  const sql = getDb();
+  const sql = await getSeededDb();
   try {
     await ensureSchema(sql);
     const rows = await sql`select * from broker_targets order by bestbrokers_rank`;
@@ -575,7 +579,7 @@ export async function createRunBatch({
     throw new Error("brokerIds is required");
   }
 
-  const sql = getDb();
+  const sql = await getSeededDb();
   const id = `batch-${Date.now()}`;
   const createdAt = new Date().toISOString();
 
@@ -1955,7 +1959,7 @@ async function getAcceptedScreenshotBaselineOverrides(
 }
 
 export async function getBrokerMatrix(): Promise<BrokerMatrixRow[]> {
-  const sql = getDb();
+  const sql = await getSeededDb();
   try {
     await ensureSchema(sql);
     const [targets, runs, steps, tasks, changes] = await Promise.all([
@@ -2014,7 +2018,7 @@ export async function getOperationalSummary(): Promise<{
   openHumanTasks: number;
   changes: number;
 }> {
-  const sql = getDb();
+  const sql = await getSeededDb();
   try {
     await ensureSchema(sql);
     const snapshotRows = await sql`select * from bestbrokers_snapshots order by captured_at desc limit 1`;
@@ -2054,7 +2058,7 @@ export async function getOperationalSummary(): Promise<{
 
 export async function getAutomationReport(): Promise<AutomationReport> {
   try {
-    const sql = getDb();
+    const sql = await getSeededDb();
     await ensureSchema(sql);
     const [summary, matrix, businessDiffs, changes, humanTasks, visualDiffRows, visualDecisionRows] = await Promise.all([
       getOperationalSummary(),

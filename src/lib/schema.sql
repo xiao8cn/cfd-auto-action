@@ -102,3 +102,4 @@ create index if not exists idx_human_tasks_run on human_tasks(run_id);
 create index if not exists idx_artifacts_run on artifacts(run_id);
 create index if not exists idx_change_records_broker on change_records(broker_id);
 create index if not exists idx_broker_targets_enabled on broker_targets(enabled);
+create index if not exists idx_snapshots_captured_at on bestbrokers_snapshots(captured_at desc);

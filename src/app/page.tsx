@@ -38,13 +38,15 @@ const statusTone: Record<string, string> = {
   "not-run": "",
 };
 
-export default function Home() {
-  const summary = getOperationalSummary();
-  const matrix = getBrokerMatrix();
-  const runs = listRuns();
-  const latestDetail = runs[0] ? getRunDetail(runs[0].id) : undefined;
-  const humanTasks = listHumanTasks();
-  const changes = listChanges();
+export default async function Home() {
+  const [summary, matrix, runs, humanTasks, changes] = await Promise.all([
+    getOperationalSummary(),
+    getBrokerMatrix(),
+    listRuns(),
+    listHumanTasks(),
+    listChanges(),
+  ]);
+  const latestDetail = runs[0] ? await getRunDetail(runs[0].id) : undefined;
 
   return (
     <div className="shell">

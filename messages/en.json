@@ -16,12 +16,20 @@
     "humanTasks": "Human tasks",
     "changes": "Changes"
   },
+  "source": {
+    "statusLabel": "Source status",
+    "targetPool": "Top 20 target pool"
+  },
   "sections": {
     "sourceMonitor": "BestBrokers Monitor",
     "brokerMatrix": "Broker Matrix",
     "latestRun": "Latest Run Detail",
     "humanTasks": "Human Task Queue",
-    "changeLog": "Change Log"
+    "changeLog": "Change Log",
+    "brokerMatrixDesc": "Stage status across the Top 20 automation target pool.",
+    "latestRunDesc": "Timeline and privacy handling for the most recent run.",
+    "humanTasksDesc": "Verification checkpoints that require authorized operator action.",
+    "changeLogDesc": "BestBrokers ranking deltas and broker onboarding changes."
   },
   "table": {
     "rank": "Rank",
@@ -31,7 +39,8 @@
     "lastRun": "Last Run",
     "openTasks": "Open Tasks",
     "stages": "Stages",
-    "latestSummary": "Latest Summary"
+    "latestSummary": "Latest Summary",
+    "review": "BestBrokers review"
   },
   "status": {
     "completed": "completed",

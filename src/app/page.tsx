@@ -111,11 +111,11 @@ export default async function Home() {
             <div>
               <h3>{t("sections.sourceMonitor")}</h3>
               <p>
-                Source status: <span className={`badge ${summary.sourceStatus === "live" ? "green" : "yellow"}`}>{summary.sourceStatus}</span>{" "}
+                {t("source.statusLabel")}: <span className={`badge ${summary.sourceStatus === "live" ? "green" : "yellow"}`}>{summary.sourceStatus}</span>{" "}
                 captured <span className="mono">{summary.sourceCapturedAt}</span>
               </p>
             </div>
-            <span className="badge blue">Top 20 target pool</span>
+            <span className="badge blue">{t("source.targetPool")}</span>
           </div>
           <div className="table-wrap">
             <table>
@@ -137,7 +137,7 @@ export default async function Home() {
                       <div className="broker-cell">
                         <strong>{broker.name}</strong>
                         <a className="muted" href={broker.bestBrokersReviewUrl} target="_blank">
-                          BestBrokers review
+                          {t("table.review")}
                         </a>
                       </div>
                     </td>
@@ -168,7 +168,7 @@ export default async function Home() {
           <div className="section-header">
             <div>
               <h3>{t("sections.brokerMatrix")}</h3>
-              <p>Stage status across the Top 20 automation target pool.</p>
+              <p>{t("sections.brokerMatrixDesc")}</p>
             </div>
             <div className="stage-grid" aria-label="Stage legend">
               {stageLabels.map(([, label]) => (
@@ -217,7 +217,7 @@ export default async function Home() {
             <div className="section-header">
               <div>
                 <h3>{t("sections.latestRun")}</h3>
-                <p>Timeline and privacy handling for the most recent run.</p>
+                <p>{t("sections.latestRunDesc")}</p>
               </div>
               {latestDetail ? <span className={`badge ${statusTone[latestDetail.run.status]}`}>{latestDetail.run.status}</span> : null}
             </div>
@@ -250,7 +250,7 @@ export default async function Home() {
             <div className="section-header">
               <div>
                 <h3>{t("sections.humanTasks")}</h3>
-                <p>Verification checkpoints that require authorized operator action.</p>
+                <p>{t("sections.humanTasksDesc")}</p>
               </div>
             </div>
             <div className="task-list">
@@ -272,7 +272,7 @@ export default async function Home() {
           <div className="section-header">
             <div>
               <h3>{t("sections.changeLog")}</h3>
-              <p>BestBrokers ranking deltas and broker onboarding changes.</p>
+              <p>{t("sections.changeLogDesc")}</p>
             </div>
           </div>
           <div className="change-list">

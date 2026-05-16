@@ -16,12 +16,20 @@
     "humanTasks": "人工任务",
     "changes": "变更"
   },
+  "source": {
+    "statusLabel": "源状态",
+    "targetPool": "Top 20 目标池"
+  },
   "sections": {
     "sourceMonitor": "BestBrokers 监控",
     "brokerMatrix": "券商矩阵",
     "latestRun": "最新运行详情",
     "humanTasks": "人工任务队列",
-    "changeLog": "变更日志"
+    "changeLog": "变更日志",
+    "brokerMatrixDesc": "Top 20 自动化目标池的阶段状态。",
+    "latestRunDesc": "最近运行的 timeline 和隐私处理。",
+    "humanTasksDesc": "需要授权操作员处理的验证检查点。",
+    "changeLogDesc": "BestBrokers 排名变化和券商开户变化。"
   },
   "table": {
     "rank": "排名",
@@ -31,7 +39,8 @@
     "lastRun": "上次运行",
     "openTasks": "待处理任务",
     "stages": "阶段",
-    "latestSummary": "最新摘要"
+    "latestSummary": "最新摘要",
+    "review": "BestBrokers 评测"
   },
   "status": {
     "completed": "已完成",

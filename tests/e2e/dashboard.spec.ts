@@ -1,4 +1,33 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIRequestContext } from "@playwright/test";
+
+async function runAssistedMockFlow(request: APIRequestContext) {
+  const startResponse = await request.post("/api/runs", {
+    data: { brokerId: "fusion-markets" },
+  });
+  expect(startResponse.ok()).toBeTruthy();
+  const startPayload = await startResponse.json();
+  const materialized = startPayload.runs[0];
+  const runId = materialized.run.id as string;
+  const taskId = materialized.humanTasks[0].id as string;
+
+  const completeResponse = await request.post(`/api/human-tasks/${taskId}/complete`, {
+    data: {
+      operator: "e2e-operator",
+      notes: "E2E completed checkpoint for screenshot diff baseline.",
+    },
+  });
+  expect(completeResponse.ok()).toBeTruthy();
+  const completePayload = await completeResponse.json();
+  const checkpointId = completePayload.resumeCheckpoint.id as string;
+
+  const resumeResponse = await request.post(`/api/resume-checkpoints/${checkpointId}/run`);
+  expect(resumeResponse.ok()).toBeTruthy();
+  const resumePayload = await resumeResponse.json();
+  return {
+    runId,
+    runDetail: resumePayload.runDetail,
+  };
+}
 
 test("dashboard exposes BestBrokers source and broker automation matrix", async ({ page, context }) => {
   await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
@@ -7,6 +36,35 @@ test("dashboard exposes BestBrokers source and broker automation matrix", async 
   await expect(page.getByRole("heading", { name: "Broker KYC Flow Automation Results Portal" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "BestBrokers Monitor" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Broker Matrix" })).toBeVisible();
-  await expect(page.locator("#source").getByText("ActivTrades", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Profile Match Quality" })).toBeVisible();
+  await expect(page.getByText("Generic fallback", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Needs maintenance:\s*\d+/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Operational Report" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open Markdown" })).toHaveAttribute("href", "/api/reports/summary?format=markdown");
+  await expect(page.getByRole("columnheader", { name: "CFD licenses/regulators" })).toBeVisible();
   await expect(page.getByText("Safety policy")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Batch Runs" })).toBeVisible();
+});
+
+test("assisted repeated runs produce screenshot diff history", async ({ page, context, request }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+
+  await runAssistedMockFlow(request);
+  const second = await runAssistedMockFlow(request);
+
+  expect(second.runDetail.visualDiffs.length).toBeGreaterThan(0);
+  expect(second.runDetail.visualDiffs.some((diff: { artifact: { privacy: string } }) => diff.artifact.privacy === "sensitive-raw")).toBeTruthy();
+  const reportResponse = await request.get("/api/reports/summary");
+  expect(reportResponse.ok()).toBeTruthy();
+  const reportPayload = await reportResponse.json();
+  expect(reportPayload.report.screenshotDiffs.sensitiveRaw).toBeGreaterThan(0);
+
+  await page.goto(`/runs/${second.runId}`);
+  await expect(page.getByRole("heading", { name: "Screenshot Diffs" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open diff report" }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Accept baseline" }).first()).toBeVisible();
+
+  await page.goto("/brokers/fusion-markets");
+  await expect(page.getByRole("heading", { name: "Screenshot Diffs" })).toBeVisible();
+  await expect(page.getByText(/Baseline:/).first()).toBeVisible();
 });

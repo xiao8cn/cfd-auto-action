@@ -1,19 +1,19 @@
 "use client";
 
-import { Play, RefreshCw, Languages } from "lucide-react";
+import { Play, Radar, RefreshCw, Languages } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 export function ActionPanel({ firstBrokerId }: { firstBrokerId: string }) {
   const t = useTranslations();
-  const [busy, setBusy] = useState<"refresh" | "run" | null>(null);
+  const [busy, setBusy] = useState<"refresh" | "run" | "live-probe" | null>(null);
 
   async function refreshBestBrokers() {
     setBusy("refresh");
     await fetch("/api/brokers", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ refresh: true, topN: 20 }),
+      body: JSON.stringify({ refresh: true }),
     });
     window.location.reload();
   }
@@ -24,6 +24,16 @@ export function ActionPanel({ firstBrokerId }: { firstBrokerId: string }) {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ brokerId: firstBrokerId }),
+    });
+    window.location.reload();
+  }
+
+  async function startLiveProbe() {
+    setBusy("live-probe");
+    await fetch("/api/runs", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ brokerId: firstBrokerId, mode: "live-probe" }),
     });
     window.location.reload();
   }
@@ -44,6 +54,10 @@ export function ActionPanel({ firstBrokerId }: { firstBrokerId: string }) {
       <button className="button primary" onClick={startMockRun} disabled={busy !== null} title={t("actions.startMockRun")}>
         <Play size={16} />
         {t("actions.startMockRun")}
+      </button>
+      <button className="button primary" onClick={startLiveProbe} disabled={busy !== null} title={t("actions.startLiveProbe")}>
+        <Radar size={16} />
+        {t("actions.startLiveProbe")}
       </button>
       <button className="button" onClick={switchLanguage} disabled={busy !== null} title={t("actions.switchLanguage")}>
         <Languages size={16} />

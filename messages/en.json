@@ -4,12 +4,14 @@
     "dashboard": "Dashboard",
     "source": "BestBrokers Monitor",
     "matrix": "Broker Matrix",
+    "batches": "Batch Runs",
+    "report": "Report",
     "tasks": "Human Tasks",
     "changes": "Change Log",
     "settings": "Settings"
   },
   "metrics": {
-    "topN": "Top N targets",
+    "targetCount": "Licensed CFD broker targets",
     "enabledBrokers": "Enabled brokers",
     "runsRecorded": "Runs recorded",
     "pausedRuns": "Paused runs",
@@ -19,28 +21,82 @@
   "source": {
     "statusLabel": "Source status",
     "capturedAt": "captured",
-    "targetPool": "Top 20 target pool"
+    "targetPool": "Licensed CFD broker target pool"
   },
   "sections": {
     "sourceMonitor": "BestBrokers Monitor",
     "brokerMatrix": "Broker Matrix",
     "latestRun": "Latest Run Detail",
+    "artifacts": "Run Artifacts",
     "humanTasks": "Human Task Queue",
+    "resumeCheckpoints": "Resume Checkpoints",
     "changeLog": "Change Log",
-    "brokerMatrixDesc": "Stage status across the Top 20 automation target pool.",
+    "batchRuns": "Batch Runs",
+    "businessDiffs": "Business Change Log",
+    "businessSnapshots": "Business Snapshots",
+    "browserSessions": "Browser Sessions",
+    "profileQuality": "Profile Match Quality",
+    "operationalReport": "Operational Report",
+    "screenshotDiffs": "Screenshot Diffs",
+    "runDetail": "Run Detail",
+    "brokerBusinessProfile": "Broker Business Profile",
+    "settings": "Settings",
+    "brokerMatrixDesc": "Stage status across the licensed CFD broker target pool from the BestBrokers CFD page.",
+    "batchRunsDesc": "Create manual broker batches, start queue items, and track paused or failed executions.",
     "latestRunDesc": "Timeline and privacy handling for the most recent run.",
     "humanTasksDesc": "Verification checkpoints that require authorized operator action.",
-    "changeLogDesc": "BestBrokers ranking deltas and broker onboarding changes."
+    "operationalReportDesc": "Business-facing run coverage, blockers, KYC/POA changes, and screenshot diff highlights for review.",
+    "changeLogDesc": "BestBrokers ranking deltas and broker onboarding changes.",
+    "businessDiffsDesc": "Business-facing KYC, POA, deposit gate, and onboarding requirement changes.",
+    "screenshotDiffsDesc": "Baseline visual comparisons for official site, signup, KYC, POA, and other captured stages."
+  },
+  "screenshotDiff": {
+    "empty": "No screenshot diffs yet",
+    "open": "Open diff report",
+    "baseline": "Baseline",
+    "current": "Current"
+  },
+  "profileQuality": {
+    "description": "Latest live-probe script quality across the CFD pool. Generic fallback and manual review are maintenance work.",
+    "profileHit": "Profile hits",
+    "genericFallback": "Generic fallback",
+    "manualReview": "Manual review",
+    "defensivePause": "Defensive pause",
+    "notRun": "Not run",
+    "maintenanceNeeded": "Needs maintenance"
+  },
+  "profileQualityStatus": {
+    "not-run": "not run",
+    "profile-hit": "profile hit",
+    "generic-fallback": "generic fallback",
+    "manual-review": "manual review",
+    "defensive-pause": "defensive pause"
+  },
+  "report": {
+    "openJson": "Open JSON",
+    "openMarkdown": "Open Markdown",
+    "openBusinessChanges": "Open business changes",
+    "screenshotDiffs": "Screenshot diffs",
+    "sensitiveRaw": "Sensitive raw",
+    "acceptedBaselines": "Accepted baselines",
+    "followUpBaselines": "Follow-up baselines",
+    "blockers": "Blockers",
+    "profileMaintenance": "Profile maintenance",
+    "highlight": "Report highlight"
   },
   "table": {
     "rank": "Rank",
     "broker": "Broker",
     "officialSite": "Official Site",
+    "licenses": "CFD licenses/regulators",
+    "audit": "Target Audit",
     "scriptProfile": "Script Profile",
     "lastRun": "Last Run",
     "openTasks": "Open Tasks",
     "stages": "Stages",
     "latestSummary": "Latest Summary",
+    "profileQuality": "Profile Quality",
+    "matchedHint": "Matched Hint",
     "review": "BestBrokers review"
   },
   "status": {
@@ -69,15 +125,134 @@
     "capturable": "capturable",
     "skippedReason": "Sensitive KYC/POA or identity verification page, raw screenshot not saved"
   },
+  "artifactKind": {
+    "screenshot": "Screenshot",
+    "html-snapshot": "HTML snapshot",
+    "console-log": "Console log",
+    "network-log": "Network log",
+    "visual-diff": "Visual diff"
+  },
+  "artifactPrivacy": {
+    "non-sensitive": "non-sensitive",
+    "redacted": "redacted",
+    "sensitive-raw": "sensitive raw",
+    "skipped-sensitive": "sensitive skipped"
+  },
+  "artifacts": {
+    "open": "Open artifact",
+    "empty": "No run artifacts yet"
+  },
   "actions": {
     "refreshSource": "Refresh Source",
     "startMockRun": "Start Mock Run",
+    "startLiveProbe": "Start Live Probe",
     "switchLanguage": "Switch Language"
   },
-  "safety": "Safety policy: Cloudflare, CAPTCHA, sliders, email verification, MFA, liveness, KYC, and POA gates are human-assisted checkpoints. Raw sensitive screenshots and identity documents are not persisted.",
+  "tasks": {
+    "complete": "Mark complete",
+    "notesPlaceholder": "Operator notes"
+  },
+  "browserSessions": {
+    "handoff": "Browser handoff",
+    "prepare": "Prepare handoff",
+    "open": "Open browser",
+    "opened": "Browser opened",
+    "active": "active",
+    "closeSave": "Close + save",
+    "closed": "Browser closed",
+    "openFailed": "Browser open failed",
+    "closeFailed": "Browser close failed"
+  },
+  "batches": {
+    "create": "Create manual batch",
+    "empty": "No batch runs yet",
+    "startBatch": "Start batch",
+    "startItem": "Start queue item",
+    "openRun": "Open run",
+    "runWorkerOnce": "Run due queue"
+  },
+  "resume": {
+    "run": "Resume run"
+  },
+  "resumeStatus": {
+    "pending": "pending",
+    "consumed": "consumed",
+    "cancelled": "cancelled",
+    "failed": "failed"
+  },
+  "businessDiff": {
+    "empty": "No business diffs yet",
+    "actions": "Business diff actions",
+    "accept": "Accept change",
+    "followUp": "Needs follow-up",
+    "ignore": "Ignore change"
+  },
+  "changeRecord": {
+    "actions": "Source change actions",
+    "accept": "Accept source change",
+    "followUp": "Needs follow-up",
+    "ignore": "Ignore source change"
+  },
+  "businessDecision": {
+    "new": "new",
+    "accepted": "accepted",
+    "ignored": "ignored",
+    "needs-follow-up": "needs follow-up"
+  },
+  "taskStatus": {
+    "open": "open",
+    "in-progress": "in progress",
+    "completed": "completed",
+    "cancelled": "cancelled"
+  },
+  "auditStatus": {
+    "pending": "pending",
+    "confirmed": "confirmed",
+    "needs-review": "needs review"
+  },
+  "audit": {
+    "actionsLabel": "Target audit actions",
+    "confirm": "Confirm target for automation",
+    "needsReview": "Mark as needs review",
+    "disable": "Disable this target",
+    "enable": "Enable this target"
+  },
+  "settings": {
+    "description": "Local run controls for source monitoring, assisted sessions, test persona references, and artifact retention.",
+    "sourceUrl": "BestBrokers CFD source",
+    "defaultRunMode": "Default run mode",
+    "retention": "Non-sensitive artifact retention days",
+    "sensitivePolicy": "Sensitive artifact policy",
+    "testPersonaRef": "Test persona reference",
+    "credentialVaultRef": "Credential vault reference",
+    "scheduleEnabled": "Scheduled runs enabled",
+    "scheduleCron": "Schedule expression",
+    "save": "Save settings",
+    "saved": "Settings saved",
+    "saveFailed": "Settings save failed",
+    "cleanup": "Run retention cleanup",
+    "cleanupDone": "Retention cleanup expired {expired} artifacts and deleted {filesDeleted} files",
+    "cleanupFailed": "Retention cleanup failed",
+    "runScheduleNow": "Create scheduled batch",
+    "scheduleRunCreated": "Scheduled batch created with {count} queue items",
+    "scheduleRunFailed": "Scheduled batch creation failed",
+    "scheduleSkipped": "Scheduled batch skipped"
+  },
+  "sensitiveArtifactPolicy": {
+    "skip-raw": "Skip raw sensitive artifacts",
+    "redacted-only": "Redacted metadata only",
+    "allow-raw-test-only": "Allow raw KYC/POA test artifacts"
+  },
+  "hero": {
+    "eyebrow": "BestBrokers CFD Brokers source > licensed CFD broker automation targets",
+    "title": "Broker KYC Flow Automation Results Portal",
+    "description": "The BestBrokers CFD Brokers page is monitored as the ranking, broker-information, and CFD license/regulator source. The automation pool comes from licensed CFD broker websites listed on that page, not All Brokers or a Top 20 cutoff."
+  },
+  "safety": "Safety policy: Cloudflare, CAPTCHA, sliders, email verification, MFA, liveness, KYC, and POA gates are human-assisted checkpoints. This test environment allows raw KYC/POA screenshots for authorized comparison; identity documents still must be controlled test materials.",
   "sourceStatus": {
     "live": "live",
-    "fallback-seed": "fallback seed"
+    "fallback-seed": "fallback seed",
+    "unknown": "unknown"
   },
   "taskReason": {
     "cloudflare": "Cloudflare",

@@ -4,12 +4,14 @@
     "dashboard": "仪表盘",
     "source": "BestBrokers 监控",
     "matrix": "券商矩阵",
+    "batches": "批量运行",
+    "report": "报告",
     "tasks": "人工任务",
     "changes": "变更日志",
     "settings": "设置"
   },
   "metrics": {
-    "topN": "Top N 目标",
+    "targetCount": "CFD 持牌券商目标",
     "enabledBrokers": "启用券商",
     "runsRecorded": "已记录运行",
     "pausedRuns": "暂停运行",
@@ -19,28 +21,82 @@
   "source": {
     "statusLabel": "源状态",
     "capturedAt": "捕获于",
-    "targetPool": "Top 20 目标池"
+    "targetPool": "CFD 持牌券商目标池"
   },
   "sections": {
     "sourceMonitor": "BestBrokers 监控",
     "brokerMatrix": "券商矩阵",
     "latestRun": "最新运行详情",
+    "artifacts": "运行产物",
     "humanTasks": "人工任务队列",
+    "resumeCheckpoints": "恢复检查点",
     "changeLog": "变更日志",
-    "brokerMatrixDesc": "Top 20 自动化目标池的阶段状态。",
+    "batchRuns": "批量运行",
+    "businessDiffs": "业务变更日志",
+    "businessSnapshots": "业务快照",
+    "browserSessions": "浏览器会话",
+    "profileQuality": "脚本命中质量",
+    "operationalReport": "运营报告",
+    "screenshotDiffs": "截图差异对比",
+    "runDetail": "运行详情",
+    "brokerBusinessProfile": "券商业务画像",
+    "settings": "设置",
+    "brokerMatrixDesc": "BestBrokers CFD 页面中持牌券商目标池的阶段状态。",
+    "batchRunsDesc": "创建手动券商批次、启动队列项，并跟踪暂停或失败的执行。",
     "latestRunDesc": "最近运行的 timeline 和隐私处理。",
     "humanTasksDesc": "需要授权操作员处理的验证检查点。",
-    "changeLogDesc": "BestBrokers 排名变化和券商开户变化。"
+    "operationalReportDesc": "面向业务复盘的运行覆盖、阻塞项、KYC/POA 变化和截图差异摘要。",
+    "changeLogDesc": "BestBrokers 排名变化和券商开户变化。",
+    "businessDiffsDesc": "面向业务的 KYC、POA、入金门槛和开户链接要求变化。",
+    "screenshotDiffsDesc": "官网、注册、KYC、POA 等已截图阶段的 baseline 视觉对比。"
+  },
+  "screenshotDiff": {
+    "empty": "暂无截图差异",
+    "open": "打开差异报告",
+    "baseline": "Baseline",
+    "current": "Current"
+  },
+  "profileQuality": {
+    "description": "CFD 目标池最新真实探测的脚本质量。generic fallback 和 manual review 都是后续维护项。",
+    "profileHit": "专属命中",
+    "genericFallback": "通用回退",
+    "manualReview": "人工复核",
+    "defensivePause": "防御暂停",
+    "notRun": "未运行",
+    "maintenanceNeeded": "需维护"
+  },
+  "profileQualityStatus": {
+    "not-run": "未运行",
+    "profile-hit": "专属命中",
+    "generic-fallback": "通用回退",
+    "manual-review": "人工复核",
+    "defensive-pause": "防御暂停"
+  },
+  "report": {
+    "openJson": "打开 JSON",
+    "openMarkdown": "打开 Markdown",
+    "openBusinessChanges": "待处理业务变更",
+    "screenshotDiffs": "截图差异",
+    "sensitiveRaw": "敏感原始截图",
+    "acceptedBaselines": "已接受 baseline",
+    "followUpBaselines": "需跟进 baseline",
+    "blockers": "阻塞项",
+    "profileMaintenance": "脚本维护",
+    "highlight": "报告重点"
   },
   "table": {
     "rank": "排名",
     "broker": "券商",
     "officialSite": "官网",
+    "licenses": "CFD 牌照/监管",
+    "audit": "目标审核",
     "scriptProfile": "脚本配置",
     "lastRun": "上次运行",
     "openTasks": "待处理任务",
     "stages": "阶段",
     "latestSummary": "最新摘要",
+    "profileQuality": "脚本质量",
+    "matchedHint": "命中线索",
     "review": "BestBrokers 评测"
   },
   "status": {
@@ -69,15 +125,134 @@
     "capturable": "可采集",
     "skippedReason": "敏感 KYC/POA 或身份验证页面，未保存原始截图"
   },
+  "artifactKind": {
+    "screenshot": "截图",
+    "html-snapshot": "HTML 快照",
+    "console-log": "控制台日志",
+    "network-log": "网络日志",
+    "visual-diff": "视觉差异"
+  },
+  "artifactPrivacy": {
+    "non-sensitive": "非敏感",
+    "redacted": "已脱敏",
+    "sensitive-raw": "敏感原始截图",
+    "skipped-sensitive": "敏感已跳过"
+  },
+  "artifacts": {
+    "open": "打开产物",
+    "empty": "暂无运行产物"
+  },
   "actions": {
     "refreshSource": "刷新源数据",
     "startMockRun": "开始模拟运行",
+    "startLiveProbe": "开始真实探测",
     "switchLanguage": "切换语言"
   },
-  "safety": "安全策略：Cloudflare、CAPTCHA、滑块、邮箱验证、MFA、活体检测、KYC 和 POA 关卡均为人工辅助检查点。敏感截图和身份证件不会被保存。",
+  "tasks": {
+    "complete": "标记完成",
+    "notesPlaceholder": "操作员备注"
+  },
+  "browserSessions": {
+    "handoff": "浏览器接管",
+    "prepare": "准备接管",
+    "open": "打开浏览器",
+    "opened": "浏览器已打开",
+    "active": "接管中",
+    "closeSave": "关闭并保存",
+    "closed": "浏览器已关闭",
+    "openFailed": "浏览器打开失败",
+    "closeFailed": "浏览器关闭失败"
+  },
+  "batches": {
+    "create": "创建手动批次",
+    "empty": "暂无批量运行",
+    "startBatch": "启动批次",
+    "startItem": "启动队列项",
+    "openRun": "打开运行",
+    "runWorkerOnce": "运行待处理队列"
+  },
+  "resume": {
+    "run": "恢复运行"
+  },
+  "resumeStatus": {
+    "pending": "待恢复",
+    "consumed": "已消费",
+    "cancelled": "已取消",
+    "failed": "失败"
+  },
+  "businessDiff": {
+    "empty": "暂无业务变更",
+    "actions": "业务变更操作",
+    "accept": "接受变更",
+    "followUp": "需要跟进",
+    "ignore": "忽略变更"
+  },
+  "changeRecord": {
+    "actions": "源变更操作",
+    "accept": "接受源变更",
+    "followUp": "需要跟进",
+    "ignore": "忽略源变更"
+  },
+  "businessDecision": {
+    "new": "新变更",
+    "accepted": "已接受",
+    "ignored": "已忽略",
+    "needs-follow-up": "需跟进"
+  },
+  "taskStatus": {
+    "open": "待处理",
+    "in-progress": "处理中",
+    "completed": "已完成",
+    "cancelled": "已取消"
+  },
+  "auditStatus": {
+    "pending": "待确认",
+    "confirmed": "已确认",
+    "needs-review": "需复核"
+  },
+  "audit": {
+    "actionsLabel": "目标审核操作",
+    "confirm": "确认目标可用于自动化",
+    "needsReview": "标记为需要复核",
+    "disable": "禁用该目标",
+    "enable": "启用该目标"
+  },
+  "settings": {
+    "description": "本地运行控制：源监控、人工接管会话、测试 persona 引用和 artifact 保留策略。",
+    "sourceUrl": "BestBrokers CFD 数据源",
+    "defaultRunMode": "默认运行模式",
+    "retention": "非敏感产物保留天数",
+    "sensitivePolicy": "敏感产物策略",
+    "testPersonaRef": "测试 persona 引用",
+    "credentialVaultRef": "凭据库引用",
+    "scheduleEnabled": "启用定时运行",
+    "scheduleCron": "定时表达式",
+    "save": "保存设置",
+    "saved": "设置已保存",
+    "saveFailed": "设置保存失败",
+    "cleanup": "执行保留清理",
+    "cleanupDone": "保留清理已过期 {expired} 个产物并删除 {filesDeleted} 个文件",
+    "cleanupFailed": "保留清理失败",
+    "runScheduleNow": "创建定时批次",
+    "scheduleRunCreated": "已创建定时批次，包含 {count} 个队列项",
+    "scheduleRunFailed": "定时批次创建失败",
+    "scheduleSkipped": "定时批次已跳过"
+  },
+  "sensitiveArtifactPolicy": {
+    "skip-raw": "跳过原始敏感产物",
+    "redacted-only": "仅保留脱敏元数据",
+    "allow-raw-test-only": "允许 KYC/POA 测试原始产物"
+  },
+  "hero": {
+    "eyebrow": "BestBrokers CFD Brokers 数据源 > CFD 持牌券商自动化目标",
+    "title": "券商 KYC 流程自动化结果门户",
+    "description": "BestBrokers 的 CFD Brokers 页面作为排名、券商信息和 CFD 牌照/监管信息来源进行监控。自动化池来自该页面列出的 CFD 持牌券商官网，而不是 All Brokers 或 Top 20。"
+  },
+  "safety": "安全策略：Cloudflare、CAPTCHA、滑块、邮箱验证、MFA、活体检测、KYC 和 POA 关卡均为人工辅助检查点。当前测试环境允许保存 KYC/POA 原始截图用于授权比对；身份证件材料仍必须使用受控测试材料。",
   "sourceStatus": {
     "live": "实时",
-    "fallback-seed": "种子回退"
+    "fallback-seed": "种子回退",
+    "unknown": "未知"
   },
   "taskReason": {
     "cloudflare": "Cloudflare",

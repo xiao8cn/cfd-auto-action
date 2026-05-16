@@ -1,0 +1,180 @@
+"use client";
+
+import type { AutomationSettings } from "@/lib/types";
+import { RotateCcw, Save } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+
+export function SettingsPanel({ settings }: { settings: AutomationSettings }) {
+  const t = useTranslations();
+  const [retentionDays, setRetentionDays] = useState(settings.artifactRetentionDays);
+  const [testPersonaRef, setTestPersonaRef] = useState(settings.testPersonaRef);
+  const [credentialVaultRef, setCredentialVaultRef] = useState(settings.credentialVaultRef);
+  const [scheduleEnabled, setScheduleEnabled] = useState(settings.scheduleEnabled);
+  const [sensitiveArtifactPolicy, setSensitiveArtifactPolicy] = useState(settings.sensitiveArtifactPolicy);
+  const [busy, setBusy] = useState(false);
+  const [cleanupBusy, setCleanupBusy] = useState(false);
+  const [scheduleBusy, setScheduleBusy] = useState(false);
+  const [message, setMessage] = useState<string | undefined>();
+
+  async function save() {
+    setBusy(true);
+    setMessage(undefined);
+    try {
+      const response = await fetch("/api/settings", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          artifactRetentionDays: retentionDays,
+          testPersonaRef,
+          credentialVaultRef,
+          scheduleEnabled,
+          sensitiveArtifactPolicy,
+          updatedBy: "local-operator",
+        }),
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        setMessage(payload.error ?? t("settings.saveFailed"));
+        return;
+      }
+
+      setRetentionDays(payload.settings.artifactRetentionDays);
+      setTestPersonaRef(payload.settings.testPersonaRef);
+      setCredentialVaultRef(payload.settings.credentialVaultRef);
+      setScheduleEnabled(payload.settings.scheduleEnabled);
+      setSensitiveArtifactPolicy(payload.settings.sensitiveArtifactPolicy);
+      setMessage(t("settings.saved"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function cleanupArtifacts() {
+    setCleanupBusy(true);
+    setMessage(undefined);
+    try {
+      const response = await fetch("/api/artifacts/retention/cleanup", {
+        method: "POST",
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        setMessage(payload.error ?? t("settings.cleanupFailed"));
+        return;
+      }
+
+      setMessage(t("settings.cleanupDone", {
+        expired: payload.cleanup?.expired ?? 0,
+        filesDeleted: payload.cleanup?.filesDeleted ?? 0,
+      }));
+    } finally {
+      setCleanupBusy(false);
+    }
+  }
+
+  async function runScheduledBatch() {
+    setScheduleBusy(true);
+    setMessage(undefined);
+    try {
+      const response = await fetch("/api/schedules/run-due", {
+        method: "POST",
+      });
+      const payload = await response.json();
+      if (!response.ok) {
+        setMessage(payload.error ?? t("settings.scheduleRunFailed"));
+        return;
+      }
+
+      if (payload.skipped) {
+        setMessage(payload.reason ?? t("settings.scheduleSkipped"));
+        return;
+      }
+
+      setMessage(t("settings.scheduleRunCreated", {
+        count: payload.queueItems?.length ?? 0,
+      }));
+      window.location.reload();
+    } finally {
+      setScheduleBusy(false);
+    }
+  }
+
+  return (
+    <div className="settings-grid">
+      <div className="settings-field">
+        <span>{t("settings.sourceUrl")}</span>
+        <strong className="mono">{settings.sourceUrl}</strong>
+      </div>
+      <div className="settings-field">
+        <span>{t("settings.defaultRunMode")}</span>
+        <strong>{settings.defaultRunMode}</strong>
+      </div>
+      <label className="settings-field">
+        <span>{t("settings.retention")}</span>
+        <input
+          className="compact-input"
+          type="number"
+          min={1}
+          max={365}
+          value={retentionDays}
+          onChange={(event) => setRetentionDays(Number(event.target.value))}
+        />
+      </label>
+      <label className="settings-field">
+        <span>{t("settings.sensitivePolicy")}</span>
+        <select
+          className="compact-input"
+          value={sensitiveArtifactPolicy}
+          onChange={(event) => setSensitiveArtifactPolicy(event.target.value as AutomationSettings["sensitiveArtifactPolicy"])}
+        >
+          <option value="allow-raw-test-only">{t("sensitiveArtifactPolicy.allow-raw-test-only")}</option>
+          <option value="skip-raw">{t("sensitiveArtifactPolicy.skip-raw")}</option>
+          <option value="redacted-only">{t("sensitiveArtifactPolicy.redacted-only")}</option>
+        </select>
+      </label>
+      <label className="settings-field">
+        <span>{t("settings.testPersonaRef")}</span>
+        <input
+          className="compact-input"
+          value={testPersonaRef}
+          onChange={(event) => setTestPersonaRef(event.target.value)}
+        />
+      </label>
+      <label className="settings-field">
+        <span>{t("settings.credentialVaultRef")}</span>
+        <input
+          className="compact-input"
+          value={credentialVaultRef}
+          onChange={(event) => setCredentialVaultRef(event.target.value)}
+        />
+      </label>
+      <label className="settings-field inline">
+        <input
+          type="checkbox"
+          checked={scheduleEnabled}
+          onChange={(event) => setScheduleEnabled(event.target.checked)}
+        />
+        <span>{t("settings.scheduleEnabled")}</span>
+      </label>
+      <div className="settings-field">
+        <span>{t("settings.scheduleCron")}</span>
+        <strong className="mono">{settings.scheduleCron}</strong>
+      </div>
+      <div className="settings-actions">
+        <button className="button compact primary" onClick={save} disabled={busy}>
+          <Save size={15} />
+          {t("settings.save")}
+        </button>
+        <button className="button compact secondary" onClick={cleanupArtifacts} disabled={cleanupBusy}>
+          <RotateCcw size={15} />
+          {t("settings.cleanup")}
+        </button>
+        <button className="button compact secondary" onClick={runScheduledBatch} disabled={scheduleBusy}>
+          <RotateCcw size={15} />
+          {t("settings.runScheduleNow")}
+        </button>
+        {message ? <span className="muted microcopy">{message}</span> : null}
+      </div>
+    </div>
+  );
+}

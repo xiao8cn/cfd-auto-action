@@ -1,7 +1,17 @@
 import { ActionPanel } from "@/components/action-panel";
-import { getBrokerMatrix, getOperationalSummary, getRunDetail, listChanges, listHumanTasks, listRuns } from "@/lib/store";
+import { BatchRunsPanel } from "@/components/batch-runs-panel";
+import { BrowserSessionOpenActions } from "@/components/browser-session-open-actions";
+import { BusinessDiffActions } from "@/components/business-diff-actions";
+import { ChangeRecordActions } from "@/components/change-record-actions";
+import { HumanTaskActions } from "@/components/human-task-actions";
+import { ResumeCheckpointActions } from "@/components/resume-checkpoint-actions";
+import { SettingsPanel } from "@/components/settings-panel";
+import { TargetAuditActions } from "@/components/target-audit-actions";
+import { summarizeProfileQuality } from "@/lib/profile-quality";
+import { getAutomationReport, getAutomationSettings, getBrokerMatrix, getOperationalSummary, getRunDetail, listBrowserSessions, listBusinessDiffs, listChanges, listHumanTasks, listResumeCheckpoints, listRunBatches, listRuns } from "@/lib/store";
 import type { FlowStage, StepStatus } from "@/lib/types";
 import { getTranslations } from "next-intl/server";
+import Image from "next/image";
 import {
   AlertTriangle,
   BarChart3,
@@ -15,8 +25,11 @@ import {
   History,
   ListChecks,
   Lock,
+  Play,
   Settings,
   ShieldCheck,
+  ExternalLink,
+  FileText,
 } from "lucide-react";
 
 const statusTone: Record<string, string> = {
@@ -25,7 +38,19 @@ const statusTone: Record<string, string> = {
   paused: "yellow",
   running: "blue",
   failed: "red",
+  confirmed: "green",
+  "needs-review": "yellow",
+  pending: "blue",
   open: "yellow",
+  consumed: "green",
+  "needs-follow-up": "yellow",
+  accepted: "green",
+  ignored: "",
+  new: "blue",
+  "profile-hit": "green",
+  "generic-fallback": "yellow",
+  "manual-review": "red",
+  "defensive-pause": "blue",
   "not-run": "",
 };
 
@@ -42,14 +67,22 @@ export default async function Home() {
     ["poa", t("stages.poa")],
   ];
 
-  const [summary, matrix, runs, humanTasks, changes] = await Promise.all([
+  const [summary, matrix, runs, humanTasks, browserSessions, changes, batches, resumeCheckpoints, businessDiffs, settings, report] = await Promise.all([
     getOperationalSummary(),
     getBrokerMatrix(),
     listRuns(),
     listHumanTasks(),
+    listBrowserSessions(),
     listChanges(),
+    listRunBatches(),
+    listResumeCheckpoints(),
+    listBusinessDiffs(),
+    getAutomationSettings(),
+    getAutomationReport(),
   ]);
+  const profileQualitySummary = summarizeProfileQuality(matrix.map((broker) => broker.profileQuality));
   const latestDetail = runs[0] ? await getRunDetail(runs[0].id) : undefined;
+  const sessionsByTaskId = new Map(browserSessions.map((session) => [session.humanTaskId, session]));
 
   return (
     <div className="shell">
@@ -73,6 +106,12 @@ export default async function Home() {
           <a className="nav-item" href="#matrix">
             <ListChecks size={16} /> {t("nav.matrix")}
           </a>
+          <a className="nav-item" href="#batches">
+            <Play size={16} /> {t("nav.batches")}
+          </a>
+          <a className="nav-item" href="#report">
+            <FileText size={16} /> {t("nav.report")}
+          </a>
           <a className="nav-item" href="#tasks">
             <CirclePause size={16} /> {t("nav.tasks")}
           </a>
@@ -88,22 +127,123 @@ export default async function Home() {
       <main className="main" id="dashboard">
         <div className="topbar">
           <div>
-            <p className="eyebrow">BestBrokers source &gt; Top 20 broker automation targets</p>
-            <h2>Broker KYC Flow Automation Results Portal</h2>
+            <p className="eyebrow">{t("hero.eyebrow")}</p>
+            <h2>{t("hero.title")}</h2>
             <p>
-              BestBrokers is monitored as a ranking and broker-information source. The automation pool is the current Top 20 broker websites derived from that source, with defensive verification routed to human tasks.
+              {t("hero.description")}
             </p>
           </div>
           <ActionPanel firstBrokerId={matrix[0]?.id ?? "activtrades"} />
         </div>
 
         <section className="grid metrics" aria-label="Operational summary">
-          <Metric icon={<Globe2 size={15} />} label={t("metrics.topN")} value={summary.topN} />
+          <Metric icon={<Globe2 size={15} />} label={t("metrics.targetCount")} value={summary.targetCount} />
           <Metric icon={<ShieldCheck size={15} />} label={t("metrics.enabledBrokers")} value={summary.enabledTargets} />
           <Metric icon={<Clock3 size={15} />} label={t("metrics.runsRecorded")} value={summary.runs} />
           <Metric icon={<CirclePause size={15} />} label={t("metrics.pausedRuns")} value={summary.pausedRuns} />
           <Metric icon={<AlertTriangle size={15} />} label={t("metrics.humanTasks")} value={summary.openHumanTasks} />
           <Metric icon={<History size={15} />} label={t("metrics.changes")} value={summary.changes} />
+        </section>
+
+        <section className="section" id="report">
+          <div className="section-header">
+            <div>
+              <h3>{t("sections.operationalReport")}</h3>
+              <p>{t("sections.operationalReportDesc")}</p>
+            </div>
+            <div className="stage-grid" aria-label="Report exports">
+              <a className="artifact-link" href="/api/reports/summary" target="_blank">
+                <ExternalLink size={14} />
+                {t("report.openJson")}
+              </a>
+              <a className="artifact-link" href="/api/reports/summary?format=markdown" target="_blank">
+                <FileText size={14} />
+                {t("report.openMarkdown")}
+              </a>
+            </div>
+          </div>
+          <div className="quality-summary" aria-label="Report counters">
+            <Metric icon={<AlertTriangle size={15} />} label={t("report.openBusinessChanges")} value={report.businessChanges.open} />
+            <Metric icon={<FileDiff size={15} />} label={t("report.screenshotDiffs")} value={report.screenshotDiffs.total} />
+            <Metric icon={<Lock size={15} />} label={t("report.sensitiveRaw")} value={report.screenshotDiffs.sensitiveRaw} />
+            <Metric icon={<Check size={15} />} label={t("report.acceptedBaselines")} value={report.visualReview.accepted} />
+            <Metric icon={<AlertTriangle size={15} />} label={t("report.followUpBaselines")} value={report.visualReview.needsFollowUp} />
+            <Metric icon={<CirclePause size={15} />} label={t("report.blockers")} value={report.blockers.length} />
+            <Metric icon={<Settings size={15} />} label={t("report.profileMaintenance")} value={report.profileQuality.maintenanceNeeded} />
+          </div>
+          <div className="change-list">
+            {report.highlights.map((highlight) => (
+              <article className="change" key={highlight}>
+                <h4>{t("report.highlight")}</h4>
+                <p>{highlight}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="section" id="profile-quality">
+          <div className="section-header">
+            <div>
+              <h3>{t("sections.profileQuality")}</h3>
+              <p>{t("profileQuality.description")}</p>
+            </div>
+            <span className={`badge ${profileQualitySummary.maintenanceNeeded > 0 ? "yellow" : "green"}`}>
+              {t("profileQuality.maintenanceNeeded")}: {profileQualitySummary.maintenanceNeeded}
+            </span>
+          </div>
+          <div className="quality-summary" aria-label="Profile match quality counters">
+            <Metric icon={<Check size={15} />} label={t("profileQuality.profileHit")} value={profileQualitySummary.profileHit} />
+            <Metric icon={<AlertTriangle size={15} />} label={t("profileQuality.genericFallback")} value={profileQualitySummary.genericFallback} />
+            <Metric icon={<CirclePause size={15} />} label={t("profileQuality.manualReview")} value={profileQualitySummary.manualReview} />
+            <Metric icon={<Lock size={15} />} label={t("profileQuality.defensivePause")} value={profileQualitySummary.defensivePause} />
+            <Metric icon={<Clock3 size={15} />} label={t("profileQuality.notRun")} value={profileQualitySummary.notRun} />
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t("table.broker")}</th>
+                  <th>{t("table.scriptProfile")}</th>
+                  <th>{t("table.profileQuality")}</th>
+                  <th>{t("table.matchedHint")}</th>
+                  <th>{t("table.latestSummary")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {matrix.map((broker) => (
+                  <tr key={broker.id}>
+                    <td>
+                      <a href={`/brokers/${broker.id}`}>
+                        <strong>{broker.name}</strong>
+                      </a>
+                    </td>
+                    <td className="mono">{broker.profileQuality.scriptProfile}</td>
+                    <td>
+                      <span className={`badge ${statusTone[broker.profileQuality.status]}`}>
+                        {t(`profileQualityStatus.${broker.profileQuality.status}`)}
+                      </span>
+                    </td>
+                    <td className="mono">{broker.profileQuality.matchedHint ?? "-"}</td>
+                    <td className="muted">{broker.profileQuality.summary}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="section" id="batches">
+          <div className="section-header">
+            <div>
+              <h3>{t("sections.batchRuns")}</h3>
+              <p>{t("sections.batchRunsDesc")}</p>
+            </div>
+            <span className="badge blue">{batches.length}</span>
+          </div>
+          <BatchRunsPanel
+            brokerIds={matrix.filter((broker) => broker.enabled).map((broker) => broker.id)}
+            batches={batches}
+          />
         </section>
 
         <section className="section" id="source">
@@ -124,6 +264,8 @@ export default async function Home() {
                   <th>{t("table.rank")}</th>
                   <th>{t("table.broker")}</th>
                   <th>{t("table.officialSite")}</th>
+                  <th>{t("table.licenses")}</th>
+                  <th>{t("table.audit")}</th>
                   <th>{t("table.scriptProfile")}</th>
                   <th>{t("table.lastRun")}</th>
                   <th>{t("table.openTasks")}</th>
@@ -135,7 +277,9 @@ export default async function Home() {
                     <td className="mono">#{broker.bestBrokersRank}</td>
                     <td>
                       <div className="broker-cell">
-                        <strong>{broker.name}</strong>
+                        <a href={`/brokers/${broker.id}`}>
+                          <strong>{broker.name}</strong>
+                        </a>
                         <a className="muted" href={broker.bestBrokersReviewUrl} target="_blank">
                           {t("table.review")}
                         </a>
@@ -145,6 +289,15 @@ export default async function Home() {
                       <a href={broker.canonicalUrl} target="_blank">
                         {broker.canonicalUrl.replace(/^https?:\/\//, "")}
                       </a>
+                    </td>
+                    <td>
+                      <span className="muted">{broker.jurisdictions.length > 0 ? broker.jurisdictions.join(", ") : "-"}</span>
+                    </td>
+                    <td>
+                      <div className="audit-cell">
+                        <span className={`badge ${statusTone[broker.auditStatus]}`}>{t(`auditStatus.${broker.auditStatus}`)}</span>
+                        <TargetAuditActions brokerId={broker.id} enabled={broker.enabled} />
+                      </div>
                     </td>
                     <td className="mono">{broker.scriptProfile}</td>
                     <td>
@@ -244,6 +397,42 @@ export default async function Home() {
                 </article>
               )) ?? <p className="muted">{t("errors.runNotFound")}</p>}
             </div>
+            {latestDetail ? (
+              <div className="artifact-list">
+                <h4>{t("sections.artifacts")}</h4>
+                {latestDetail.artifacts.length > 0 ? (
+                  latestDetail.artifacts.map((artifact) => (
+                    <article className="artifact-card" key={artifact.id}>
+                      <div className="artifact-meta">
+                        <span className={`badge ${artifact.privacy === "skipped-sensitive" || artifact.privacy === "sensitive-raw" ? "red" : "green"}`}>{t(`artifactPrivacy.${artifact.privacy}`)}</span>
+                        <span className="badge">{t(`artifactKind.${artifact.kind}`)}</span>
+                      </div>
+                      <p className="mono">{artifact.id}</p>
+                      {artifact.privacy === "skipped-sensitive" ? (
+                        <p className="muted">{artifact.skippedReason ?? t("privacy.skippedReason")}</p>
+                      ) : (
+                        <a className="artifact-link" href={`/api/artifacts/${artifact.id}`} target="_blank">
+                          <ExternalLink size={14} />
+                          {t("artifacts.open")}
+                        </a>
+                      )}
+                      {artifact.kind === "screenshot" && artifact.privacy !== "skipped-sensitive" ? (
+                        <Image
+                          className="artifact-preview"
+                          src={`/api/artifacts/${artifact.id}`}
+                          alt={artifact.id}
+                          width={720}
+                          height={420}
+                          unoptimized
+                        />
+                      ) : null}
+                    </article>
+                  ))
+                ) : (
+                  <p className="muted">{t("artifacts.empty")}</p>
+                )}
+              </div>
+            ) : null}
           </section>
 
           <section className="section" id="tasks">
@@ -257,16 +446,75 @@ export default async function Home() {
               {humanTasks.map((task) => (
                 <article className="task" key={task.id}>
                   <h4>
-                    {task.brokerName} <span className="badge yellow">{t(`taskReason.${task.reason}`)}</span>
+                    {task.brokerName} <span className="badge yellow">{t(`taskReason.${task.reason}`)}</span>{" "}
+                    <span className={`badge ${statusTone[task.status]}`}>{t(`taskStatus.${task.status}`)}</span>
                   </h4>
                   <p>{task.instructions}</p>
                   <p className="mono">{task.browserSessionRef}</p>
+                  {task.auditTrail.length > 0 ? <p>{task.auditTrail.at(-1)}</p> : null}
+                  {sessionsByTaskId.get(task.id) ? (
+                    <div className="session-box">
+                      <strong>{t("browserSessions.handoff")}</strong>
+                      <p className="mono">{sessionsByTaskId.get(task.id)?.handoffUrl}</p>
+                      <p className="mono">{sessionsByTaskId.get(task.id)?.storageStatePath}</p>
+                      <p>{sessionsByTaskId.get(task.id)?.takeoverInstructions}</p>
+                      <span className={`badge ${statusTone[sessionsByTaskId.get(task.id)?.status ?? ""]}`}>
+                        {sessionsByTaskId.get(task.id)?.status}
+                      </span>
+                      {sessionsByTaskId.get(task.id) ? (
+                        <BrowserSessionOpenActions
+                          sessionId={sessionsByTaskId.get(task.id)!.id}
+                          status={sessionsByTaskId.get(task.id)!.status}
+                        />
+                      ) : null}
+                    </div>
+                  ) : null}
+                  <HumanTaskActions taskId={task.id} status={task.status} />
                 </article>
               ))}
               {humanTasks.length === 0 ? <p className="muted">{t("errors.taskNotFound")}</p> : null}
+              {resumeCheckpoints.length > 0 ? (
+                <>
+                  <h4>{t("sections.resumeCheckpoints")}</h4>
+                  {resumeCheckpoints.slice(0, 5).map((checkpoint) => (
+                    <article className="task" key={checkpoint.id}>
+                      <h4>
+                        {checkpoint.brokerName} <span className={`badge ${statusTone[checkpoint.status]}`}>{t(`resumeStatus.${checkpoint.status}`)}</span>
+                      </h4>
+                      <p className="mono">{checkpoint.id}</p>
+                      <p>{checkpoint.auditTrail.at(-1)}</p>
+                      <ResumeCheckpointActions checkpointId={checkpoint.id} status={checkpoint.status} />
+                    </article>
+                  ))}
+                </>
+              ) : null}
             </div>
           </section>
         </div>
+
+        <section className="section" id="business-diffs">
+          <div className="section-header">
+            <div>
+              <h3>{t("sections.businessDiffs")}</h3>
+              <p>{t("sections.businessDiffsDesc")}</p>
+            </div>
+          </div>
+          <div className="change-list">
+            {businessDiffs.map((diff) => (
+              <article className="change" key={diff.id}>
+                <h4>
+                  {diff.brokerName} <span className={`badge ${diff.severity === "high" ? "red" : diff.severity === "medium" ? "yellow" : "blue"}`}>{t(`severity.${diff.severity}`)}</span>{" "}
+                  <span className={`badge ${statusTone[diff.decision]}`}>{t(`businessDecision.${diff.decision}`)}</span>
+                </h4>
+                <p>
+                  <strong>{diff.title}</strong>: {diff.summary}
+                </p>
+                <BusinessDiffActions diffId={diff.id} />
+              </article>
+            ))}
+            {businessDiffs.length === 0 ? <p className="muted">{t("businessDiff.empty")}</p> : null}
+          </div>
+        </section>
 
         <section className="section" id="changes">
           <div className="section-header">
@@ -279,19 +527,31 @@ export default async function Home() {
             {changes.map((change) => (
               <article className="change" key={change.id}>
                 <h4>
-                  {change.brokerName} <span className={`badge ${change.severity === "high" ? "red" : change.severity === "medium" ? "yellow" : "blue"}`}>{t(`severity.${change.severity}`)}</span>
+                  {change.brokerName} <span className={`badge ${change.severity === "high" ? "red" : change.severity === "medium" ? "yellow" : "blue"}`}>{t(`severity.${change.severity}`)}</span>{" "}
+                  <span className={`badge ${statusTone[change.analystDecision]}`}>{t(`businessDecision.${change.analystDecision}`)}</span>
                 </h4>
                 <p>
                   <strong>{change.changedArea}</strong>: {change.summary}
                 </p>
+                {change.notes ? <p>{change.notes}</p> : null}
+                <ChangeRecordActions changeId={change.id} />
               </article>
             ))}
           </div>
         </section>
 
-        <p className="footer-note" id="settings">
-          {t("safety")}
-        </p>
+        <section className="section" id="settings">
+          <div className="section-header">
+            <div>
+              <h3>{t("sections.settings")}</h3>
+              <p>{t("settings.description")}</p>
+            </div>
+          </div>
+          <SettingsPanel settings={settings} />
+          <p className="footer-note">
+            {t("safety")}
+          </p>
+        </section>
       </main>
     </div>
   );

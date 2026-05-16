@@ -81,9 +81,15 @@
     "acceptedBaselines": "Accepted baselines",
     "followUpBaselines": "Follow-up baselines",
     "inboxEvidenceCoverage": "Inbox evidence",
+    "inboxEvidenceStatus": "Inbox evidence",
     "blockers": "Blockers",
     "profileMaintenance": "Profile maintenance",
     "highlight": "Report highlight"
+  },
+  "inboxEvidenceStatus": {
+    "available": "available",
+    "missing": "missing",
+    "not-applicable": "not applicable"
   },
   "table": {
     "rank": "Rank",

@@ -432,6 +432,7 @@ export async function updateAutomationSettings(
 export async function getSourceSnapshot(): Promise<BestBrokersSnapshot> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const rows = await sql`
       select * from bestbrokers_snapshots order by captured_at desc limit 1
     `;
@@ -549,6 +550,7 @@ export async function replaceSourceSnapshot(snapshot: BestBrokersSnapshot): Prom
 export async function listBrokerTargets(): Promise<BrokerTarget[]> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const rows = await sql`select * from broker_targets order by bestbrokers_rank`;
     return rows.map(dbRowToTarget);
   } catch (err) {
@@ -578,6 +580,7 @@ export async function createRunBatch({
   const createdAt = new Date().toISOString();
 
   try {
+    await ensureSchema(sql);
     const targetRows = await sql`
       select * from broker_targets
       where id in ${sql(brokerIds)}
@@ -664,6 +667,7 @@ export async function createRunBatch({
 export async function listRunBatches(): Promise<Array<{ batch: RunBatch; queueItems: RunQueueItem[] }>> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const [batchRows, itemRows] = await Promise.all([
       sql`select * from run_batches order by created_at desc`,
       sql`select * from run_queue_items order by priority`,
@@ -684,6 +688,7 @@ export async function listRunBatches(): Promise<Array<{ batch: RunBatch; queueIt
 export async function startRunQueueItem(id: string): Promise<{ queueItem: RunQueueItem; run?: AutomationRun }> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const itemRows = await sql`select * from run_queue_items where id = ${id}`;
     if (itemRows.length === 0) {
       throw new Error("Run queue item not found");
@@ -750,6 +755,7 @@ export async function startRunBatch(
 ): Promise<{ batch: RunBatch; queueItems: RunQueueItem[]; started: Array<{ queueItem: RunQueueItem; run?: AutomationRun }> }> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const batchRows = await sql`select * from run_batches where id = ${id}`;
     if (batchRows.length === 0) {
       throw new Error("Run batch not found");
@@ -910,6 +916,7 @@ export async function updateBrokerTargetAudit(
 export async function listRuns(): Promise<AutomationRun[]> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const rows = await sql`select * from automation_runs order by started_at desc`;
     return rows.map(dbRowToRun);
   } catch (err) {
@@ -922,6 +929,7 @@ export async function getRunDetail(
 ): Promise<RunDetail | undefined> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const runRows = await sql`select * from automation_runs where id = ${id}`;
     if (runRows.length === 0) {
       return undefined;
@@ -1099,6 +1107,7 @@ export async function cleanupExpiredArtifacts(
 export async function listHumanTasks(): Promise<HumanTaskWithEvidence[]> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const [taskRows, evidenceRows] = await Promise.all([
       sql`select * from human_tasks order by created_at desc`,
       sql`select * from test_inbox_evidence order by created_at desc`,
@@ -1128,6 +1137,7 @@ export async function listTestInboxEvidenceForTask(
 ): Promise<TestInboxEvidence[]> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const rows = await sql`
       select *
       from test_inbox_evidence
@@ -1256,6 +1266,7 @@ export async function markBrowserSessionTakeoverClosed(
 export async function listResumeCheckpoints(): Promise<ResumeCheckpoint[]> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const rows = await sql`select * from resume_checkpoints order by created_at desc`;
     return rows.map(dbRowToResumeCheckpoint);
   } catch (err) {
@@ -1270,6 +1281,7 @@ export async function completeHumanTask(
 ): Promise<{ humanTask: HumanTask; resumeCheckpoint: ResumeCheckpoint } | undefined> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const existing = await sql`select * from human_tasks where id = ${id}`;
     if (existing.length === 0) {
       return undefined;
@@ -1368,6 +1380,7 @@ export async function completeHumanTask(
 export async function listChanges(): Promise<ChangeRecord[]> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const rows = await sql`select * from change_records order by created_at desc`;
     return rows.map(dbRowToChange);
   } catch (err) {
@@ -1401,6 +1414,7 @@ export async function updateChangeRecordDecision(
 export async function listBusinessDiffs(): Promise<BusinessDiff[]> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const rows = await sql`select * from business_diffs order by created_at desc`;
     return rows.map(dbRowToBusinessDiff);
   } catch (err) {
@@ -1935,6 +1949,7 @@ async function getAcceptedScreenshotBaselineOverrides(
 export async function getBrokerMatrix(): Promise<BrokerMatrixRow[]> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const [targets, runs, steps, tasks, changes] = await Promise.all([
       sql`select * from broker_targets order by bestbrokers_rank`,
       sql`select * from automation_runs`,
@@ -1993,6 +2008,7 @@ export async function getOperationalSummary(): Promise<{
 }> {
   const sql = getDb();
   try {
+    await ensureSchema(sql);
     const snapshotRows = await sql`select * from bestbrokers_snapshots order by captured_at desc limit 1`;
     const snapshot = snapshotRows.length > 0 ? dbRowToSnapshot(snapshotRows[0]) : null;
 
@@ -2031,6 +2047,7 @@ export async function getOperationalSummary(): Promise<{
 export async function getAutomationReport(): Promise<AutomationReport> {
   try {
     const sql = getDb();
+    await ensureSchema(sql);
     const [summary, matrix, businessDiffs, changes, humanTasks, visualDiffRows, visualDecisionRows] = await Promise.all([
       getOperationalSummary(),
       getBrokerMatrix(),

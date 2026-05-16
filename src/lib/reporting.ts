@@ -29,6 +29,8 @@ export type AutomationReportBlocker = {
   status: string;
   summary: string;
   runId?: string;
+  inboxEvidenceCount: number;
+  inboxEvidenceStatus: "available" | "missing" | "not-applicable";
 };
 
 export type AutomationReport = {
@@ -124,6 +126,8 @@ export function createAutomationReport({
       status: task.status,
       summary: task.instructions,
       runId: task.runId,
+      inboxEvidenceCount: inboxEvidenceCount(task),
+      inboxEvidenceStatus: inboxEvidenceStatus(task),
     }));
   const highlights = buildHighlights({
     matrix,
@@ -238,6 +242,14 @@ function inboxEvidenceCount(task: HumanTask | HumanTaskWithEvidence) {
   return "inboxEvidence" in task ? task.inboxEvidence.length : 0;
 }
 
+function inboxEvidenceStatus(task: HumanTask | HumanTaskWithEvidence): AutomationReportBlocker["inboxEvidenceStatus"] {
+  if (task.reason !== "email") {
+    return "not-applicable";
+  }
+
+  return inboxEvidenceCount(task) > 0 ? "available" : "missing";
+}
+
 function renderMarkdown(report: Omit<AutomationReport, "markdown">): string {
   const lines = [
     `# ${report.title}`,
@@ -281,7 +293,7 @@ function renderMarkdown(report: Omit<AutomationReport, "markdown">): string {
     "",
     ...(
       report.blockers.length > 0
-        ? report.blockers.map((blocker) => `- ${blocker.brokerName}: ${blocker.reason} (${blocker.status})`)
+        ? report.blockers.map((blocker) => `- ${blocker.brokerName}: ${blocker.reason} (${blocker.status}${blocker.reason === "email" ? `, inbox evidence ${blocker.inboxEvidenceStatus}` : ""})`)
         : ["- None"]
     ),
   ];

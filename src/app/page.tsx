@@ -179,6 +179,20 @@ export default async function Home() {
                 <p>{highlight}</p>
               </article>
             ))}
+            {report.blockers.slice(0, 5).map((blocker) => (
+              <article className="change" key={`${blocker.runId}-${blocker.reason}-${blocker.brokerId}`}>
+                <h4>
+                  {blocker.brokerName} <span className="badge yellow">{t(`taskReason.${blocker.reason}`)}</span>{" "}
+                  <span className={`badge ${statusTone[blocker.status]}`}>{t(`taskStatus.${blocker.status}`)}</span>
+                </h4>
+                <p>{blocker.summary}</p>
+                {blocker.reason === "email" ? (
+                  <p className="mono">
+                    {t("report.inboxEvidenceStatus")}: {t(`inboxEvidenceStatus.${blocker.inboxEvidenceStatus}`)} · {blocker.inboxEvidenceCount}
+                  </p>
+                ) : null}
+              </article>
+            ))}
           </div>
         </section>
 

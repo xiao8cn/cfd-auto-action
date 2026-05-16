@@ -81,9 +81,15 @@
     "acceptedBaselines": "已接受 baseline",
     "followUpBaselines": "需跟进 baseline",
     "inboxEvidenceCoverage": "邮箱证据",
+    "inboxEvidenceStatus": "邮箱证据状态",
     "blockers": "阻塞项",
     "profileMaintenance": "脚本维护",
     "highlight": "报告重点"
+  },
+  "inboxEvidenceStatus": {
+    "available": "已有证据",
+    "missing": "缺少证据",
+    "not-applicable": "不适用"
   },
   "table": {
     "rank": "排名",

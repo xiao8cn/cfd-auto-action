@@ -270,7 +270,26 @@ describe("automation reporting", () => {
       emailBlockersWithEvidence: 1,
       emailBlockersMissingEvidence: 1,
     });
+    expect(report.blockers).toEqual([
+      expect.objectContaining({
+        reason: "email",
+        inboxEvidenceCount: 1,
+        inboxEvidenceStatus: "available",
+      }),
+      expect.objectContaining({
+        reason: "email",
+        inboxEvidenceCount: 0,
+        inboxEvidenceStatus: "missing",
+      }),
+      expect.objectContaining({
+        reason: "captcha",
+        inboxEvidenceCount: 0,
+        inboxEvidenceStatus: "not-applicable",
+      }),
+    ]);
     expect(report.markdown).toContain("Email blockers with inbox evidence: 1/2");
+    expect(report.markdown).toContain("Plus500: email (open, inbox evidence available)");
+    expect(report.markdown).toContain("Plus500: email (open, inbox evidence missing)");
   });
 });
 

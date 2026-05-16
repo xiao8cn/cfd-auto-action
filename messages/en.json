@@ -18,6 +18,7 @@
   },
   "source": {
     "statusLabel": "Source status",
+    "capturedAt": "captured",
     "targetPool": "Top 20 target pool"
   },
   "sections": {

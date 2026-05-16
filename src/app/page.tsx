@@ -112,7 +112,7 @@ export default async function Home() {
               <h3>{t("sections.sourceMonitor")}</h3>
               <p>
                 {t("source.statusLabel")}: <span className={`badge ${summary.sourceStatus === "live" ? "green" : "yellow"}`}>{summary.sourceStatus}</span>{" "}
-                captured <span className="mono">{summary.sourceCapturedAt}</span>
+                {t("source.capturedAt")} <span className="mono">{summary.sourceCapturedAt}</span>
               </p>
             </div>
             <span className="badge blue">{t("source.targetPool")}</span>
@@ -197,7 +197,7 @@ export default async function Home() {
                     <td>
                       <div className="stage-grid">
                         {stageLabels.map(([stage, label]) => (
-                          <StageDot key={stage} status={broker.stageStatuses[stage]} label={label} />
+                          <StageDot key={stage} status={broker.stageStatuses[stage]} label={label} translatedStatus={t(`status.${broker.stageStatuses[stage]}`)} />
                         ))}
                       </div>
                     </td>
@@ -219,7 +219,7 @@ export default async function Home() {
                 <h3>{t("sections.latestRun")}</h3>
                 <p>{t("sections.latestRunDesc")}</p>
               </div>
-              {latestDetail ? <span className={`badge ${statusTone[latestDetail.run.status]}`}>{latestDetail.run.status}</span> : null}
+              {latestDetail ? <span className={`badge ${statusTone[latestDetail.run.status]}`}>{t(`status.${latestDetail.run.status}`)}</span> : null}
             </div>
             <div className="timeline">
               {latestDetail?.steps.map((step) => (
@@ -309,9 +309,9 @@ function Metric({ icon, label, value }: { icon: React.ReactNode; label: string; 
   );
 }
 
-function StageDot({ status, label }: { status: StepStatus | "not-run"; label: string }) {
+function StageDot({ status, label, translatedStatus }: { status: StepStatus | "not-run"; label: string; translatedStatus: string }) {
   return (
-    <span className={`stage-dot ${status}`} title={`${label}: ${status}`} aria-label={`${label}: ${status}`}>
+    <span className={`stage-dot ${status}`} title={`${label}: ${translatedStatus}`} aria-label={`${label}: ${translatedStatus}`}>
       {status === "passed" ? <Check size={12} /> : status === "paused" ? <CirclePause size={12} /> : status === "failed" ? "!" : label.slice(0, 1)}
     </span>
   );

@@ -18,6 +18,7 @@
   },
   "source": {
     "statusLabel": "源状态",
+    "capturedAt": "捕获于",
     "targetPool": "Top 20 目标池"
   },
   "sections": {

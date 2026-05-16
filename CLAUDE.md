@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Otacation is a Next.js 16 app (React 19, TypeScript 5.7, custom CSS) that serves as a local/internal portal for BestBrokers-driven broker onboarding research. It monitors BestBrokers as a ranking source, derives a Top 20 broker target pool, and tracks mock automation runs through onboarding stages (official site → signup → email verification → profile → suitability → KYC → POA → deposit gate).
+Otacation is a Next.js 16 app (React 19, TypeScript 5.7, custom CSS) that serves as a local/internal portal for BestBrokers-driven broker onboarding research. It monitors the BestBrokers CFD Brokers page (`https://www.bestbrokers.com/cfd-brokers/`) as the ranking, broker-information, and CFD license/regulator source, derives a licensed CFD broker target pool from that page, and tracks mock automation runs through onboarding stages (official site → signup → email verification → profile → suitability → KYC → POA → deposit gate).
 
 ## Common Commands
 
@@ -34,15 +34,15 @@ npm run runner:mock
 
 ## Architecture
 
-### In-Memory Store (Current State)
+### Database-backed Store (Current State)
 
-All application state lives in `src/lib/store.ts` as an in-memory object. There is a Postgres schema (`src/lib/schema.sql`) and a DB client (`src/lib/db.ts`), but they are **not wired up** — the store does not persist to the database. State is ephemeral and resets on server restart.
+Application state is accessed through `src/lib/store.ts` and persisted through Postgres using `src/lib/db.ts`. `src/lib/schema.sql` defines the tables; `src/lib/seed.ts` seeds an initial CFD broker snapshot and mock runs when the database is empty.
 
 ### Domain Model
 
 The core types are in `src/lib/types.ts`:
 
-- **BrokerTarget**: A broker in the Top 20 pool (id, name, canonicalUrl, bestBrokersRank, etc.)
+- **BrokerTarget**: A broker in the licensed CFD broker pool (id, name, canonicalUrl, bestBrokersRank, CFD regulators in `jurisdictions`, etc.)
 - **BestBrokersSnapshot**: The captured ranking source data
 - **AutomationRun**: A single automation execution against one broker
 - **FlowStep**: A stage within a run (e.g., "signup", "kyc")

@@ -2,20 +2,39 @@
 
 Local/internal portal for BestBrokers-driven broker onboarding research.
 
-BestBrokers is treated as a ranking and broker-information source. The automation target pool is the current Top 20 broker websites derived from BestBrokers data.
+BestBrokers CFD Brokers page (`https://www.bestbrokers.com/cfd-brokers/`) is the ranking, broker-information, and CFD license/regulator source. The automation target pool is derived from the licensed CFD broker websites listed on that page, not from All Brokers or a Top 20 cutoff.
 
 ## Run locally
 
 ```bash
+cp .env.example .env.local
+docker compose up -d postgres minio
 npm install
 npm run dev
 ```
 
 Open `http://127.0.0.1:3100`.
 
+## Local Runtime
+
+The local runtime is designed for internal/test use:
+
+- `postgres`: primary application database.
+- `minio`: local S3-compatible artifact storage placeholder for later object-store migration.
+- `app`: optional containerized Next.js app service. During active development, running `npm run dev` on the host is usually faster.
+
+Verification commands:
+
+```bash
+npm run test
+npm run lint
+npm run build
+npx playwright test
+```
+
 ## Safety boundary
 
 The runner does not bypass Cloudflare, CAPTCHA, sliders, MFA, email verification, liveness checks, KYC, or POA gates. Those events create human tasks and audit entries.
 
-Sensitive KYC/POA pages do not produce raw screenshots. The system records status, detected fields, notes, and skipped/redacted artifact metadata instead.
+This test environment allows raw KYC/POA screenshots and visual diffs for authorized test identities and controlled research runs. Production or external deployments should switch sensitive artifact policy back to redacted/skipped storage.
 # cfd-auto-action

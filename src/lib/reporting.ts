@@ -5,6 +5,7 @@ import type {
   ChangeRecord,
   ChangeSeverity,
   HumanTask,
+  HumanTaskWithEvidence,
   ProfileQualitySummary,
   VisualDiffDecision,
 } from "@/lib/types";
@@ -60,6 +61,12 @@ export type AutomationReport = {
     needsFollowUp: number;
     new: number;
   };
+  inboxEvidence: {
+    total: number;
+    emailBlockers: number;
+    emailBlockersWithEvidence: number;
+    emailBlockersMissingEvidence: number;
+  };
   blockers: AutomationReportBlocker[];
   highlights: string[];
   markdown: string;
@@ -84,7 +91,7 @@ export function createAutomationReport({
   changes: ChangeRecord[];
   visualDiffArtifacts?: Artifact[];
   visualDiffDecisions?: VisualDiffDecision[];
-  humanTasks: HumanTask[];
+  humanTasks: Array<HumanTask | HumanTaskWithEvidence>;
 }): AutomationReport {
   const screenshotChanges = changes.filter((change) => change.changedArea.startsWith("Screenshot diff:"));
   const artifactById = new Map(visualDiffArtifacts.map((artifact) => [artifact.id, artifact]));
@@ -107,6 +114,7 @@ export function createAutomationReport({
     needsFollowUp: visualDiffDecisions.filter((decision) => decision.decision === "needs-follow-up").length,
     new: visualDiffDecisions.filter((decision) => decision.decision === "new").length,
   };
+  const inboxEvidence = summarizeInboxEvidence(humanTasks);
   const blockers = humanTasks
     .filter((task) => task.status === "open" || task.status === "in-progress")
     .map((task) => ({
@@ -141,6 +149,7 @@ export function createAutomationReport({
     businessChanges,
     screenshotDiffs,
     visualReview,
+    inboxEvidence,
     blockers,
     highlights,
   };
@@ -211,6 +220,24 @@ function buildHighlights({
   return highlights.length > 0 ? highlights : ["No critical business-facing changes are open."];
 }
 
+function summarizeInboxEvidence(humanTasks: Array<HumanTask | HumanTaskWithEvidence>) {
+  const emailBlockers = humanTasks.filter((task) =>
+    task.reason === "email" && (task.status === "open" || task.status === "in-progress")
+  );
+  const emailBlockersWithEvidence = emailBlockers.filter((task) => inboxEvidenceCount(task) > 0).length;
+
+  return {
+    total: humanTasks.reduce((sum, task) => sum + inboxEvidenceCount(task), 0),
+    emailBlockers: emailBlockers.length,
+    emailBlockersWithEvidence,
+    emailBlockersMissingEvidence: emailBlockers.length - emailBlockersWithEvidence,
+  };
+}
+
+function inboxEvidenceCount(task: HumanTask | HumanTaskWithEvidence) {
+  return "inboxEvidence" in task ? task.inboxEvidence.length : 0;
+}
+
 function renderMarkdown(report: Omit<AutomationReport, "markdown">): string {
   const lines = [
     `# ${report.title}`,
@@ -243,6 +270,12 @@ function renderMarkdown(report: Omit<AutomationReport, "markdown">): string {
     `- Sensitive raw test artifacts: ${report.screenshotDiffs.sensitiveRaw}`,
     `- Accepted baselines: ${report.visualReview.accepted}`,
     `- Baselines needing follow-up: ${report.visualReview.needsFollowUp}`,
+    "",
+    "## Inbox Evidence",
+    "",
+    `- Total evidence items: ${report.inboxEvidence.total}`,
+    `- Email blockers with inbox evidence: ${report.inboxEvidence.emailBlockersWithEvidence}/${report.inboxEvidence.emailBlockers}`,
+    `- Email blockers missing evidence: ${report.inboxEvidence.emailBlockersMissingEvidence}`,
     "",
     "## Blockers",
     "",

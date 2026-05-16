@@ -6,6 +6,7 @@ import type {
   BusinessDiff,
   ChangeRecord,
   HumanTask,
+  HumanTaskWithEvidence,
   ProfileQualitySummary,
   VisualDiffDecision,
 } from "@/lib/types";
@@ -229,4 +230,78 @@ describe("automation reporting", () => {
     });
     expect(report.markdown).toContain("Accepted baselines: 1");
   });
+
+  it("summarizes inbox evidence coverage for email blockers", () => {
+    const report = createAutomationReport({
+      generatedAt,
+      summary: {
+        targetCount: 1,
+        sourceStatus: "live",
+        sourceCapturedAt: generatedAt,
+        targets: 1,
+        enabledTargets: 1,
+        runs: 1,
+        pausedRuns: 1,
+        openHumanTasks: 2,
+        changes: 0,
+      },
+      matrix: [],
+      profileQuality: {
+        total: 1,
+        profileHit: 0,
+        genericFallback: 0,
+        manualReview: 0,
+        defensivePause: 1,
+        notRun: 0,
+        maintenanceNeeded: 0,
+      },
+      businessDiffs: [],
+      changes: [],
+      humanTasks: [
+        humanTaskWithEvidence("task-email-with-evidence", "email", 1),
+        humanTaskWithEvidence("task-email-without-evidence", "email", 0),
+        humanTaskWithEvidence("task-captcha", "captcha", 0),
+      ],
+    });
+
+    expect(report.inboxEvidence).toEqual({
+      total: 1,
+      emailBlockers: 2,
+      emailBlockersWithEvidence: 1,
+      emailBlockersMissingEvidence: 1,
+    });
+    expect(report.markdown).toContain("Email blockers with inbox evidence: 1/2");
+  });
 });
+
+function humanTaskWithEvidence(
+  id: string,
+  reason: HumanTask["reason"],
+  evidenceCount: number,
+): HumanTaskWithEvidence {
+  return {
+    id,
+    runId: "run-1",
+    brokerId: "plus500",
+    brokerName: "Plus500",
+    reason,
+    browserSessionRef: "session-1",
+    instructions: "Complete checkpoint.",
+    status: "open",
+    createdAt: generatedAt,
+    auditTrail: [],
+    inboxEvidence: Array.from({ length: evidenceCount }, (_, index) => ({
+      id: `evidence-${index}`,
+      humanTaskId: id,
+      runId: "run-1",
+      brokerId: "plus500",
+      brokerName: "Plus500",
+      subject: "Verify",
+      links: [],
+      redactedTextPreview: "Code [code-redacted]",
+      operator: "local-operator",
+      createdAt: generatedAt,
+      auditTrail: [],
+    })),
+  };
+}

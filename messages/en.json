@@ -80,6 +80,7 @@
     "sensitiveRaw": "Sensitive raw",
     "acceptedBaselines": "Accepted baselines",
     "followUpBaselines": "Follow-up baselines",
+    "inboxEvidenceCoverage": "Inbox evidence",
     "blockers": "Blockers",
     "profileMaintenance": "Profile maintenance",
     "highlight": "Report highlight"

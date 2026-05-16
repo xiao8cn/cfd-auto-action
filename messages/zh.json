@@ -80,6 +80,7 @@
     "sensitiveRaw": "敏感原始截图",
     "acceptedBaselines": "已接受 baseline",
     "followUpBaselines": "需跟进 baseline",
+    "inboxEvidenceCoverage": "邮箱证据",
     "blockers": "阻塞项",
     "profileMaintenance": "脚本维护",
     "highlight": "报告重点"

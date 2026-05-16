@@ -1,0 +1,24 @@
+import { listRuns, startMockRun } from "@/lib/store";
+import { NextResponse } from "next/server";
+
+export async function GET() {
+  return NextResponse.json({ runs: listRuns() });
+}
+
+export async function POST(request: Request) {
+  const body = (await request.json().catch(() => ({}))) as { brokerId?: string; brokerIds?: string[] };
+  const brokerIds = body.brokerIds ?? (body.brokerId ? [body.brokerId] : []);
+
+  if (brokerIds.length === 0) {
+    return NextResponse.json({ error: "brokerId or brokerIds is required" }, { status: 400 });
+  }
+
+  const started = brokerIds.map((brokerId) => startMockRun(brokerId));
+  const missing = brokerIds.filter((_, index) => !started[index]);
+
+  if (missing.length > 0) {
+    return NextResponse.json({ error: "Unknown broker target", missing }, { status: 404 });
+  }
+
+  return NextResponse.json({ runs: started }, { status: 201 });
+}

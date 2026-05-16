@@ -1,0 +1,30 @@
+services:
+  app:
+    image: node:24-bookworm
+    working_dir: /workspace
+    command: sh -c "npm install && npm run dev"
+    ports:
+      - "3100:3100"
+    environment:
+      DATABASE_URL: postgres://otacation:otacation@postgres:5432/otacation
+      ARTIFACT_ROOT: /workspace/artifacts
+    volumes:
+      - .:/workspace
+      - node_modules:/workspace/node_modules
+    depends_on:
+      - postgres
+
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: otacation
+      POSTGRES_USER: otacation
+      POSTGRES_PASSWORD: otacation
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  node_modules:
+  postgres_data:

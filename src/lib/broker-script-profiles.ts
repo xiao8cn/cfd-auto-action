@@ -173,6 +173,48 @@ const priorityDeepFlowPatches: Record<string, DeepFlowStagePatch[]> = {
     { stage: "poa", urlIncludes: ["hub.fusionmarkets.com/verification/address"], textMatches: ["hub address verification", "proof of address"] },
     { stage: "deposit-gate", urlIncludes: ["hub.fusionmarkets.com/deposits", "hub.fusionmarkets.com/funding"], textMatches: ["deposit", "funding", "verification required"] },
   ],
+  "blackbull-markets": [
+    { stage: "profile", urlIncludes: ["secure.blackbull.com/profile", "client.blackbull.com/profile"], textMatches: ["client portal profile", "personal details"] },
+    { stage: "suitability", urlIncludes: ["secure.blackbull.com/questionnaire", "client.blackbull.com/questionnaire"], textMatches: ["client portal questionnaire", "trading experience"] },
+    { stage: "kyc", urlIncludes: ["secure.blackbull.com/verification/identity", "client.blackbull.com/verification/identity"], textMatches: ["client portal identity verification", "proof of identity"] },
+    { stage: "poa", urlIncludes: ["secure.blackbull.com/verification/address", "client.blackbull.com/verification/address"], textMatches: ["client portal address verification", "proof of address"] },
+    { stage: "deposit-gate", urlIncludes: ["secure.blackbull.com/funding", "client.blackbull.com/deposit"], textMatches: ["funding", "deposit locked until verification"] },
+  ],
+  pepperstone: [
+    { stage: "profile", urlIncludes: ["secure.pepperstone.com/profile", "client.pepperstone.com/profile"], textMatches: ["secure client area profile", "personal details"] },
+    { stage: "suitability", urlIncludes: ["secure.pepperstone.com/questionnaire", "client.pepperstone.com/questionnaire"], textMatches: ["secure client area questionnaire", "trading experience"] },
+    { stage: "kyc", urlIncludes: ["secure.pepperstone.com/identity", "client.pepperstone.com/verification/identity"], textMatches: ["secure client area identity", "identity verification"] },
+    { stage: "poa", urlIncludes: ["secure.pepperstone.com/address", "client.pepperstone.com/verification/address"], textMatches: ["secure client area address verification", "proof of address"] },
+    { stage: "deposit-gate", urlIncludes: ["secure.pepperstone.com/funding", "client.pepperstone.com/deposit"], textMatches: ["funding", "deposit available after verification"] },
+  ],
+  "global-prime": [
+    { stage: "profile", urlIncludes: ["client.globalprime.com/profile", "portal.globalprime.com/profile"], textMatches: ["client portal profile", "personal details"] },
+    { stage: "suitability", urlIncludes: ["client.globalprime.com/questionnaire", "portal.globalprime.com/questionnaire"], textMatches: ["client portal questionnaire", "trading experience"] },
+    { stage: "kyc", urlIncludes: ["client.globalprime.com/verification/identity", "portal.globalprime.com/verification/identity"], textMatches: ["client portal identity verification", "proof of identity"] },
+    { stage: "poa", urlIncludes: ["client.globalprime.com/verification/address", "portal.globalprime.com/verification/address"], textMatches: ["client portal address verification", "proof of address"] },
+    { stage: "deposit-gate", urlIncludes: ["client.globalprime.com/funding", "portal.globalprime.com/deposit"], textMatches: ["funding", "deposit locked until verification"] },
+  ],
+  xm: [
+    { stage: "profile", urlIncludes: ["my.xm.com/members-area/profile", "members.xm.com/profile"], textMatches: ["members area profile", "personal details"] },
+    { stage: "suitability", urlIncludes: ["my.xm.com/members-area/questionnaire", "members.xm.com/questionnaire"], textMatches: ["members area questionnaire", "trading experience"] },
+    { stage: "kyc", urlIncludes: ["my.xm.com/members-area/verification/identity", "members.xm.com/verification/identity"], textMatches: ["members area identity verification", "proof of identity"] },
+    { stage: "poa", urlIncludes: ["my.xm.com/members-area/verification/address", "members.xm.com/verification/address"], textMatches: ["members area address verification", "proof of address"] },
+    { stage: "deposit-gate", urlIncludes: ["my.xm.com/members-area/deposit", "members.xm.com/deposit"], textMatches: ["members area deposit", "deposit after account validation"] },
+  ],
+  activtrades: [
+    { stage: "profile", urlIncludes: ["my.activtrades.com/secure-area/profile", "secure.activtrades.com/profile"], textMatches: ["secure area profile", "personal details"] },
+    { stage: "suitability", urlIncludes: ["my.activtrades.com/secure-area/questionnaire", "secure.activtrades.com/questionnaire"], textMatches: ["secure area questionnaire", "appropriateness"] },
+    { stage: "kyc", urlIncludes: ["my.activtrades.com/secure-area/verification/identity", "secure.activtrades.com/verification/identity"], textMatches: ["secure area identity verification", "proof of identity"] },
+    { stage: "poa", urlIncludes: ["my.activtrades.com/secure-area/verification/address", "secure.activtrades.com/verification/address"], textMatches: ["secure area address verification", "proof of address"] },
+    { stage: "deposit-gate", urlIncludes: ["my.activtrades.com/secure-area/deposit", "secure.activtrades.com/funding"], textMatches: ["secure area deposit", "verification required"] },
+  ],
+  axi: [
+    { stage: "profile", urlIncludes: ["client.axi.com/profile", "portal.axi.com/profile"], textMatches: ["client portal profile", "personal details"] },
+    { stage: "suitability", urlIncludes: ["client.axi.com/questionnaire", "portal.axi.com/questionnaire"], textMatches: ["client portal trading questionnaire", "trading experience"] },
+    { stage: "kyc", urlIncludes: ["client.axi.com/verification/identity", "portal.axi.com/verification/identity"], textMatches: ["client portal identity verification", "proof of identity"] },
+    { stage: "poa", urlIncludes: ["client.axi.com/verification/address", "portal.axi.com/verification/address"], textMatches: ["client portal address verification", "proof of address"] },
+    { stage: "deposit-gate", urlIncludes: ["client.axi.com/funding", "portal.axi.com/deposit"], textMatches: ["client portal deposit", "deposit locked until verification"] },
+  ],
 };
 
 const profiles: BrokerScriptProfile[] = [
@@ -345,14 +387,7 @@ function createCfdProfile(
     assistedSignupHandoff?: boolean;
   },
 ): BrokerScriptProfile {
-  const signupCandidates = hint.candidates ?? [
-    {
-      id: hint.hintId ?? `${brokerId}-entry`,
-      textMatches: hint.textMatches ?? [],
-      hrefIncludes: hint.hrefIncludes ?? [],
-      stage: "signup",
-    },
-  ];
+  const signupCandidates = hint.candidates ?? createDefaultSignupCandidates(brokerId, hint);
 
   return {
     ...genericProfile,
@@ -370,6 +405,30 @@ function createCfdProfile(
         ]
       : genericProfile.operatorGuidance,
   };
+}
+
+function createDefaultSignupCandidates(
+  brokerId: string,
+  hint: {
+    textMatches?: string[];
+    hrefIncludes?: string[];
+    hintId?: string;
+  },
+): OnboardingEntryHint[] {
+  return [
+    {
+      id: hint.hintId ?? `${brokerId}-entry`,
+      textMatches: hint.textMatches ?? [],
+      hrefIncludes: hint.hrefIncludes ?? [],
+      stage: "signup",
+    },
+    {
+      id: `${brokerId}-client-portal-register`,
+      textMatches: ["register", "create account", "client portal", "secure area", "members area"],
+      hrefIncludes: [brokerId, "register", "signup", "portal", "client", "secure", "members"],
+      stage: "signup",
+    },
+  ];
 }
 
 function createCfdDeepFlowHints(brokerId: string, patches: DeepFlowStagePatch[] = []): DeepFlowStageHint[] {

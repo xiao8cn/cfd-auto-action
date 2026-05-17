@@ -81,7 +81,7 @@ describe("broker script profiles", () => {
     }
   });
 
-  it.each(["plus500", "fusion-markets", "fp-markets"])("%s has a deep priority onboarding profile", (brokerId) => {
+  it.each(cfdBrokerProfiles.map(([brokerId]) => brokerId))("%s has a deep priority onboarding profile", (brokerId) => {
     const profile = getBrokerScriptProfile(brokerId);
 
     expect(profile.id).toContain(brokerId);
@@ -91,6 +91,7 @@ describe("broker script profiles", () => {
     expect(profile.deepFlowHints.map((hint) => hint.stage)).toEqual(
       expect.arrayContaining(["profile", "suitability", "kyc", "poa", "deposit-gate"]),
     );
+    expect(profile.deepFlowHints.filter((hint) => hint.brokerSpecific)).toHaveLength(5);
   });
 
   it.each([
@@ -99,6 +100,12 @@ describe("broker script profiles", () => {
     ["avatrade", "avatrade-suitability", "appropriateness questionnaire"],
     ["fp-markets", "fp-markets-deposit-gate", "funding"],
     ["fusion-markets", "fusion-markets-poa", "hub address verification"],
+    ["blackbull-markets", "blackbull-markets-suitability", "client portal questionnaire"],
+    ["pepperstone", "pepperstone-kyc", "secure client area identity"],
+    ["global-prime", "global-prime-poa", "client portal address verification"],
+    ["xm", "xm-deposit-gate", "members area deposit"],
+    ["activtrades", "activtrades-profile", "secure area profile"],
+    ["axi", "axi-suitability", "client portal trading questionnaire"],
   ])("%s exposes maintainable broker-specific deep-flow hint ids", (brokerId, expectedHintId, expectedBrokerTerm) => {
     const profile = getBrokerScriptProfile(brokerId);
     const hint = profile.deepFlowHints.find((item) => item.id === expectedHintId);

@@ -28,10 +28,31 @@ describe("broker deep flow coverage", () => {
   });
 
   it("does not count generic cloned hints as broker-specific coverage", () => {
-    expect(createDeepFlowCoverage(getBrokerScriptProfile("blackbull-markets"))).toMatchObject({
+    expect(createDeepFlowCoverage(getBrokerScriptProfile("unknown-broker"))).toMatchObject({
       stageCount: 5,
       brokerSpecificHintCount: 0,
       summary: "5/5 stages scripted with generic rules only",
+    });
+  });
+
+  it.each([
+    "fusion-markets",
+    "fp-markets",
+    "blackbull-markets",
+    "pepperstone",
+    "global-prime",
+    "xm",
+    "etoro",
+    "avatrade",
+    "activtrades",
+    "axi",
+    "plus500",
+  ])("%s has broker-specific deep-flow coverage for every business stage", (brokerId) => {
+    expect(createDeepFlowCoverage(getBrokerScriptProfile(brokerId))).toMatchObject({
+      stageCount: 5,
+      brokerSpecificHintCount: 5,
+      missingStages: [],
+      summary: "5/5 stages scripted with 5 broker-specific hints",
     });
   });
 });

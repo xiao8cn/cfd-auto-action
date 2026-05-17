@@ -61,13 +61,13 @@ export function businessLabelsFromPageText(input: BusinessLabelTextInput) {
   const text = normalizeComparableText(input.bodyText);
 
   for (const hint of input.fieldHints ?? []) {
+    addSemanticLabelsFromFieldHint(labels, normalizeComparableText(hint));
     const field = normalizeFieldHint(hint);
     if (!field) {
       continue;
     }
     const prefix = /\boptional\b|\(optional\)|not required/i.test(hint) ? "optional-field" : "required-field";
     labels.add(`${prefix}:${field}`);
-    addSemanticLabelsFromFieldHint(labels, field);
   }
 
   for (const [field, pattern] of commonFieldPatterns) {
@@ -155,6 +155,9 @@ function normalizeFieldHint(value: string) {
   if (isTechnicalOrConsentControl(normalized)) {
     return undefined;
   }
+  if (isOptionOnlyValue(normalized)) {
+    return undefined;
+  }
   if (/\be-?mail\b/.test(normalized)) {
     return "email";
   }
@@ -189,10 +192,75 @@ function isTechnicalOrConsentControl(value: string) {
     || /\bkeep me logged in\b|\bremember me\b/.test(value)
     || /\bterms and conditions\b|\bi confirm i am over 18\b|\bprivacy policy\b/.test(value)
     || /\btoggle confidential visibility\b|\bshow password\b|\bhide password\b/.test(value)
+    || /\bsend otp\b|\bsend code\b|\bresend\b/.test(value)
     || /^checkbox label$/.test(value)
     || /\bperformance and functionality\b/.test(value)
     || /\btargeting\b/.test(value);
 }
+
+function isOptionOnlyValue(value: string) {
+  return optionOnlyValues.has(value);
+}
+
+const optionOnlyValues = new Set([
+  "account type",
+  "account types",
+  "individual",
+  "corporate",
+  "professional",
+  "retail",
+  "demo",
+  "male",
+  "female",
+  "male female other",
+  "other",
+  "aland islands",
+  "åland islands",
+  "argentina",
+  "australia",
+  "algeria",
+  "andorra",
+  "angola",
+  "anguilla",
+  "antarctica",
+  "antigua and barbuda",
+  "armenia",
+  "aruba",
+  "azerbaijan",
+  "bahamas",
+  "bahrain",
+  "bangladesh",
+  "barbados",
+  "belize",
+  "benin",
+  "bermuda",
+  "bhutan",
+  "bolivia, plurinational state of",
+  "bonaire, sint eustatius and saba",
+  "bosnia and herzegovina",
+  "botswana",
+  "bouvet island",
+  "brazil",
+  "british indian ocean territory",
+  "brunei darussalam",
+  "burkina faso",
+  "burundi",
+  "cambodia",
+  "cameroon",
+  "cape verde",
+  "cayman islands",
+  "chad",
+  "chile",
+  "christmas island",
+  "cocos (keeling) islands",
+  "colombia",
+  "comoros",
+  "congo",
+  "congo, the democratic republic of the",
+  "cook islands",
+  "costa rica",
+  "cote d'ivoire",
+]);
 
 function normalizeComparableText(value: string) {
   return value.toLowerCase().replace(/\s+/g, " ").trim();

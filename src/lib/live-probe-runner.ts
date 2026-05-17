@@ -537,7 +537,11 @@ export function detectDefensiveCheckpoint(content: string): HumanTask["reason"] 
   if (/liveness|face verification|facial verification|selfie|camera check/.test(lowerText)) {
     return "liveness";
   }
-  if (/passport|national id|identity document|driver'?s license|proof of identity/.test(lowerText)) {
+  if (
+    /proof of identity|identity verification|verify your identity/.test(lowerText)
+    || /\b(upload|submit|provide|verify)\b.{0,100}\b(passport|national id|identity document|driver'?s license)\b/.test(lowerText)
+    || /\b(passport|national id|identity document|driver'?s license)\b.{0,100}\b(upload|submit|provide|verify)\b/.test(lowerText)
+  ) {
     return "kyc";
   }
   if (/proof of address|utility bill|bank statement|address verification/.test(lowerText)) {

@@ -167,6 +167,32 @@ describe("live probe runner helpers", () => {
     ]));
   });
 
+  it("does not treat signup pages with passport metadata as blocked KYC checkpoints", () => {
+    const preflight = classifySignupPreflight({
+      title: "Forex Broker and CFD Provider",
+      bodyText: [
+        "Register an individual or corporate account.",
+        "Enter first name, last name, email, country, and gender.",
+        "Accepted identity document examples include passport.",
+      ].join(" "),
+      currentUrl: "https://portal.fpmarkets.com/sc-EN/register",
+      fieldHints: ["Account Types", "Individual", "Corporate", "First Name", "Last Name", "Email", "Country", "Gender"],
+    });
+
+    expect(preflight).toMatchObject({
+      status: "reached",
+      humanTaskReason: "manual-review",
+      blockedReason: undefined,
+      labels: expect.arrayContaining([
+        "signup-preflight:reached",
+        "account-type:individual",
+        "account-type:corporate",
+        "document-requested:passport",
+      ]),
+    });
+    expect(preflight.labels).not.toContain("defensive:kyc");
+  });
+
   it("classifies defensive signup preflight pages as human checkpoints", () => {
     expect(
       classifySignupPreflight({
@@ -179,6 +205,21 @@ describe("live probe runner helpers", () => {
       blockedReason: "slider",
       humanTaskReason: "slider",
       labels: expect.arrayContaining(["signup-preflight:blocked", "defensive:slider"]),
+    });
+  });
+
+  it("classifies upload identity pages as KYC checkpoints", () => {
+    expect(
+      classifySignupPreflight({
+        title: "Verify your identity",
+        bodyText: "Upload a passport or national ID to verify your identity before continuing.",
+        currentUrl: "https://portal.fpmarkets.com/verification/identity",
+      }),
+    ).toMatchObject({
+      status: "blocked",
+      blockedReason: "kyc",
+      humanTaskReason: "kyc",
+      labels: expect.arrayContaining(["signup-preflight:blocked", "defensive:kyc"]),
     });
   });
 

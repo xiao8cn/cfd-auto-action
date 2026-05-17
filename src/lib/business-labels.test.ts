@@ -109,6 +109,49 @@ describe("business label snapshots", () => {
     ]));
   });
 
+  it("does not convert country or gender option values into required fields", () => {
+    const labels = businessLabelsFromPageText({
+      bodyText: "Register an FP Markets account.",
+      fieldHints: [
+        "Account Types",
+        "Individual",
+        "Corporate",
+        "Country",
+        "Australia",
+        "Argentina",
+        "Aland Islands",
+        "Gender",
+        "Male",
+        "Female",
+        "Other",
+        "Send OTP (60)",
+        "First Name",
+        "Last Name",
+        "Email",
+      ],
+    });
+
+    expect(labels).toEqual(expect.arrayContaining([
+      "account-type:individual",
+      "account-type:corporate",
+      "required-field:country",
+      "required-field:gender",
+      "required-field:first name",
+      "required-field:last name",
+      "required-field:email",
+    ]));
+    expect(labels).not.toEqual(expect.arrayContaining([
+      "required-field:australia",
+      "required-field:argentina",
+      "required-field:aland islands",
+      "required-field:male",
+      "required-field:female",
+      "required-field:male female other",
+      "required-field:other",
+      "required-field:send otp (60)",
+    ]));
+  });
+
   it("derives business questions and documents from form field hints when page text is sparse", () => {
     const labels = businessLabelsFromPageText({
       bodyText: "Complete your profile to continue.",

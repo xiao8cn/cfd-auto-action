@@ -63,6 +63,7 @@ export default async function TasksPage() {
                     <BrowserSessionOpenActions
                       sessionId={sessionsByTaskId.get(task.id)!.id}
                       status={sessionsByTaskId.get(task.id)!.status}
+                      humanTaskId={task.id}
                     />
                   ) : null}
                 </div>

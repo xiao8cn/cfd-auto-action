@@ -217,6 +217,7 @@
     "evidenceCodeDetected": "Code detected",
     "assistedObservations": "Assisted observations",
     "saveAssistedObservation": "Save assisted observation",
+    "saveDraftObservation": "Save draft observation",
     "observationUrlPlaceholder": "Current broker page URL",
     "requiredFieldsPlaceholder": "Required fields, comma separated",
     "fieldHintsPlaceholder": "Observed field labels/placeholders, comma separated",

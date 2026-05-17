@@ -8,9 +8,11 @@ import { useState } from "react";
 export function BrowserSessionOpenActions({
   sessionId,
   status,
+  humanTaskId,
 }: {
   sessionId: string;
   status: BrowserSessionStatus;
+  humanTaskId?: string;
 }) {
   const t = useTranslations();
   const [busy, setBusy] = useState(false);
@@ -84,6 +86,44 @@ export function BrowserSessionOpenActions({
     }
   }
 
+  async function saveDraftObservation() {
+    if (!humanTaskId || !observationDraft) {
+      return;
+    }
+
+    setBusy(true);
+    setMessage(undefined);
+    try {
+      const response = await fetch(`/api/human-tasks/${humanTaskId}/assisted-observation`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          operator: "local-operator",
+          stage: observationDraft.suggestedStage ?? "signup",
+          url: observationDraft.currentUrl,
+          requiredFields: observationDraft.snapshotJson.requiredFields,
+          optionalFields: observationDraft.snapshotJson.optionalFields,
+          documentsRequested: observationDraft.snapshotJson.documentsRequested,
+          countryRestrictions: observationDraft.snapshotJson.countryRestrictions,
+          accountTypeOptions: observationDraft.snapshotJson.accountTypeOptions,
+          suitabilityQuestions: observationDraft.snapshotJson.suitabilityQuestions,
+          depositGateState: observationDraft.snapshotJson.depositGateState,
+          fieldHints: observationDraft.fieldHints,
+          operatorNotes: "Saved from browser takeover observation draft.",
+        }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        setMessage(payload.error ?? "Unable to save draft observation");
+        return;
+      }
+      setMessage("Draft observation saved.");
+      window.location.reload();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (status === "completed" || status === "expired" || status === "failed") {
     return null;
   }
@@ -127,6 +167,11 @@ export function BrowserSessionOpenActions({
                 <span className="badge" key={label}>{label}</span>
               ))}
             </div>
+          ) : null}
+          {humanTaskId ? (
+            <button className="button compact secondary" onClick={saveDraftObservation} disabled={busy}>
+              {t("tasks.saveDraftObservation")}
+            </button>
           ) : null}
         </div>
       ) : null}

@@ -234,8 +234,14 @@ test("human task observation template exposes POA and deposit gate stages", asyn
   await expect(plus500Task.getByRole("button", { name: "Deposit" })).toBeVisible();
 });
 
-test("closing a browser takeover shows the extracted observation draft", async ({ page, context, request }) => {
+test("closing a browser takeover shows and saves the extracted observation draft", async ({ page, context, request }) => {
   await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+  let savedObservation: {
+    stage?: string;
+    url?: string;
+    fieldHints?: string[];
+    requiredFields?: string[];
+  } | undefined;
 
   const startResponse = await request.post("/api/runs", {
     data: { brokerId: "plus500" },
@@ -274,8 +280,29 @@ test("closing a browser takeover shows the extracted observation draft", async (
             currentUrl: "https://app.plus500.com/account/questionnaire",
             suggestedStage: "suitability",
             fieldHints: ["CFD experience", "Financial knowledge"],
+            snapshotJson: {
+              requiredFields: ["cfd experience", "financial knowledge"],
+            },
             detectedLabels: ["deep-flow-stage:suitability", "broker-stage:plus500:suitability"],
           },
+        },
+      }),
+    });
+  });
+  await page.route("**/api/human-tasks/*/assisted-observation", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue();
+      return;
+    }
+    savedObservation = route.request().postDataJSON();
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        observation: {
+          id: "assisted-observation-e2e",
+          stage: savedObservation?.stage,
+          url: savedObservation?.url,
         },
       }),
     });
@@ -290,6 +317,14 @@ test("closing a browser takeover shows the extracted observation draft", async (
   await expect(plus500Task.getByText("https://app.plus500.com/account/questionnaire")).toBeVisible();
   await expect(plus500Task.getByText("deep-flow-stage:suitability")).toBeVisible();
   await expect(plus500Task.getByText("CFD experience")).toBeVisible();
+  await plus500Task.getByRole("button", { name: "Save draft observation" }).click();
+
+  await expect.poll(() => savedObservation).toMatchObject({
+    stage: "suitability",
+    url: "https://app.plus500.com/account/questionnaire",
+    fieldHints: ["CFD experience", "Financial knowledge"],
+    requiredFields: ["cfd experience", "financial knowledge"],
+  });
 });
 
 test("manual batch creation sends the selected live-probe mode", async ({ page, context }) => {

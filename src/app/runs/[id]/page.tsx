@@ -130,7 +130,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
               <p className="muted">
                 {session.pausedStage} · {session.expiresAt}
               </p>
-              <BrowserSessionOpenActions sessionId={session.id} status={session.status} />
+              <BrowserSessionOpenActions sessionId={session.id} status={session.status} humanTaskId={session.humanTaskId} />
             </article>
           ))}
         </div>

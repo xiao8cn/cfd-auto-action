@@ -90,7 +90,7 @@ describe("broker script profiles", () => {
     expect(profile.assistedStages).toEqual(expect.arrayContaining(["kyc", "poa", "deposit-gate"]));
   });
 
-  it.each(["plus500", "avatrade", "etoro"])("%s starts real assisted flow handoff at signup", (brokerId) => {
+  it.each(cfdBrokerProfiles.map(([brokerId]) => brokerId))("%s starts real assisted flow handoff at signup", (brokerId) => {
     const profile = getBrokerScriptProfile(brokerId);
 
     expect(shouldHandoffAtSignup(profile)).toBe(true);

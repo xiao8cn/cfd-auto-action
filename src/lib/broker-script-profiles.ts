@@ -254,8 +254,8 @@ function createCfdProfile(
     name: `${brokerName} CFD onboarding profile`,
     signupCandidates,
     onboardingEntryHints: signupCandidates,
-    assistedSignupHandoff: Boolean(hint.assistedSignupHandoff),
-    operatorGuidance: hint.assistedSignupHandoff
+    assistedSignupHandoff: hint.assistedSignupHandoff ?? true,
+    operatorGuidance: (hint.assistedSignupHandoff ?? true)
       ? [
           ...genericProfile.operatorGuidance,
           "When the signup entry is found, pause for an authorized operator to continue in the same browser session.",

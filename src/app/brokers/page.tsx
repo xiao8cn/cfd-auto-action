@@ -58,6 +58,11 @@ export default async function BrokersPage() {
                       {broker.deepFlowCoverage.stageCount}/5
                     </span>{" "}
                     <span className="muted">{broker.deepFlowCoverage.summary}</span>
+                    <br />
+                    <span className={`badge ${broker.deepFlowCoverage.observedStageCount > 0 ? "blue" : ""}`}>
+                      {broker.deepFlowCoverage.observedStageCount}/5
+                    </span>{" "}
+                    <span className="muted">{broker.deepFlowCoverage.observedSummary}</span>
                   </td>
                   <td className="muted">{broker.latestRun?.summary ?? t("errors.runNotFound")}</td>
                   <td>

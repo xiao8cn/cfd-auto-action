@@ -90,7 +90,11 @@ function broker(id: string, name: string, needsMaintenance: boolean): BrokerMatr
       missingStages: [],
       stageCount: 5,
       brokerSpecificHintCount: 5,
+      observedStages: [],
+      unobservedStages: ["profile", "suitability", "kyc", "poa", "deposit-gate"],
+      observedStageCount: 0,
       summary: "5/5 stages scripted with 5 broker-specific hints",
+      observedSummary: "0/5 stages observed from runs",
     },
   };
 }

@@ -132,7 +132,11 @@ export type BrokerDeepFlowCoverage = {
   missingStages: FlowStage[];
   stageCount: number;
   brokerSpecificHintCount: number;
+  observedStages: FlowStage[];
+  unobservedStages: FlowStage[];
+  observedStageCount: number;
   summary: string;
+  observedSummary: string;
 };
 
 export type ProfileQualitySummary = {

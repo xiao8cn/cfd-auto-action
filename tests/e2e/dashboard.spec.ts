@@ -51,6 +51,7 @@ test("source, broker, report, and batch pages expose their primary controls", as
   await page.goto("/brokers");
   await expect(page.getByRole("heading", { name: "Broker Matrix" })).toBeVisible();
   await expect(page.getByRole("columnheader", { name: "Deep Flow" })).toBeVisible();
+  await expect(page.getByText(/observed from runs/).first()).toBeVisible();
   await expect(page.getByText(/Needs maintenance:\s*\d+/)).toBeVisible();
 
   await page.goto("/reports");

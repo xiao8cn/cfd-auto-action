@@ -2842,7 +2842,8 @@ export async function getBrokerMatrix(): Promise<BrokerMatrixRow[]> {
     return targetList.map((target) => {
       const brokerRuns = runList.filter((run) => run.brokerId === target.id);
       const latestRun = brokerRuns.sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
-      const runSteps = latestRun ? stepList.filter((step) => step.runId === latestRun.id) : [];
+      const brokerSteps = stepList.filter((step) => brokerRuns.some((run) => run.id === step.runId));
+      const runSteps = latestRun ? brokerSteps.filter((step) => step.runId === latestRun.id) : [];
       const stageStatuses = Object.fromEntries(
         stages.map((stage) => [stage, "not-run"]),
       ) as BrokerMatrixRow["stageStatuses"];
@@ -2863,7 +2864,7 @@ export async function getBrokerMatrix(): Promise<BrokerMatrixRow[]> {
           latestRunSteps: runSteps,
           openHumanTasks: taskList.filter((task) => task.brokerId === target.id && task.status === "open"),
         }),
-        deepFlowCoverage: createDeepFlowCoverage(getBrokerScriptProfile(target.id)),
+        deepFlowCoverage: createDeepFlowCoverage(getBrokerScriptProfile(target.id), brokerSteps),
       };
     });
   } catch (err) {

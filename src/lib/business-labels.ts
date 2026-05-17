@@ -151,6 +151,9 @@ function normalizeFieldHint(value: string) {
   if (!normalized) {
     return undefined;
   }
+  if (isTechnicalOrConsentControl(normalized)) {
+    return undefined;
+  }
   if (/\bemail\b/.test(normalized)) {
     return "email";
   }
@@ -176,6 +179,16 @@ function normalizeFieldHint(value: string) {
     return "date of birth";
   }
   return normalized.length <= 80 ? normalized : undefined;
+}
+
+function isTechnicalOrConsentControl(value: string) {
+  return /\bcookie\b/.test(value)
+    || /\brecaptcha\b|\bg-recaptcha\b|\bhcaptcha\b|\bcaptcha\b/.test(value)
+    || /\blanguage\s*selection\b|\blanguageselection\b/.test(value)
+    || /\bkeep me logged in\b|\bremember me\b/.test(value)
+    || /^checkbox label$/.test(value)
+    || /\bperformance and functionality\b/.test(value)
+    || /\btargeting\b/.test(value);
 }
 
 function normalizeComparableText(value: string) {

@@ -56,6 +56,37 @@ describe("business label snapshots", () => {
     ]));
   });
 
+  it("ignores technical consent and anti-bot controls from real signup pages", () => {
+    const labels = businessLabelsFromPageText({
+      bodyText: "Plus500 WebTrader login and registration page.",
+      fieldHints: [
+        "Email",
+        "Password",
+        "g-recaptcha-response",
+        "Cookie list search",
+        "Performance and functionality cookies",
+        "Targeting cookies",
+        "LanguageSelection",
+        "Keep me logged in",
+        "checkbox label",
+      ],
+    });
+
+    expect(labels).toEqual(expect.arrayContaining([
+      "required-field:email",
+      "required-field:password",
+    ]));
+    expect(labels).not.toEqual(expect.arrayContaining([
+      "required-field:g-recaptcha-response",
+      "required-field:cookie list search",
+      "required-field:performance and functionality cookies",
+      "required-field:targeting cookies",
+      "required-field:languageselection",
+      "required-field:keep me logged in",
+      "required-field:checkbox label",
+    ]));
+  });
+
   it("ignores non-business labels and invalid deposit gate values", () => {
     expect(
       businessSnapshotFromLabels(

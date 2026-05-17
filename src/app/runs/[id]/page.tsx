@@ -171,6 +171,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
                 taskId={task.id}
                 status={task.status}
                 reason={task.reason}
+                inboxEvidenceCount={task.inboxEvidence.length}
                 template={getAssistedObservationTemplate({
                   brokerId: task.brokerId,
                   brokerName: task.brokerName,

@@ -220,3 +220,44 @@ test("settings save sends edited schedule expression", async ({ page, context })
 
   await expect.poll(() => submittedScheduleCron).toBe("30 6 * * *");
 });
+
+test("email human task can be completed from attached inbox evidence", async ({ page, context, request }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+
+  const startResponse = await request.post("/api/runs", {
+    data: { brokerId: "fusion-markets" },
+  });
+  expect(startResponse.ok()).toBeTruthy();
+  const startPayload = await startResponse.json();
+  const materialized = startPayload.runs[0];
+  const taskId = materialized.humanTasks[0].id as string;
+  const subject = `Verify Fusion Markets account ${Date.now()}`;
+
+  const evidenceResponse = await request.post(`/api/human-tasks/${taskId}/inbox-evidence`, {
+    data: {
+      operator: "e2e-operator",
+      subject,
+      text: "Fusion Markets verification code 123456. Open https://example.test/fusion-verify?token=e2e to confirm.",
+      html: "",
+    },
+  });
+  expect(evidenceResponse.ok()).toBeTruthy();
+
+  let submittedNotes: string | undefined;
+  await page.route(`**/api/human-tasks/${taskId}/complete`, async (route) => {
+    submittedNotes = route.request().postDataJSON().notes;
+    await route.continue();
+  });
+  await page.goto("/");
+  const taskCard = page.locator("article.task").filter({ hasText: subject });
+  await expect(taskCard).toBeVisible();
+
+  const completeResponse = page.waitForResponse((response) =>
+    response.url().includes(`/api/human-tasks/${taskId}/complete`) &&
+    response.request().method() === "POST"
+  );
+  await taskCard.getByRole("button", { name: "Complete with inbox evidence" }).click();
+  const response = await completeResponse;
+  expect(response.ok()).toBeTruthy();
+  expect(submittedNotes).toBe("Authorized inbox evidence attached (1 item); operator confirmed email checkpoint.");
+});

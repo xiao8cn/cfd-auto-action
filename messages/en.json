@@ -200,6 +200,7 @@
     "emailBodyPlaceholder": "Paste authorized test email body",
     "saveInboxEvidence": "Save inbox evidence",
     "importInboxEvidence": "Import mailbox evidence",
+    "completeWithInboxEvidence": "Complete with inbox evidence",
     "importOpenEmailTasks": "Import open email tasks",
     "inboxSourcePathPlaceholder": "Mailbox JSONL path or TEST_INBOX_JSONL",
     "inboxEvidence": "Inbox evidence",

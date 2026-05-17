@@ -12,11 +12,13 @@ export function HumanTaskActions({
   taskId,
   status,
   reason,
+  inboxEvidenceCount = 0,
   template,
 }: {
   taskId: string;
   status: HumanTaskStatus;
   reason: HumanTaskReason;
+  inboxEvidenceCount?: number;
   template?: AssistedObservationTemplate;
 }) {
   const t = useTranslations();
@@ -31,14 +33,19 @@ export function HumanTaskActions({
   const [manualBlockerReason, setManualBlockerReason] = useState("");
   const [operatorNotes, setOperatorNotes] = useState("");
 
-  async function completeTask() {
+  async function completeTask(notesOverride?: string) {
     setBusy(true);
     await fetch(`/api/human-tasks/${taskId}/complete`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ operator: "local-operator", notes }),
+      body: JSON.stringify({ operator: "local-operator", notes: notesOverride ?? notes }),
     });
     window.location.reload();
+  }
+
+  async function completeWithInboxEvidence() {
+    const itemLabel = inboxEvidenceCount === 1 ? "item" : "items";
+    await completeTask(`Authorized inbox evidence attached (${inboxEvidenceCount} ${itemLabel}); operator confirmed email checkpoint.`);
   }
 
   async function saveInboxEvidence() {
@@ -130,6 +137,17 @@ export function HumanTaskActions({
             <MailCheck size={15} />
             {t("tasks.importInboxEvidence")}
           </button>
+          {inboxEvidenceCount > 0 ? (
+            <button
+              className="button compact"
+              onClick={completeWithInboxEvidence}
+              disabled={busy}
+              title={t("tasks.completeWithInboxEvidence")}
+            >
+              <MailCheck size={15} />
+              {t("tasks.completeWithInboxEvidence")}
+            </button>
+          ) : null}
         </div>
       ) : null}
       <div className="inbox-evidence-form">
@@ -207,7 +225,7 @@ export function HumanTaskActions({
         onChange={(event) => setNotes(event.target.value)}
         placeholder={t("tasks.notesPlaceholder")}
       />
-      <button className="button compact" onClick={completeTask} disabled={busy} title={t("tasks.complete")}>
+      <button className="button compact" onClick={() => completeTask()} disabled={busy} title={t("tasks.complete")}>
         <CheckCircle2 size={15} />
         {t("tasks.complete")}
       </button>

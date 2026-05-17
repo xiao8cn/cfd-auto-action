@@ -234,8 +234,8 @@ export default async function Home() {
             <Metric icon={<ListChecks size={15} />} label={t("analysis.riskyStages")} value={analysisInsights.stageRisks.length} />
           </div>
           <div className="change-list">
-            {analysisInsights.priorityQueue.slice(0, 6).map((item) => (
-              <article className="change" key={`${item.brokerId}-${item.title}`}>
+            {analysisInsights.priorityQueue.slice(0, 6).map((item, index) => (
+              <article className="change" key={`${item.brokerId ?? "global"}-${item.stage ?? "none"}-${item.title}-${index}`}>
                 <h4>
                   {item.brokerName ?? t("analysis.global")} <span className={`badge ${item.severity === "high" ? "red" : item.severity === "medium" ? "yellow" : "blue"}`}>{t(`severity.${item.severity}`)}</span>
                   {item.stage ? <span className="badge blue">{t(`stages.${item.stage}`)}</span> : null}
@@ -587,6 +587,7 @@ export default async function Home() {
                     taskId={task.id}
                     status={task.status}
                     reason={task.reason}
+                    inboxEvidenceCount={task.inboxEvidence.length}
                     template={getAssistedObservationTemplate({
                       brokerId: task.brokerId,
                       brokerName: task.brokerName,

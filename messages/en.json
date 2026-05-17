@@ -296,7 +296,9 @@
     "runScheduleNow": "Create scheduled batch",
     "scheduleRunCreated": "Scheduled batch created with {count} queue items",
     "scheduleRunFailed": "Scheduled batch creation failed",
-    "scheduleSkipped": "Scheduled batch skipped"
+    "scheduleSkipped": "Scheduled batch skipped",
+    "schedulerExecutions": "Recent scheduler executions",
+    "noSchedulerExecutions": "No scheduler executions yet"
   },
   "sensitiveArtifactPolicy": {
     "skip-raw": "Skip raw sensitive artifacts",

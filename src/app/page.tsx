@@ -8,7 +8,7 @@ import { ResumeCheckpointActions } from "@/components/resume-checkpoint-actions"
 import { SettingsPanel } from "@/components/settings-panel";
 import { TargetAuditActions } from "@/components/target-audit-actions";
 import { summarizeProfileQuality } from "@/lib/profile-quality";
-import { getAutomationReport, getAutomationSettings, getBrokerMatrix, getOperationalSummary, getRunDetail, getRunnerWorkerHealth, listBrowserSessions, listBusinessDiffs, listChanges, listHumanTasks, listResumeCheckpoints, listRunBatches, listRunnerWorkerExecutions, listRuns } from "@/lib/store";
+import { getAutomationReport, getAutomationSettings, getBrokerMatrix, getOperationalSummary, getRunDetail, getRunnerWorkerHealth, listBrowserSessions, listBusinessDiffs, listChanges, listHumanTasks, listResumeCheckpoints, listRunBatches, listRunnerWorkerExecutions, listRuns, listSchedulerExecutions } from "@/lib/store";
 import type { FlowStage, StepStatus } from "@/lib/types";
 import { getTranslations } from "next-intl/server";
 import Image from "next/image";
@@ -68,7 +68,7 @@ export default async function Home() {
     ["poa", t("stages.poa")],
   ];
 
-  const [summary, matrix, runs, humanTasks, browserSessions, changes, batches, resumeCheckpoints, businessDiffs, settings, report, workerHealth, workerExecutions] = await Promise.all([
+  const [summary, matrix, runs, humanTasks, browserSessions, changes, batches, resumeCheckpoints, businessDiffs, settings, report, workerHealth, workerExecutions, schedulerExecutions] = await Promise.all([
     getOperationalSummary(),
     getBrokerMatrix(),
     listRuns(),
@@ -82,6 +82,7 @@ export default async function Home() {
     getAutomationReport(),
     getRunnerWorkerHealth(),
     listRunnerWorkerExecutions(5),
+    listSchedulerExecutions(5),
   ]);
   const profileQualitySummary = summarizeProfileQuality(matrix.map((broker) => broker.profileQuality));
   const latestDetail = runs[0] ? await getRunDetail(runs[0].id) : undefined;
@@ -584,7 +585,7 @@ export default async function Home() {
               <p>{t("settings.description")}</p>
             </div>
           </div>
-          <SettingsPanel settings={settings} />
+          <SettingsPanel settings={settings} schedulerExecutions={schedulerExecutions} />
           <p className="footer-note">
             {t("safety")}
           </p>

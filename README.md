@@ -70,6 +70,16 @@ Failed queue items are retried with exponential backoff through `next_run_at`. `
 
 Each worker pass writes a `runner_worker_executions` audit row with trigger source, selected queue items, summary counts, and error state. Queue items can be requeued, retried immediately, or cancelled through the Batch Runs controls or `PATCH /api/run-queue/:id`.
 
+## Scheduled batches
+
+Scheduled batch creation is safe to call from a local cron job:
+
+```bash
+curl -X POST http://127.0.0.1:3100/api/schedules/run-due
+```
+
+The endpoint interprets the configured cron expression in UTC for the supported daily/weekly subset, creates a batch only when the current due slot has not already been created, and records every decision in `scheduler_executions`. The Settings panel's "Create scheduled batch" button sends `force: true` for operator verification without waiting for the next due slot.
+
 ## Assisted observations
 
 When a live probe pauses for an operator, the Run Detail human task panel can capture structured assisted-flow observations from the same browser session. Observations store stage, URL, requirement labels, document labels, blocker reason, and notes. They do not store entered field values, identity numbers, document contents, or uploaded files. KYC and POA observations are treated as redacted/sensitive metadata while raw screenshot policy remains controlled separately for authorized test runs.

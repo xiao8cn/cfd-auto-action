@@ -196,6 +196,19 @@ create table if not exists runner_worker_executions (
   payload jsonb not null
 );
 
+create table if not exists scheduler_executions (
+  id text primary key,
+  status text not null,
+  checked_at timestamptz not null,
+  schedule_cron text not null,
+  due_at timestamptz,
+  next_due_at timestamptz,
+  batch_id text references run_batches(id),
+  created_by text not null,
+  summary text not null,
+  payload jsonb not null
+);
+
 create table if not exists resume_checkpoints (
   id text primary key,
   run_id text not null references automation_runs(id),
@@ -291,6 +304,7 @@ create index if not exists idx_snapshots_captured_at on bestbrokers_snapshots(ca
 create index if not exists idx_run_queue_items_batch on run_queue_items(batch_id);
 create index if not exists idx_run_queue_items_status on run_queue_items(status);
 create index if not exists idx_runner_worker_executions_started on runner_worker_executions(started_at desc);
+create index if not exists idx_scheduler_executions_checked on scheduler_executions(checked_at desc);
 create index if not exists idx_resume_checkpoints_run on resume_checkpoints(run_id);
 create index if not exists idx_resume_checkpoints_status on resume_checkpoints(status);
 create index if not exists idx_step_business_snapshots_run on step_business_snapshots(run_id);

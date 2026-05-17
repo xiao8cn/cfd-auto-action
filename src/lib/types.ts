@@ -54,6 +54,14 @@ export type RunnerWorkerExecutionStatus = "running" | "completed" | "failed";
 
 export type RunQueueGovernanceAction = "requeue" | "retry-now" | "cancel";
 
+export type SchedulerExecutionStatus =
+  | "created"
+  | "skipped-disabled"
+  | "skipped-no-targets"
+  | "skipped-not-due"
+  | "skipped-unsupported-cron"
+  | "failed";
+
 export type RunBatchStatus =
   | "queued"
   | "running"
@@ -406,6 +414,18 @@ export type RunnerWorkerExecution = {
   };
   error?: string;
   operator: string;
+};
+
+export type SchedulerExecution = {
+  id: string;
+  status: SchedulerExecutionStatus;
+  checkedAt: string;
+  scheduleCron: string;
+  dueAt?: string;
+  nextDueAt?: string;
+  batchId?: string;
+  createdBy: string;
+  summary: string;
 };
 
 export type ResumeCheckpoint = {

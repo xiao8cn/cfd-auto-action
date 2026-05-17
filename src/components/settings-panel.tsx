@@ -1,11 +1,17 @@
 "use client";
 
-import type { AutomationSettings } from "@/lib/types";
+import type { AutomationSettings, SchedulerExecution } from "@/lib/types";
 import { RotateCcw, Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-export function SettingsPanel({ settings }: { settings: AutomationSettings }) {
+export function SettingsPanel({
+  settings,
+  schedulerExecutions,
+}: {
+  settings: AutomationSettings;
+  schedulerExecutions: SchedulerExecution[];
+}) {
   const t = useTranslations();
   const [retentionDays, setRetentionDays] = useState(settings.artifactRetentionDays);
   const [testPersonaRef, setTestPersonaRef] = useState(settings.testPersonaRef);
@@ -78,6 +84,8 @@ export function SettingsPanel({ settings }: { settings: AutomationSettings }) {
     try {
       const response = await fetch("/api/schedules/run-due", {
         method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ force: true, operator: "local-operator" }),
       });
       const payload = await response.json();
       if (!response.ok) {
@@ -159,6 +167,19 @@ export function SettingsPanel({ settings }: { settings: AutomationSettings }) {
       <div className="settings-field">
         <span>{t("settings.scheduleCron")}</span>
         <strong className="mono">{settings.scheduleCron}</strong>
+      </div>
+      <div className="settings-field wide">
+        <span>{t("settings.schedulerExecutions")}</span>
+        <div className="queue-list">
+          {schedulerExecutions.length === 0 ? <span className="muted">{t("settings.noSchedulerExecutions")}</span> : null}
+          {schedulerExecutions.slice(0, 3).map((execution) => (
+            <div className="queue-item" key={execution.id}>
+              <span className="mono">{execution.status}</span>
+              <span className="muted">{execution.checkedAt}</span>
+              <span className="muted">{execution.summary}</span>
+            </div>
+          ))}
+        </div>
       </div>
       <div className="settings-actions">
         <button className="button compact primary" onClick={save} disabled={busy}>

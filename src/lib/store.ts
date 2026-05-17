@@ -28,6 +28,7 @@ import type {
   RunQueueItem,
   RunnerWorkerExecution,
   RunnerWorkerExecutionTrigger,
+  SchedulerExecution,
   StepBusinessSnapshot,
   TargetAuditStatus,
   TestInboxEvidence,
@@ -70,7 +71,7 @@ import {
   type RunnerWorkerSummary,
 } from "@/lib/runner-worker";
 import { selectStartableQueueItems } from "@/lib/run-batch-queue";
-import { createScheduledBatchInput } from "@/lib/scheduled-runs";
+import { createScheduledBatchDecision } from "@/lib/scheduled-runs";
 import { ensureSchema } from "@/lib/seed";
 import {
   createScreenshotDiffPlan,
@@ -359,6 +360,20 @@ function dbRowToRunnerWorkerExecution(row: DbRow): RunnerWorkerExecution {
     summary: jsonObject<RunnerWorkerExecution["summary"]>(row, "summary_json"),
     error: optionalStr(row, "error"),
     operator: str(row, "operator"),
+  };
+}
+
+function dbRowToSchedulerExecution(row: DbRow): SchedulerExecution {
+  return {
+    id: str(row, "id"),
+    status: str(row, "status") as SchedulerExecution["status"],
+    checkedAt: str(row, "checked_at"),
+    scheduleCron: str(row, "schedule_cron"),
+    dueAt: optionalStr(row, "due_at"),
+    nextDueAt: optionalStr(row, "next_due_at"),
+    batchId: optionalStr(row, "batch_id"),
+    createdBy: str(row, "created_by"),
+    summary: str(row, "summary"),
   };
 }
 
@@ -1131,31 +1146,176 @@ export async function getRunnerWorkerHealth({
 export async function createScheduledRunBatch(): Promise<{
   skipped: boolean;
   reason?: string;
+  scheduleCron?: string;
+  dueAt?: string;
+  nextDueAt?: string;
   batch?: RunBatch;
   queueItems?: RunQueueItem[];
+  execution?: SchedulerExecution;
 }> {
+  return createScheduledRunBatchWithOptions();
+}
+
+export async function createScheduledRunBatchWithOptions({
+  force = false,
+  now = new Date(),
+  createdBy = "scheduler",
+}: {
+  force?: boolean;
+  now?: Date;
+  createdBy?: string;
+} = {}): Promise<{
+  skipped: boolean;
+  reason?: string;
+  scheduleCron?: string;
+  dueAt?: string;
+  nextDueAt?: string;
+  batch?: RunBatch;
+  queueItems?: RunQueueItem[];
+  execution?: SchedulerExecution;
+}> {
+  const sql = await getSeededDb();
   const [settings, targets] = await Promise.all([
     getAutomationSettings(),
     listBrokerTargets(),
   ]);
-  const enabledBrokerIds = targets.filter((target) => target.enabled).map((target) => target.id);
-  const input = createScheduledBatchInput({
+  await ensureSchema(sql);
+  const latestScheduledBatchRows = await sql`
+    select created_at from run_batches
+    where trigger_type = 'scheduled'
+    order by created_at desc
+    limit 1
+  `;
+  const enabledBrokerIds = targets
+    .filter((target) => target.enabled)
+    .map((target) => target.id);
+  const decision = createScheduledBatchDecision({
     settings,
     brokerIds: enabledBrokerIds,
+    lastScheduledBatchAt: optionalStr(latestScheduledBatchRows[0] ?? {}, "created_at"),
+    now,
+    force,
+    createdBy,
   });
 
-  if (!input) {
+  if (decision.action === "skip") {
+    const execution = await recordSchedulerExecution({
+      status: decision.status,
+      checkedAt: now.toISOString(),
+      scheduleCron: decision.scheduleCron,
+      dueAt: decision.dueAt,
+      nextDueAt: decision.nextDueAt,
+      createdBy,
+      summary: decision.reason,
+      payload: { force, brokerIds: enabledBrokerIds },
+    });
     return {
       skipped: true,
-      reason: settings.scheduleEnabled ? "No enabled broker targets" : "Scheduled runs are disabled",
+      reason: decision.reason,
+      scheduleCron: decision.scheduleCron,
+      dueAt: decision.dueAt,
+      nextDueAt: decision.nextDueAt,
+      execution,
     };
   }
 
-  const result = await createRunBatch(input);
+  try {
+    const result = await createRunBatch(decision.input);
+    const execution = await recordSchedulerExecution({
+      status: "created",
+      checkedAt: now.toISOString(),
+      scheduleCron: decision.scheduleCron,
+      dueAt: decision.dueAt,
+      nextDueAt: decision.nextDueAt,
+      batchId: result.batch.id,
+      createdBy,
+      summary: `Created scheduled batch ${result.batch.id} with ${result.queueItems.length} queue items.`,
+      payload: { force, brokerIds: enabledBrokerIds },
+    });
+    return {
+      skipped: false,
+      scheduleCron: decision.scheduleCron,
+      dueAt: decision.dueAt,
+      nextDueAt: decision.nextDueAt,
+      batch: result.batch,
+      queueItems: result.queueItems,
+      execution,
+    };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    const execution = await recordSchedulerExecution({
+      status: "failed",
+      checkedAt: now.toISOString(),
+      scheduleCron: decision.scheduleCron,
+      dueAt: decision.dueAt,
+      nextDueAt: decision.nextDueAt,
+      createdBy,
+      summary: message,
+      payload: { force, brokerIds: enabledBrokerIds, error: message },
+    });
+    return {
+      skipped: true,
+      reason: message,
+      scheduleCron: decision.scheduleCron,
+      dueAt: decision.dueAt,
+      nextDueAt: decision.nextDueAt,
+      execution,
+    };
+  }
+}
+
+export async function listSchedulerExecutions(limit = 5): Promise<SchedulerExecution[]> {
+  const sql = await getSeededDb();
+  try {
+    await ensureSchema(sql);
+    const rows = await sql`
+      select * from scheduler_executions
+      order by checked_at desc
+      limit ${limit}
+    `;
+    return rows.map(dbRowToSchedulerExecution);
+  } catch (err) {
+    throw new Error(`listSchedulerExecutions failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+async function recordSchedulerExecution(input: {
+  status: SchedulerExecution["status"];
+  checkedAt: string;
+  scheduleCron: string;
+  dueAt?: string;
+  nextDueAt?: string;
+  batchId?: string;
+  createdBy: string;
+  summary: string;
+  payload: {
+    force: boolean;
+    brokerIds: string[];
+    error?: string;
+  };
+}) {
+  const sql = await getSeededDb();
+  await ensureSchema(sql);
+  const rows = await sql`
+    insert into scheduler_executions (
+      id, status, checked_at, schedule_cron, due_at, next_due_at,
+      batch_id, created_by, summary, payload
+    ) values (
+      ${`scheduler-execution-${randomUUID()}`},
+      ${input.status},
+      ${input.checkedAt},
+      ${input.scheduleCron},
+      ${input.dueAt ?? null},
+      ${input.nextDueAt ?? null},
+      ${input.batchId ?? null},
+      ${input.createdBy},
+      ${input.summary},
+      ${sql.json(input.payload)}
+    )
+    returning *
+  `;
   return {
-    skipped: false,
-    batch: result.batch,
-    queueItems: result.queueItems,
+    ...dbRowToSchedulerExecution(rows[0]),
   };
 }
 

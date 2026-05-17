@@ -296,7 +296,9 @@
     "runScheduleNow": "创建定时批次",
     "scheduleRunCreated": "已创建定时批次，包含 {count} 个队列项",
     "scheduleRunFailed": "定时批次创建失败",
-    "scheduleSkipped": "定时批次已跳过"
+    "scheduleSkipped": "定时批次已跳过",
+    "schedulerExecutions": "最近调度执行",
+    "noSchedulerExecutions": "暂无调度执行记录"
   },
   "sensitiveArtifactPolicy": {
     "skip-raw": "跳过原始敏感产物",

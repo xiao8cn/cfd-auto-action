@@ -192,6 +192,7 @@ function isTechnicalOrConsentControl(value: string) {
     || /\bkeep me logged in\b|\bremember me\b/.test(value)
     || /\bterms and conditions\b|\bi confirm i am over 18\b|\bprivacy policy\b/.test(value)
     || /\btoggle confidential visibility\b|\bshow password\b|\bhide password\b/.test(value)
+    || /\bsearch for an instrument\b|\binstrument search\b|\bsearch instrument\b/.test(value)
     || /\bsend otp\b|\bsend code\b|\bresend\b/.test(value)
     || /^checkbox label$/.test(value)
     || /\bperformance and functionality\b/.test(value)

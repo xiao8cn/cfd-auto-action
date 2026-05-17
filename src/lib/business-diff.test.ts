@@ -88,4 +88,35 @@ describe("business diff generation", () => {
     });
     expect(diffs[0].summary).toContain("proof of address");
   });
+
+  it("summarizes newly observed signup required fields by name", () => {
+    const diffs = createBusinessDiffs({
+      brokerId: "avatrade",
+      brokerName: "AvaTrade",
+      currentRunId: "run-current",
+      baselineRunId: "run-baseline",
+      baselineSnapshots: [
+        snapshot({
+          runId: "run-baseline",
+          stage: "signup",
+          snapshotJson: { requiredFields: ["email"] },
+          comparableHash: "baseline",
+        }),
+      ],
+      currentSnapshots: [
+        snapshot({
+          stage: "signup",
+          snapshotJson: { requiredFields: ["email", "password"] },
+          comparableHash: "current",
+        }),
+      ],
+    });
+
+    expect(diffs[0]).toMatchObject({
+      category: "signup-fields",
+      severity: "medium",
+      decision: "new",
+      summary: "New required fields detected: password.",
+    });
+  });
 });

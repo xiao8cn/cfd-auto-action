@@ -97,8 +97,11 @@ function createChangedDiff({
 }): BusinessDiff {
   const severity = classifySeverity(baseline.snapshotJson, current.snapshotJson, current.stage);
   const addedDocuments = addedItems(baseline.snapshotJson.documentsRequested, current.snapshotJson.documentsRequested);
+  const addedRequiredFields = addedItems(baseline.snapshotJson.requiredFields, current.snapshotJson.requiredFields);
   const summary = addedDocuments.length > 0
     ? `New document requirements detected: ${addedDocuments.join(", ")}.`
+    : addedRequiredFields.length > 0
+      ? `New required fields detected: ${addedRequiredFields.join(", ")}.`
     : `${stageLabel(current.stage)} business requirements changed.`;
 
   return {

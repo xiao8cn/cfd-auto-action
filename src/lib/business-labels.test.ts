@@ -152,6 +152,25 @@ describe("business label snapshots", () => {
     ]));
   });
 
+  it("does not treat platform instrument search controls as signup required fields", () => {
+    const labels = businessLabelsFromPageText({
+      bodyText: "Register with AvaTrade.",
+      fieldHints: [
+        "Email",
+        "Password",
+        "Search for an instrument",
+      ],
+    });
+
+    expect(labels).toEqual(expect.arrayContaining([
+      "required-field:email",
+      "required-field:password",
+    ]));
+    expect(labels).not.toEqual(expect.arrayContaining([
+      "required-field:search for an instrument",
+    ]));
+  });
+
   it("derives business questions and documents from form field hints when page text is sparse", () => {
     const labels = businessLabelsFromPageText({
       bodyText: "Complete your profile to continue.",

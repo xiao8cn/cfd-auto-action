@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  createOpenEmailTaskImportPlan,
   createTestInboxEvidence,
   extractVerificationEvidence,
   parseTestInboxJsonl,
@@ -104,6 +105,51 @@ describe("test inbox parser", () => {
       subject: "Plus500 email verification",
       text: expect.stringContaining("654321"),
     });
+  });
+
+  it("plans batch imports only for open email tasks without existing evidence", () => {
+    const plan = createOpenEmailTaskImportPlan([
+      {
+        ...task("email"),
+        id: "task-email",
+        inboxEvidence: [],
+      },
+      {
+        ...task("email"),
+        id: "task-existing",
+        brokerId: "avatrade",
+        brokerName: "AvaTrade",
+        inboxEvidence: [{
+          id: "evidence-existing",
+          humanTaskId: "task-existing",
+          runId: "run-1",
+          brokerId: "avatrade",
+          brokerName: "AvaTrade",
+          subject: "AvaTrade verification",
+          links: ["https://avatrade.test/verify"],
+          redactedTextPreview: "[verification-link-redacted]",
+          operator: "local-operator",
+          createdAt: "2026-05-16T10:05:00.000Z",
+          auditTrail: [],
+        }],
+      },
+      {
+        ...task("captcha"),
+        id: "task-captcha",
+        inboxEvidence: [],
+      },
+    ], [{
+      subject: "Plus500 verification",
+      text: "Use 123456 or https://plus500.test/verify",
+      html: "",
+      receivedAt: "2026-05-16T10:10:00.000Z",
+    }]);
+
+    expect(plan.map((item) => [item.humanTaskId, item.status])).toEqual([
+      ["task-email", "matched"],
+      ["task-existing", "already-has-evidence"],
+      ["task-captcha", "not-open-email-task"],
+    ]);
   });
 });
 

@@ -197,6 +197,8 @@
     "emailBodyPlaceholder": "粘贴授权测试邮件正文",
     "saveInboxEvidence": "保存邮箱证据",
     "importInboxEvidence": "导入邮箱证据",
+    "importOpenEmailTasks": "批量导入邮箱任务",
+    "inboxSourcePathPlaceholder": "邮箱 JSONL 路径或 TEST_INBOX_JSONL",
     "inboxEvidence": "邮箱证据",
     "evidenceLinks": "链接",
     "evidenceCodeDetected": "已识别验证码",

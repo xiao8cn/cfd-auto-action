@@ -13,6 +13,21 @@ export type VerificationEvidence = {
   links: string[];
 };
 
+type EmailTaskImportPlanItemBase = {
+  humanTaskId: string;
+  brokerId: string;
+  brokerName: string;
+};
+
+export type EmailTaskImportPlanItem =
+  | (EmailTaskImportPlanItemBase & {
+      status: "matched";
+      message: TestInboxMessage;
+    })
+  | (EmailTaskImportPlanItemBase & {
+      status: "already-has-evidence" | "not-open-email-task" | "no-match";
+    });
+
 export function extractVerificationEvidence(message: TestInboxMessage): VerificationEvidence {
   const content = `${message.subject}\n${message.text}\n${message.html}`;
   const code = content.match(/\b\d{6}\b/)?.[0];
@@ -60,6 +75,47 @@ export function selectMessageForEmailTask(
       return (evidence.code || evidence.links.length > 0) && brokerTokens.some((token) => content.includes(token));
     })
     .sort((left, right) => (right.receivedAt ?? "").localeCompare(left.receivedAt ?? ""))[0];
+}
+
+export function createOpenEmailTaskImportPlan(
+  tasks: Array<HumanTask & { inboxEvidence?: TestInboxEvidence[] }>,
+  messages: TestInboxMessage[],
+): EmailTaskImportPlanItem[] {
+  return tasks.map((task) => {
+    const base = {
+      humanTaskId: task.id,
+      brokerId: task.brokerId,
+      brokerName: task.brokerName,
+    };
+
+    if (task.reason !== "email" || task.status !== "open") {
+      return {
+        ...base,
+        status: "not-open-email-task",
+      };
+    }
+
+    if ((task.inboxEvidence ?? []).length > 0) {
+      return {
+        ...base,
+        status: "already-has-evidence",
+      };
+    }
+
+    const message = selectMessageForEmailTask(task, messages);
+    if (!message) {
+      return {
+        ...base,
+        status: "no-match",
+      };
+    }
+
+    return {
+      ...base,
+      status: "matched",
+      message,
+    };
+  });
 }
 
 export function createTestInboxEvidence(input: {

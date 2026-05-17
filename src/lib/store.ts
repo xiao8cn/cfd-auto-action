@@ -82,6 +82,7 @@ import {
 import { createSourceChangeRecords } from "@/lib/source-change";
 import { createSourceChangeBatchInput } from "@/lib/source-refresh";
 import {
+  createOpenEmailTaskImportPlan,
   createTestInboxEvidence,
   parseTestInboxJsonl,
   selectMessageForEmailTask,
@@ -1729,6 +1730,21 @@ export type TestInboxImportResult =
   | { status: "no-source"; sourcePath?: string }
   | { status: "no-match"; sourcePath: string };
 
+export type TestInboxOpenTaskImportResult =
+  | { status: "no-source"; sourcePath?: string }
+  | {
+      status: "completed";
+      sourcePath: string;
+      scannedTasks: number;
+      imported: TestInboxEvidence[];
+      skipped: Array<{
+        humanTaskId: string;
+        brokerId: string;
+        brokerName: string;
+        status: "already-has-evidence" | "not-open-email-task" | "no-match" | "attach-failed";
+      }>;
+    };
+
 export async function importTestInboxEvidenceForTask(
   humanTaskId: string,
   input: {
@@ -1767,6 +1783,63 @@ export async function importTestInboxEvidenceForTask(
     return { status: "imported", evidence };
   } catch (err) {
     throw new Error(`importTestInboxEvidenceForTask failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+export async function importTestInboxEvidenceForOpenEmailTasks(
+  input: {
+    operator?: string;
+    sourcePath?: string;
+  } = {},
+): Promise<TestInboxOpenTaskImportResult> {
+  const sourcePath = input.sourcePath || process.env.TEST_INBOX_JSONL;
+  if (!sourcePath) {
+    return { status: "no-source" };
+  }
+
+  try {
+    const tasks = await listHumanTasks();
+    const messages = parseTestInboxJsonl(await fs.readFile(sourcePath, "utf8"));
+    const plan = createOpenEmailTaskImportPlan(tasks, messages);
+    const imported: TestInboxEvidence[] = [];
+    const skipped: Extract<TestInboxOpenTaskImportResult, { status: "completed" }>["skipped"] = [];
+
+    for (const item of plan) {
+      if (item.status !== "matched") {
+        skipped.push({
+          humanTaskId: item.humanTaskId,
+          brokerId: item.brokerId,
+          brokerName: item.brokerName,
+          status: item.status,
+        });
+        continue;
+      }
+
+      const evidence = await attachTestInboxEvidence(item.humanTaskId, {
+        operator: input.operator,
+        message: item.message,
+      });
+      if (evidence) {
+        imported.push(evidence);
+      } else {
+        skipped.push({
+          humanTaskId: item.humanTaskId,
+          brokerId: item.brokerId,
+          brokerName: item.brokerName,
+          status: "attach-failed",
+        });
+      }
+    }
+
+    return {
+      status: "completed",
+      sourcePath,
+      scannedTasks: plan.length,
+      imported,
+      skipped,
+    };
+  } catch (err) {
+    throw new Error(`importTestInboxEvidenceForOpenEmailTasks failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 

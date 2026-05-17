@@ -4,6 +4,7 @@ import { BrowserSessionOpenActions } from "@/components/browser-session-open-act
 import { BusinessDiffActions } from "@/components/business-diff-actions";
 import { ChangeRecordActions } from "@/components/change-record-actions";
 import { HumanTaskActions } from "@/components/human-task-actions";
+import { InboxBatchImportActions } from "@/components/inbox-batch-import-actions";
 import { ResumeCheckpointActions } from "@/components/resume-checkpoint-actions";
 import { SettingsPanel } from "@/components/settings-panel";
 import { TargetAuditActions } from "@/components/target-audit-actions";
@@ -535,6 +536,7 @@ export default async function Home() {
                 <h3>{t("sections.humanTasks")}</h3>
                 <p>{t("sections.humanTasksDesc")}</p>
               </div>
+              <InboxBatchImportActions />
             </div>
             <div className="task-list">
               {humanTasks.map((task) => (

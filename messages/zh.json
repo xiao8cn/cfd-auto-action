@@ -211,7 +211,8 @@
     "requiredFieldsPlaceholder": "必填字段，逗号分隔",
     "documentsRequestedPlaceholder": "要求文件，逗号分隔",
     "manualBlockerPlaceholder": "人工阻塞原因",
-    "operatorObservationPlaceholder": "结构化观察备注；不要填写真实字段值"
+    "operatorObservationPlaceholder": "结构化观察备注；不要填写真实字段值",
+    "observationTemplate": "观察模板"
   },
   "browserSessions": {
     "handoff": "浏览器接管",

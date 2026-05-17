@@ -3,6 +3,7 @@ import { BusinessDiffActions } from "@/components/business-diff-actions";
 import { HumanTaskActions } from "@/components/human-task-actions";
 import { ResumeCheckpointActions } from "@/components/resume-checkpoint-actions";
 import { VisualDiffActions } from "@/components/visual-diff-actions";
+import { getAssistedObservationTemplate } from "@/lib/assisted-observation-template";
 import { getRunDetail } from "@/lib/store";
 import { getTranslations } from "next-intl/server";
 import Link from "next/link";
@@ -166,7 +167,16 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
                   ))}
                 </div>
               ) : null}
-              <HumanTaskActions taskId={task.id} status={task.status} reason={task.reason} />
+              <HumanTaskActions
+                taskId={task.id}
+                status={task.status}
+                reason={task.reason}
+                template={getAssistedObservationTemplate({
+                  brokerId: task.brokerId,
+                  brokerName: task.brokerName,
+                  reason: task.reason,
+                })}
+              />
             </article>
           ))}
         </div>

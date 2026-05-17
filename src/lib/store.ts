@@ -2272,6 +2272,17 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
   }
 }
 
+export async function getBrokerById(id: string): Promise<BrokerTarget | undefined> {
+  const sql = getDb();
+  try {
+    await ensureSchema(sql);
+    const rows = await sql`select * from broker_targets where id = ${id}`;
+    return rows.length > 0 ? dbRowToTarget(rows[0]) : undefined;
+  } catch (err) {
+    throw new Error(`getBrokerById failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
 export async function consumeResumeCheckpoint(
   id: string,
 ): Promise<{ resumeCheckpoint: ResumeCheckpoint; runDetail: RunDetail }> {

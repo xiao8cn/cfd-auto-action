@@ -588,6 +588,19 @@ tr:last-child td {
   margin-top: 0;
 }
 
+.template-box {
+  display: grid;
+  gap: 7px;
+  padding: 9px;
+  border: 1px solid rgba(139, 148, 158, 0.24);
+  border-radius: 8px;
+  background: rgba(139, 148, 158, 0.06);
+}
+
+.template-box .inline-actions {
+  justify-content: flex-start;
+}
+
 .note-input {
   width: 100%;
   min-height: 70px;

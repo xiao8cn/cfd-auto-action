@@ -211,7 +211,8 @@
     "requiredFieldsPlaceholder": "Required fields, comma separated",
     "documentsRequestedPlaceholder": "Documents requested, comma separated",
     "manualBlockerPlaceholder": "Manual blocker reason",
-    "operatorObservationPlaceholder": "Structured observation notes; do not enter field values"
+    "operatorObservationPlaceholder": "Structured observation notes; do not enter field values",
+    "observationTemplate": "Observation template"
   },
   "browserSessions": {
     "handoff": "Browser handoff",

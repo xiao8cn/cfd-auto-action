@@ -1,9 +1,10 @@
 "use client";
 
+import type { AssistedObservationStageTemplate, AssistedObservationTemplate } from "@/lib/assisted-observation-template";
 import type { HumanTaskStatus } from "@/lib/types";
 import type { HumanTaskReason } from "@/lib/types";
 import type { FlowStage } from "@/lib/types";
-import { CheckCircle2, MailCheck } from "lucide-react";
+import { CheckCircle2, ListChecks, MailCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
@@ -11,10 +12,12 @@ export function HumanTaskActions({
   taskId,
   status,
   reason,
+  template,
 }: {
   taskId: string;
   status: HumanTaskStatus;
   reason: HumanTaskReason;
+  template?: AssistedObservationTemplate;
 }) {
   const t = useTranslations();
   const [busy, setBusy] = useState(false);
@@ -81,6 +84,14 @@ export function HumanTaskActions({
     window.location.reload();
   }
 
+  function applyTemplateStage(stageTemplate: AssistedObservationStageTemplate) {
+    setObservationStage(stageTemplate.stage);
+    setRequiredFields(stageTemplate.requiredFieldHints.join(", "));
+    setDocumentsRequested(stageTemplate.documentHints.join(", "));
+    setManualBlockerReason(stageTemplate.blockerHints.join(", "));
+    setOperatorNotes(stageTemplate.operatorGuidance.join(" "));
+  }
+
   if (status !== "open") {
     return null;
   }
@@ -122,6 +133,26 @@ export function HumanTaskActions({
         </div>
       ) : null}
       <div className="inbox-evidence-form">
+        {template ? (
+          <div className="template-box">
+            <strong>{t("tasks.observationTemplate")} · {template.brokerName}</strong>
+            <p className="muted">{template.safetyNotes.join(" ")}</p>
+            <div className="inline-actions">
+              {template.stages.slice(0, 4).map((stageTemplate) => (
+                <button
+                  className="button compact secondary"
+                  key={stageTemplate.stage}
+                  onClick={() => applyTemplateStage(stageTemplate)}
+                  type="button"
+                  title={stageTemplate.title}
+                >
+                  <ListChecks size={15} />
+                  {t(`stages.${stageTemplate.stage}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <select
           className="text-input"
           value={observationStage}

@@ -9,6 +9,7 @@ import { ResumeCheckpointActions } from "@/components/resume-checkpoint-actions"
 import { SettingsPanel } from "@/components/settings-panel";
 import { TargetAuditActions } from "@/components/target-audit-actions";
 import { createAnalysisInsights } from "@/lib/analysis-insights";
+import { getAssistedObservationTemplate } from "@/lib/assisted-observation-template";
 import { summarizeProfileQuality } from "@/lib/profile-quality";
 import { getAutomationReport, getAutomationSettings, getBrokerMatrix, getOperationalSummary, getRunDetail, getRunnerWorkerHealth, listBrowserSessions, listBusinessDiffs, listChanges, listHumanTasks, listResumeCheckpoints, listRunBatches, listRunnerWorkerExecutions, listRuns, listSchedulerExecutions, listSecurityAuditEvents } from "@/lib/store";
 import type { FlowStage, StepStatus } from "@/lib/types";
@@ -581,7 +582,16 @@ export default async function Home() {
                       ) : null}
                     </div>
                   ) : null}
-                  <HumanTaskActions taskId={task.id} status={task.status} reason={task.reason} />
+                  <HumanTaskActions
+                    taskId={task.id}
+                    status={task.status}
+                    reason={task.reason}
+                    template={getAssistedObservationTemplate({
+                      brokerId: task.brokerId,
+                      brokerName: task.brokerName,
+                      reason: task.reason,
+                    })}
+                  />
                 </article>
               ))}
               {humanTasks.length === 0 ? <p className="muted">{t("errors.taskNotFound")}</p> : null}

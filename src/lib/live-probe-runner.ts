@@ -234,6 +234,16 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
         if (profileObservationStep) {
           steps.push(profileObservationStep);
         }
+        const suitabilityObservationStep = createSignupSuitabilityObservationStep({
+          preflight,
+          profile: scriptProfile,
+          runId,
+          startedAt: new Date().toISOString(),
+          sequence: steps.length + 1,
+        });
+        if (suitabilityObservationStep) {
+          steps.push(suitabilityObservationStep);
+        }
 
         const task = createHumanTask(
           target,
@@ -727,6 +737,50 @@ export function createSignupProfileObservationStep({
   };
 }
 
+export function createSignupSuitabilityObservationStep({
+  preflight,
+  profile,
+  runId,
+  startedAt,
+  sequence,
+}: {
+  preflight: SignupPreflightResult;
+  profile: BrokerScriptProfile;
+  runId: string;
+  startedAt: string;
+  sequence: number;
+}): FlowStep | undefined {
+  const suitabilityHint = profile.deepFlowHints.find((hint) => hint.stage === "suitability");
+  if (
+    preflight.status !== "reached"
+    || !hasSuitabilityFormSignals(preflight.labels)
+    || !hasSuitabilityContext(preflight, suitabilityHint)
+  ) {
+    return undefined;
+  }
+
+  const detectedLabels = [
+    "deep-flow-stage:suitability",
+    `broker-stage:${profile.brokerId}:suitability`,
+    ...(suitabilityHint ? [`deep-flow-hint:${suitabilityHint.id}`] : []),
+    "suitability-form-observed:signup-preflight",
+    ...preflight.labels.filter((label) => !label.startsWith("signup-preflight")),
+  ];
+
+  return {
+    id: `${runId}-step-${sequence}`,
+    runId,
+    stage: "suitability",
+    url: preflight.url,
+    status: "passed",
+    startedAt,
+    endedAt: startedAt,
+    detectedLabels: [...new Set(detectedLabels)],
+    notes: "Signup preflight exposed a real suitability questionnaire schema. No values were entered and no form was submitted.",
+    sensitive: false,
+  };
+}
+
 function hasProfileFormSignals(labels: string[]) {
   const profileFieldCount = labels.filter((label) => {
     const field = label.replace(/^(required-field|optional-field):/, "");
@@ -734,6 +788,23 @@ function hasProfileFormSignals(labels: string[]) {
   }).length;
   const hasAccountType = labels.some((label) => label.startsWith("account-type:"));
   return profileFieldCount >= 2 || (profileFieldCount >= 1 && hasAccountType);
+}
+
+function hasSuitabilityFormSignals(labels: string[]) {
+  return labels.filter((label) => label.startsWith("suitability-question:")).length >= 2;
+}
+
+function hasSuitabilityContext(preflight: SignupPreflightResult, hint: BrokerScriptProfile["deepFlowHints"][number] | undefined) {
+  const normalizedUrl = preflight.url.toLowerCase();
+  const matchesProfileUrlHint = hint?.urlIncludes.some((urlPart) => {
+    const normalizedHint = urlPart.toLowerCase();
+    return /questionnaire|suitability|appropriateness|assessment|experience/.test(normalizedHint)
+      && normalizedUrl.includes(normalizedHint);
+  });
+  if (matchesProfileUrlHint) {
+    return true;
+  }
+  return /\b(questionnaire|appropriateness|suitability|assessment)\b/i.test(preflight.title);
 }
 
 const profileFieldSignals = new Set([

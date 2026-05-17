@@ -4,6 +4,7 @@ import {
   buildSignupHandoffPlan,
   classifySignupPreflight,
   createSignupProfileObservationStep,
+  createSignupSuitabilityObservationStep,
   createLiveProbeObservation,
   detectDefensiveCheckpoint,
   resolveSignupCandidateUrl,
@@ -293,6 +294,58 @@ describe("live probe runner helpers", () => {
       runId: "run-plus500-1",
       startedAt: "2026-05-17T10:00:00.000Z",
       sequence: 4,
+    })).toBeUndefined();
+  });
+
+  it("creates a suitability observation step when signup preflight exposes real questionnaire fields", () => {
+    const preflight = classifySignupPreflight({
+      title: "Appropriateness questionnaire",
+      bodyText: "Tell us about your trading experience, source of funds, annual income, and net worth.",
+      currentUrl: "https://my.avatrade.com/account/appropriateness",
+      fieldHints: ["Trading experience", "Source of funds", "Annual income", "Net worth"],
+    });
+
+    const step = createSignupSuitabilityObservationStep({
+      preflight,
+      profile: getBrokerScriptProfile("avatrade"),
+      runId: "run-avatrade-1",
+      startedAt: "2026-05-17T10:00:00.000Z",
+      sequence: 5,
+    });
+
+    expect(step).toMatchObject({
+      id: "run-avatrade-1-step-5",
+      runId: "run-avatrade-1",
+      stage: "suitability",
+      url: "https://my.avatrade.com/account/appropriateness",
+      status: "passed",
+      sensitive: false,
+      detectedLabels: expect.arrayContaining([
+        "deep-flow-stage:suitability",
+        "broker-stage:avatrade:suitability",
+        "deep-flow-hint:avatrade-suitability",
+        "suitability-form-observed:signup-preflight",
+        "suitability-question:trading experience",
+        "suitability-question:source of funds",
+        "suitability-question:income",
+        "suitability-question:net worth",
+      ]),
+    });
+  });
+
+  it("does not create a suitability observation from generic signup marketing copy", () => {
+    const preflight = classifySignupPreflight({
+      title: "Create profile",
+      bodyText: "Create your account. Suitability questions include trading experience and risk tolerance.",
+      currentUrl: "https://app.plus500.com/register",
+    });
+
+    expect(createSignupSuitabilityObservationStep({
+      preflight,
+      profile: getBrokerScriptProfile("plus500"),
+      runId: "run-plus500-1",
+      startedAt: "2026-05-17T10:00:00.000Z",
+      sequence: 5,
     })).toBeUndefined();
   });
 

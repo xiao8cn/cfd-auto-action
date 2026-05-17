@@ -1,8 +1,6 @@
 import fs from "node:fs/promises";
 import type { Browser, BrowserContext, Page } from "playwright";
-import { businessLabelsFromPageText, businessSnapshotFromLabels } from "@/lib/business-labels";
-import { classifyBrokerDeepFlowObservation } from "@/lib/broker-deep-flow";
-import { getBrokerScriptProfile } from "@/lib/broker-script-profiles";
+import { createScriptedDeepFlowObservation } from "@/lib/scripted-deep-flow-observation";
 import type {
   BrowserSession,
   BrowserSessionCloseResult,
@@ -164,27 +162,14 @@ export async function createTakeoverObservationDraft(
   const title = await page.title().catch(() => "");
   const bodyText = await page.locator("body").innerText({ timeout: 3_000 }).catch(() => "");
   const fieldHints = await extractFieldHints(page);
-  const profile = getBrokerScriptProfile(session.brokerId);
-  const deepObservation = classifyBrokerDeepFlowObservation(profile, {
-    url: currentUrl,
-    bodyText,
-    fieldHints,
-  });
-  const labels = deepObservation.labels.length > 0
-    ? deepObservation.labels
-    : businessLabelsFromPageText({ bodyText, fieldHints });
-
-  return {
+  return createScriptedDeepFlowObservation({
     brokerId: session.brokerId,
     brokerName: session.brokerName,
     currentUrl,
-    title: title || undefined,
-    suggestedStage: deepObservation.stage,
-    sensitivity: deepObservation.sensitive ? "redacted" : "non-sensitive",
+    title,
+    bodyText,
     fieldHints,
-    detectedLabels: labels,
-    snapshotJson: businessSnapshotFromLabels(labels),
-  };
+  });
 }
 
 function assertBrowserSessionOpenable(session: BrowserSession, now = new Date()) {

@@ -87,6 +87,35 @@ describe("business label snapshots", () => {
     ]));
   });
 
+  it("derives business questions and documents from form field hints when page text is sparse", () => {
+    const labels = businessLabelsFromPageText({
+      bodyText: "Complete your profile to continue.",
+      fieldHints: [
+        "Residential address",
+        "Tax residency",
+        "Employment status",
+        "Annual income",
+        "Net worth",
+        "Source of funds",
+        "Account type Retail",
+        "Proof of identity document",
+        "Proof of address document",
+      ],
+    });
+
+    expect(labels).toEqual(expect.arrayContaining([
+      "required-field:residential address",
+      "required-field:tax residency",
+      "suitability-question:employment status",
+      "suitability-question:income",
+      "suitability-question:net worth",
+      "suitability-question:source of funds",
+      "account-type:retail",
+      "document-requested:government identity document",
+      "document-requested:proof of address",
+    ]));
+  });
+
   it("ignores non-business labels and invalid deposit gate values", () => {
     expect(
       businessSnapshotFromLabels(

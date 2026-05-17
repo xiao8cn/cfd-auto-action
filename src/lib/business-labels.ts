@@ -67,6 +67,7 @@ export function businessLabelsFromPageText(input: BusinessLabelTextInput) {
     }
     const prefix = /\boptional\b|\(optional\)|not required/i.test(hint) ? "optional-field" : "required-field";
     labels.add(`${prefix}:${field}`);
+    addSemanticLabelsFromFieldHint(labels, field);
   }
 
   for (const [field, pattern] of commonFieldPatterns) {
@@ -93,7 +94,7 @@ export function businessLabelsFromPageText(input: BusinessLabelTextInput) {
   addTextMatches(labels, "document-requested", text, [
     ["passport", /\bpassport\b/],
     ["national id", /\bnational id\b|\bnational identity\b/],
-    ["driver license", /\bdriver'?s licence\b|\bdriver'?s license\b/],
+    ["driver license", /\bdriver'?s licence\b|\bdriver'?s license\b|\bdriver licence\b|\bdriver license\b/],
     ["government identity document", /\bgovernment identity document\b|\bidentity document\b|\bproof of identity\b/],
     ["proof of address", /\bproof of address\b|\baddress verification\b/],
     ["utility bill", /\butility bill\b/],
@@ -197,6 +198,34 @@ function normalizeComparableText(value: string) {
 
 function hasFieldLabel(labels: Set<string>, field: string) {
   return labels.has(`required-field:${field}`) || labels.has(`optional-field:${field}`);
+}
+
+function addSemanticLabelsFromFieldHint(labels: Set<string>, field: string) {
+  addTextMatches(labels, "account-type", field, [
+    ["individual", /\bindividual\b/],
+    ["professional", /\bprofessional\b/],
+    ["retail", /\bretail\b/],
+    ["corporate", /\bcorporate\b|\bcompany account\b/],
+    ["demo", /\bdemo\b/],
+  ]);
+  addTextMatches(labels, "suitability-question", field, [
+    ["trading experience", /\btrading experience\b|\bexperience trading\b|\bcfd experience\b/],
+    ["risk tolerance", /\brisk tolerance\b|\brisk appetite\b|\brisk acknowledgement\b/],
+    ["employment status", /\bemployment status\b|\bemployment\b/],
+    ["source of funds", /\bsource of funds\b|\bfunding source\b/],
+    ["income", /\bincome\b|\bannual earnings\b/],
+    ["net worth", /\bnet worth\b|\bfinancial assets\b/],
+    ["financial knowledge", /\bfinancial knowledge\b/],
+  ]);
+  addTextMatches(labels, "document-requested", field, [
+    ["passport", /\bpassport\b/],
+    ["national id", /\bnational id\b|\bnational identity\b/],
+    ["driver license", /\bdriver'?s licence\b|\bdriver'?s license\b|\bdriver licence\b|\bdriver license\b/],
+    ["government identity document", /\bgovernment identity document\b|\bidentity document\b|\bproof of identity\b/],
+    ["proof of address", /\bproof of address\b|\baddress verification\b/],
+    ["utility bill", /\butility bill\b/],
+    ["bank statement", /\bbank statement\b/],
+  ]);
 }
 
 function addTextMatches(

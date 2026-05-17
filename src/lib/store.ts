@@ -3090,6 +3090,7 @@ async function persistBusinessAnalysisForRun(runId: string) {
   const run = dbRowToRun(runRows[0]);
   const stepRows = await sql`select * from flow_steps where run_id = ${runId} order by started_at`;
   const steps = stepRows.map(dbRowToStep);
+  const currentArtifacts = (await sql`select * from artifacts where run_id = ${runId} order by created_at`).map(dbRowToArtifact);
   const snapshots = steps.map((step) => createSnapshotForStep(step, snapshotContextForStep(step)));
 
   const baselineRunRows = await sql`
@@ -3111,6 +3112,7 @@ async function persistBusinessAnalysisForRun(runId: string) {
     baselineRunId: baselineRun?.id,
     baselineSnapshots,
     currentSnapshots: snapshots,
+    currentArtifacts,
   });
 
   await sql.begin(async (trx) => {
@@ -3179,6 +3181,11 @@ async function persistBusinessDiffsFromStoredSnapshotsForRun(runId: string) {
     where run_id = ${runId}
     order by created_at
   `).map(dbRowToBusinessSnapshot);
+  const currentArtifacts = (await sql`
+    select * from artifacts
+    where run_id = ${runId}
+    order by created_at
+  `).map(dbRowToArtifact);
   const baselineRunRows = await sql`
     select * from automation_runs
     where broker_id = ${run.brokerId}
@@ -3198,6 +3205,7 @@ async function persistBusinessDiffsFromStoredSnapshotsForRun(runId: string) {
     baselineRunId: baselineRun?.id,
     baselineSnapshots,
     currentSnapshots,
+    currentArtifacts,
   });
 
   await sql.begin(async (trx) => {

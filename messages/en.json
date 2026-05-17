@@ -309,6 +309,7 @@
     "clearFilters": "Clear filters",
     "openBrokerProfile": "Open broker profile",
     "openRun": "Open run",
+    "openEvidenceArtifact": "Open evidence artifact",
     "currentRun": "Current run",
     "baselineRun": "Baseline run",
     "afterSnapshot": "After snapshot",

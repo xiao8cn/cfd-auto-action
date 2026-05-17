@@ -1,4 +1,5 @@
 import { BusinessDiffActions } from "@/components/business-diff-actions";
+import { BusinessDiffEvidenceLinks } from "@/components/business-diff-evidence-links";
 import { VisualDiffActions } from "@/components/visual-diff-actions";
 import { getAssistedObservationTemplate } from "@/lib/assisted-observation-template";
 import { summarizeBusinessProfile, type BusinessProfileStageSummary } from "@/lib/business-profile";
@@ -215,6 +216,7 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
                 {diff.title} <span className="badge yellow">{diff.severity}</span>
               </h4>
               <p>{diff.summary}</p>
+              <BusinessDiffEvidenceLinks diff={diff} label={t("businessDiff.openEvidenceArtifact")} />
               <BusinessDiffActions diffId={diff.id} />
             </article>
           ))}

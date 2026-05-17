@@ -4,6 +4,7 @@ import {
   buildSignupHandoffPlan,
   classifySignupPreflight,
   createSignupCheckpointObservationStep,
+  createSignupPreflightObservationSteps,
   createSignupProfileObservationStep,
   createSignupSuitabilityObservationStep,
   createLiveProbeObservation,
@@ -11,6 +12,7 @@ import {
   resolveSignupCandidateUrl,
   selectSignupCandidate,
   shouldAttemptSamePageSignupClick,
+  signupObservationArtifactFileBaseName,
 } from "@/lib/live-probe-runner";
 
 describe("live probe runner helpers", () => {
@@ -332,6 +334,31 @@ describe("live probe runner helpers", () => {
         "suitability-question:net worth",
       ]),
     });
+  });
+
+  it("orders structured signup preflight observation steps for per-stage artifacts", () => {
+    const preflight = classifySignupPreflight({
+      title: "Appropriateness questionnaire",
+      bodyText: [
+        "Enter first name, last name, and country of residence.",
+        "Tell us about your trading experience, source of funds, annual income, and net worth.",
+      ].join(" "),
+      currentUrl: "https://my.avatrade.com/account/appropriateness",
+      fieldHints: ["First name", "Last name", "Country of residence", "Trading experience", "Source of funds", "Annual income", "Net worth"],
+    });
+
+    const steps = createSignupPreflightObservationSteps({
+      preflight,
+      profile: getBrokerScriptProfile("avatrade"),
+      runId: "run-avatrade-structured",
+      startedAt: "2026-05-17T10:00:00.000Z",
+      startingSequence: 4,
+    });
+
+    expect(steps.map((step) => [step.id, step.stage, signupObservationArtifactFileBaseName(step)])).toEqual([
+      ["run-avatrade-structured-step-4", "profile", "profile-preflight"],
+      ["run-avatrade-structured-step-5", "suitability", "suitability-preflight"],
+    ]);
   });
 
   it("does not create a suitability observation from generic signup marketing copy", () => {

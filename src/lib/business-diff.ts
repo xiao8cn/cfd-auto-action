@@ -1,4 +1,5 @@
 import type {
+  Artifact,
   BusinessDiff,
   BusinessDiffCategory,
   BusinessSnapshotJson,
@@ -14,6 +15,7 @@ export function createBusinessDiffs({
   baselineRunId,
   baselineSnapshots,
   currentSnapshots,
+  currentArtifacts = [],
 }: {
   brokerId: string;
   brokerName: string;
@@ -21,19 +23,27 @@ export function createBusinessDiffs({
   baselineRunId?: string;
   baselineSnapshots: StepBusinessSnapshot[];
   currentSnapshots: StepBusinessSnapshot[];
+  currentArtifacts?: Pick<Artifact, "id" | "stepId">[];
 }): BusinessDiff[] {
   const baselineByStage = new Map(baselineSnapshots.map((snapshot) => [snapshot.stage, snapshot]));
+  const evidenceArtifactIdsByStep = currentArtifacts.reduce((map, artifact) => {
+    const artifacts = map.get(artifact.stepId) ?? [];
+    artifacts.push(artifact.id);
+    map.set(artifact.stepId, artifacts);
+    return map;
+  }, new Map<string, string[]>());
 
   return currentSnapshots
     .map((current) => {
       const baseline = baselineByStage.get(current.stage);
+      const evidenceArtifactIds = evidenceArtifactIdsByStep.get(current.stepId) ?? [];
       if (!baselineRunId || !baseline) {
-        return createInitialDiff({ brokerId, brokerName, currentRunId, current });
+        return createInitialDiff({ brokerId, brokerName, currentRunId, current, evidenceArtifactIds });
       }
       if (baseline.comparableHash === current.comparableHash) {
         return undefined;
       }
-      return createChangedDiff({ brokerId, brokerName, currentRunId, baselineRunId, baseline, current });
+      return createChangedDiff({ brokerId, brokerName, currentRunId, baselineRunId, baseline, current, evidenceArtifactIds });
     })
     .filter((diff): diff is BusinessDiff => Boolean(diff));
 }
@@ -43,11 +53,13 @@ function createInitialDiff({
   brokerName,
   currentRunId,
   current,
+  evidenceArtifactIds,
 }: {
   brokerId: string;
   brokerName: string;
   currentRunId: string;
   current: StepBusinessSnapshot;
+  evidenceArtifactIds: string[];
 }): BusinessDiff {
   const category = categoryForStage(current.stage);
   const label = stageLabel(current.stage);
@@ -62,7 +74,7 @@ function createInitialDiff({
     title: initialDiffTitle(current.stage, label),
     summary: initialDiffSummary(current.stage, label),
     afterJson: current.snapshotJson,
-    evidenceArtifactIds: [],
+    evidenceArtifactIds,
     decision: "new",
     createdAt: new Date().toISOString(),
   };
@@ -87,6 +99,7 @@ function createChangedDiff({
   baselineRunId,
   baseline,
   current,
+  evidenceArtifactIds,
 }: {
   brokerId: string;
   brokerName: string;
@@ -94,6 +107,7 @@ function createChangedDiff({
   baselineRunId: string;
   baseline: StepBusinessSnapshot;
   current: StepBusinessSnapshot;
+  evidenceArtifactIds: string[];
 }): BusinessDiff {
   const severity = classifySeverity(baseline.snapshotJson, current.snapshotJson, current.stage);
   const addedDocuments = addedItems(baseline.snapshotJson.documentsRequested, current.snapshotJson.documentsRequested);
@@ -117,7 +131,7 @@ function createChangedDiff({
     summary,
     beforeJson: baseline.snapshotJson,
     afterJson: current.snapshotJson,
-    evidenceArtifactIds: [],
+    evidenceArtifactIds,
     decision: severity === "high" ? "needs-follow-up" : "new",
     createdAt: new Date().toISOString(),
   };

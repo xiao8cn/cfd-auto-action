@@ -133,6 +133,7 @@ test("assisted repeated runs produce screenshot diff history", async ({ page, co
   await page.goto(`/runs/${second.runId}`);
   await expect(page.getByRole("heading", { name: "Screenshot Diffs" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open diff report" }).first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Business Change Log" })).toBeVisible();
   const acceptButton = page.getByRole("button", { name: "Accept baseline" }).first();
   await expect(acceptButton).toBeVisible();
   const acceptResponse = page.waitForResponse((response) =>

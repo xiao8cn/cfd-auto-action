@@ -224,37 +224,26 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
           labels: signupStep.detectedLabels,
           artifacts,
         });
-        const profileObservationStep = createSignupProfileObservationStep({
+        const observationSteps = createSignupPreflightObservationSteps({
           preflight,
           profile: scriptProfile,
           runId,
           startedAt: new Date().toISOString(),
-          sequence: steps.length + 1,
+          startingSequence: steps.length + 1,
         });
-        if (profileObservationStep) {
-          steps.push(profileObservationStep);
-        }
-        const suitabilityObservationStep = createSignupSuitabilityObservationStep({
-          preflight,
-          profile: scriptProfile,
-          runId,
-          startedAt: new Date().toISOString(),
-          sequence: steps.length + 1,
-        });
-        if (suitabilityObservationStep) {
-          steps.push(suitabilityObservationStep);
-        }
-        for (const stage of ["kyc", "poa", "deposit-gate"] as const) {
-          const checkpointStep = createSignupCheckpointObservationStep({
-            preflight,
-            profile: scriptProfile,
-            stage,
-            runId,
-            startedAt: new Date().toISOString(),
-            sequence: steps.length + 1,
-          });
-          if (checkpointStep) {
-            steps.push(checkpointStep);
+        for (const observationStep of observationSteps) {
+          steps.push(observationStep);
+          const fileBaseName = signupObservationArtifactFileBaseName(observationStep);
+          if (fileBaseName) {
+            await capturePageArtifacts({
+              page,
+              runId,
+              runArtifactDir,
+              step: observationStep,
+              fileBaseName,
+              labels: observationStep.detectedLabels,
+              artifacts,
+            });
           }
         }
 
@@ -842,6 +831,64 @@ export function createSignupCheckpointObservationStep({
       : "Deposit gate state observed from signup preflight. No payment or funding action was attempted.",
     sensitive,
   };
+}
+
+export function createSignupPreflightObservationSteps({
+  preflight,
+  profile,
+  runId,
+  startedAt,
+  startingSequence,
+}: {
+  preflight: SignupPreflightResult;
+  profile: BrokerScriptProfile;
+  runId: string;
+  startedAt: string;
+  startingSequence: number;
+}) {
+  const steps: FlowStep[] = [];
+  const append = (step: FlowStep | undefined) => {
+    if (step) {
+      steps.push(step);
+    }
+  };
+
+  append(createSignupProfileObservationStep({
+    preflight,
+    profile,
+    runId,
+    startedAt,
+    sequence: startingSequence + steps.length,
+  }));
+  append(createSignupSuitabilityObservationStep({
+    preflight,
+    profile,
+    runId,
+    startedAt,
+    sequence: startingSequence + steps.length,
+  }));
+  for (const stage of ["kyc", "poa", "deposit-gate"] as const) {
+    append(createSignupCheckpointObservationStep({
+      preflight,
+      profile,
+      stage,
+      runId,
+      startedAt,
+      sequence: startingSequence + steps.length,
+    }));
+  }
+
+  return steps;
+}
+
+export function signupObservationArtifactFileBaseName(step: Pick<FlowStep, "stage" | "detectedLabels">) {
+  if (!step.detectedLabels.some((label) => label.endsWith("-observed:signup-preflight"))) {
+    return undefined;
+  }
+  if (step.stage === "profile" || step.stage === "suitability" || step.stage === "kyc" || step.stage === "poa" || step.stage === "deposit-gate") {
+    return `${step.stage}-preflight`;
+  }
+  return undefined;
 }
 
 function hasProfileFormSignals(labels: string[]) {

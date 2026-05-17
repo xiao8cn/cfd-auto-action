@@ -1,5 +1,6 @@
 import { BrowserSessionOpenActions } from "@/components/browser-session-open-actions";
 import { BusinessDiffActions } from "@/components/business-diff-actions";
+import { BusinessDiffEvidenceLinks } from "@/components/business-diff-evidence-links";
 import { HumanTaskActions } from "@/components/human-task-actions";
 import { ResumeCheckpointActions } from "@/components/resume-checkpoint-actions";
 import { VisualDiffActions } from "@/components/visual-diff-actions";
@@ -202,6 +203,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
                 {diff.title} <span className="badge yellow">{diff.severity}</span>
               </h4>
               <p>{diff.summary}</p>
+              <BusinessDiffEvidenceLinks diff={diff} label={t("businessDiff.openEvidenceArtifact")} />
               <BusinessDiffActions diffId={diff.id} />
             </article>
           ))}

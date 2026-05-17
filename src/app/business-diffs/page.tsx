@@ -1,4 +1,5 @@
 import { BusinessDiffActions } from "@/components/business-diff-actions";
+import { BusinessDiffEvidenceLinks } from "@/components/business-diff-evidence-links";
 import { listBusinessDiffs } from "@/lib/store";
 import type { BusinessDiffCategory, BusinessDiffDecision, ChangeSeverity, FlowStage } from "@/lib/types";
 import { getTranslations } from "next-intl/server";
@@ -130,6 +131,7 @@ export default async function BusinessDiffsPage({
                 <Link className="artifact-link" href={`/brokers/${diff.brokerId}`}>{t("businessDiff.openBrokerProfile")}</Link>
                 <Link className="artifact-link" href={`/runs/${diff.currentRunId}`}>{t("businessDiff.openRun")}</Link>
               </div>
+              <BusinessDiffEvidenceLinks diff={diff} label={t("businessDiff.openEvidenceArtifact")} />
               <details>
                 <summary>{t("businessDiff.afterSnapshot")}</summary>
                 <pre>{JSON.stringify(diff.afterJson, null, 2)}</pre>

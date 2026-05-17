@@ -183,3 +183,40 @@ test("settings save sends selected default run mode", async ({ page, context }) 
 
   await expect.poll(() => submittedDefaultRunMode).toBe("live-probe");
 });
+
+test("settings save sends edited schedule expression", async ({ page, context }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+  let submittedScheduleCron: string | undefined;
+
+  await page.route("**/api/settings", async (route) => {
+    if (route.request().method() === "PATCH") {
+      const body = route.request().postDataJSON();
+      submittedScheduleCron = body.scheduleCron;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          settings: {
+            artifactRetentionDays: body.artifactRetentionDays,
+            testPersonaRef: body.testPersonaRef,
+            credentialVaultRef: body.credentialVaultRef,
+            scheduleEnabled: body.scheduleEnabled,
+            scheduleCron: body.scheduleCron,
+            sensitiveArtifactPolicy: body.sensitiveArtifactPolicy,
+            defaultRunMode: body.defaultRunMode,
+          },
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const scheduleExpression = page.getByLabel("Schedule expression");
+  await scheduleExpression.fill("30 6 * * *");
+  await page.getByRole("button", { name: "Save settings" }).click();
+
+  await expect.poll(() => submittedScheduleCron).toBe("30 6 * * *");
+});

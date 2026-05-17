@@ -23,6 +23,7 @@ export function SettingsPanel({
   const [testPersonaRef, setTestPersonaRef] = useState(settings.testPersonaRef);
   const [credentialVaultRef, setCredentialVaultRef] = useState(settings.credentialVaultRef);
   const [scheduleEnabled, setScheduleEnabled] = useState(settings.scheduleEnabled);
+  const [scheduleCron, setScheduleCron] = useState(settings.scheduleCron);
   const [sensitiveArtifactPolicy, setSensitiveArtifactPolicy] = useState(settings.sensitiveArtifactPolicy);
   const [busy, setBusy] = useState(false);
   const [cleanupBusy, setCleanupBusy] = useState(false);
@@ -42,6 +43,7 @@ export function SettingsPanel({
           testPersonaRef,
           credentialVaultRef,
           scheduleEnabled,
+          scheduleCron,
           sensitiveArtifactPolicy,
           updatedBy: "local-operator",
         }),
@@ -57,6 +59,7 @@ export function SettingsPanel({
       setTestPersonaRef(payload.settings.testPersonaRef);
       setCredentialVaultRef(payload.settings.credentialVaultRef);
       setScheduleEnabled(payload.settings.scheduleEnabled);
+      setScheduleCron(payload.settings.scheduleCron);
       setSensitiveArtifactPolicy(payload.settings.sensitiveArtifactPolicy);
       setMessage(t("settings.saved"));
     } finally {
@@ -179,10 +182,14 @@ export function SettingsPanel({
         />
         <span>{t("settings.scheduleEnabled")}</span>
       </label>
-      <div className="settings-field">
+      <label className="settings-field">
         <span>{t("settings.scheduleCron")}</span>
-        <strong className="mono">{settings.scheduleCron}</strong>
-      </div>
+        <input
+          className="compact-input mono"
+          value={scheduleCron}
+          onChange={(event) => setScheduleCron(event.target.value)}
+        />
+      </label>
       <div className="settings-field wide">
         <span>{t("settings.schedulerExecutions")}</span>
         <div className="queue-list">

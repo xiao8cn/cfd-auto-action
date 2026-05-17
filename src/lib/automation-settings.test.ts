@@ -19,6 +19,12 @@ describe("automation settings", () => {
     });
   });
 
+  it("trims schedule cron updates", () => {
+    expect(applyAutomationSettingsPatch(DEFAULT_AUTOMATION_SETTINGS, {
+      scheduleCron: " 30 6 * * * ",
+    }).scheduleCron).toBe("30 6 * * *");
+  });
+
   it("clamps artifact retention to the local privacy policy range", () => {
     expect(applyAutomationSettingsPatch(DEFAULT_AUTOMATION_SETTINGS, {
       artifactRetentionDays: 0,

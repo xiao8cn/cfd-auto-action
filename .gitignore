@@ -2,6 +2,7 @@ node_modules/
 .next/
 out/
 /artifacts/
+browser-sessions/
 test-results/
 playwright-report/
 .env

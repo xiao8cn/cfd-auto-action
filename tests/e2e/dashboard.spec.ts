@@ -204,7 +204,8 @@ test("assisted observation updates observed deep-flow evidence", async ({ page, 
   await page.goto("/brokers");
   const plus500Row = page.getByRole("row").filter({ hasText: "Plus500" }).first();
   await expect(plus500Row.getByText("1/5").first()).toBeVisible();
-  await expect(plus500Row.getByText("1/5 stages observed from runs")).toBeVisible();
+  await expect(plus500Row.getByText("partial-deep")).toBeVisible();
+  await expect(plus500Row.getByText("1/5 deep stages observed from runs; next profile")).toBeVisible();
 });
 
 test("broker profile shows the assisted deep-flow observation plan", async ({ page, context }) => {

@@ -15,8 +15,12 @@ describe("broker deep flow coverage", () => {
       observedStages: ["profile", "kyc"],
       observedStageCount: 2,
       unobservedStages: ["suitability", "poa", "deposit-gate"],
+      observationLevel: "partial-deep",
+      nextStage: "suitability",
+      nextAction: "Continue assisted observation at suitability.",
+      historicallyComparable: true,
       summary: "5/5 stages scripted with 5 broker-specific hints",
-      observedSummary: "2/5 stages observed from runs",
+      observedSummary: "2/5 deep stages observed from runs; next suitability",
     });
   });
 
@@ -30,6 +34,10 @@ describe("broker deep flow coverage", () => {
     expect(createDeepFlowCoverage(partialProfile)).toMatchObject({
       stageCount: 4,
       missingStages: ["poa"],
+      observationLevel: "not-started",
+      nextStage: "profile",
+      nextAction: "Run live probe to calibrate signup and observe profile.",
+      historicallyComparable: false,
       summary: "4/5 stages scripted; missing poa",
     });
   });
@@ -61,13 +69,50 @@ describe("broker deep flow coverage", () => {
       missingStages: [],
       observedStageCount: 0,
       unobservedStages: ["profile", "suitability", "kyc", "poa", "deposit-gate"],
+      observationLevel: "not-started",
+      nextStage: "profile",
+      nextAction: "Run live probe to calibrate signup and observe profile.",
+      historicallyComparable: false,
       summary: "5/5 stages scripted with 5 broker-specific hints",
-      observedSummary: "0/5 stages observed from runs",
+      observedSummary: "0/5 deep stages observed from runs; next profile",
+    });
+  });
+
+  it("distinguishes signup-entry calibration from deep-flow observation", () => {
+    expect(createDeepFlowCoverage(getBrokerScriptProfile("plus500"), [
+      observedStep("source-monitor", ["source:bestbrokers-cfd"]),
+      observedStep("official-site", ["profile-hit:plus500-cfd-onboarding-v1"]),
+      observedStep("signup", ["signup-preflight:reached", "required-field:email", "required-field:password"]),
+    ])).toMatchObject({
+      observedStages: [],
+      observedStageCount: 0,
+      observationLevel: "entry-calibrated",
+      nextStage: "profile",
+      nextAction: "Operator handoff is ready; complete signup/email checkpoint, then save a profile observation.",
+      historicallyComparable: false,
+      observedSummary: "Signup entry calibrated; no deep stages observed yet; next profile",
+    });
+  });
+
+  it("marks full deep-stage coverage as historically comparable", () => {
+    expect(createDeepFlowCoverage(getBrokerScriptProfile("plus500"), [
+      observedStep("profile", ["broker-stage:plus500:profile"]),
+      observedStep("suitability", ["broker-stage:plus500:suitability"]),
+      observedStep("kyc", ["broker-stage:plus500:kyc"]),
+      observedStep("poa", ["broker-stage:plus500:poa"]),
+      observedStep("deposit-gate", ["broker-stage:plus500:deposit-gate"]),
+    ])).toMatchObject({
+      observedStageCount: 5,
+      observationLevel: "deep-covered",
+      nextStage: undefined,
+      nextAction: "Run another comparable broker run to build historical diffs.",
+      historicallyComparable: true,
+      observedSummary: "5/5 deep stages observed from runs; ready for historical comparison",
     });
   });
 });
 
-function observedStep(stage: "profile" | "suitability" | "kyc" | "poa" | "deposit-gate", detectedLabels: string[]) {
+function observedStep(stage: "source-monitor" | "official-site" | "signup" | "profile" | "suitability" | "kyc" | "poa" | "deposit-gate", detectedLabels: string[]) {
   return {
     id: `step-${stage}`,
     runId: "run-1",

@@ -133,7 +133,11 @@
     "fieldHints": "字段提示",
     "documentHints": "文件提示",
     "blockerHints": "阻塞提示",
-    "operatorGuidance": "操作员指引"
+    "operatorGuidance": "操作员指引",
+    "nextStage": "下一阶段",
+    "historicalComparison": "历史对比",
+    "ready": "可对比",
+    "notReady": "未就绪"
   },
   "table": {
     "rank": "排名",

@@ -11,6 +11,7 @@ import type {
   BrowserSessionCloseResult,
   BrowserSessionOpenResult,
   BrokerMatrixRow,
+  BrokerDeepFlowCoverage,
   BrokerSourceAttributes,
   BrokerTarget,
   BrokerDeepFlowEvidence,
@@ -2308,6 +2309,7 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
   businessSnapshots: StepBusinessSnapshot[];
   businessDiffs: BusinessDiff[];
   visualDiffs: VisualDiffSummary[];
+  deepFlowCoverage: BrokerDeepFlowCoverage;
   deepFlowEvidence: BrokerDeepFlowEvidence[];
   openHumanTasks: HumanTask[];
 } | undefined> {
@@ -2355,6 +2357,7 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
       businessSnapshots: snapshotRows.map(dbRowToBusinessSnapshot),
       businessDiffs: diffRows.map(dbRowToBusinessDiff),
       visualDiffs,
+      deepFlowCoverage: createDeepFlowCoverage(getBrokerScriptProfile(id), stepRows.map(dbRowToStep)),
       deepFlowEvidence: summarizeObservedDeepFlowEvidence(id, stepRows.map(dbRowToStep)),
       openHumanTasks: taskRows.map(dbRowToHumanTask),
     };

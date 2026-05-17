@@ -62,7 +62,12 @@ export default async function BrokersPage() {
                     <span className={`badge ${broker.deepFlowCoverage.observedStageCount > 0 ? "blue" : ""}`}>
                       {broker.deepFlowCoverage.observedStageCount}/5
                     </span>{" "}
+                    <span className={`badge ${deepFlowObservationTone[broker.deepFlowCoverage.observationLevel]}`}>
+                      {broker.deepFlowCoverage.observationLevel}
+                    </span>{" "}
                     <span className="muted">{broker.deepFlowCoverage.observedSummary}</span>
+                    <br />
+                    <span className="muted">{broker.deepFlowCoverage.nextAction}</span>
                   </td>
                   <td className="muted">{broker.latestRun?.summary ?? t("errors.runNotFound")}</td>
                   <td>
@@ -128,3 +133,10 @@ export default async function BrokersPage() {
     </PortalShell>
   );
 }
+
+const deepFlowObservationTone = {
+  "not-started": "",
+  "entry-calibrated": "blue",
+  "partial-deep": "yellow",
+  "deep-covered": "green",
+} as const;

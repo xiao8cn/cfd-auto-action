@@ -135,6 +135,10 @@ export type BrokerDeepFlowCoverage = {
   observedStages: FlowStage[];
   unobservedStages: FlowStage[];
   observedStageCount: number;
+  observationLevel: "not-started" | "entry-calibrated" | "partial-deep" | "deep-covered";
+  nextStage?: FlowStage;
+  nextAction: string;
+  historicallyComparable: boolean;
   summary: string;
   observedSummary: string;
 };

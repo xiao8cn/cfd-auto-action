@@ -20,6 +20,7 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
     brokerId: profile.broker.id,
     brokerName: profile.broker.name,
   });
+  const deepFlowCoverage = profile.deepFlowCoverage;
   const summaryLabels = {
     requiredFields: t("businessProfile.requiredFields"),
     documentsRequested: t("businessProfile.documentsRequested"),
@@ -53,6 +54,26 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
         <Metric label={t("sections.screenshotDiffs")} value={profile.visualDiffs.length} />
         <Metric label={t("sections.deepFlowEvidence")} value={profile.deepFlowEvidence.length} />
         <Metric label={t("metrics.humanTasks")} value={profile.openHumanTasks.length} />
+      </section>
+
+      <section className="section">
+        <div className="section-header">
+          <div>
+            <h3>{t("table.deepFlow")}</h3>
+            <p>{deepFlowCoverage.nextAction}</p>
+          </div>
+          <span className={`badge ${deepFlowObservationTone[deepFlowCoverage.observationLevel]}`}>
+            {deepFlowCoverage.observationLevel}
+          </span>
+        </div>
+        <div className="quality-summary" aria-label="Deep flow coverage">
+          <Metric label={t("sections.assistedObservationPlan")} value={`${deepFlowCoverage.stageCount}/5`} />
+          <Metric label={t("sections.deepFlowEvidence")} value={`${deepFlowCoverage.observedStageCount}/5`} />
+          <Metric label={t("businessProfile.nextStage")} value={deepFlowCoverage.nextStage ? t(`stages.${deepFlowCoverage.nextStage}`) : "-"} />
+          <Metric label={t("businessProfile.historicalComparison")} value={deepFlowCoverage.historicallyComparable ? t("businessProfile.ready") : t("businessProfile.notReady")} />
+        </div>
+        <p className="muted">{deepFlowCoverage.summary}</p>
+        <p className="muted">{deepFlowCoverage.observedSummary}</p>
       </section>
 
       <section className="section">
@@ -202,6 +223,13 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
     </main>
   );
 }
+
+const deepFlowObservationTone = {
+  "not-started": "",
+  "entry-calibrated": "blue",
+  "partial-deep": "yellow",
+  "deep-covered": "green",
+} as const;
 
 function ObservationPlanRows({
   requiredFieldHints,

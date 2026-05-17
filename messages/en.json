@@ -133,7 +133,11 @@
     "fieldHints": "Field hints",
     "documentHints": "Document hints",
     "blockerHints": "Blocker hints",
-    "operatorGuidance": "Operator guidance"
+    "operatorGuidance": "Operator guidance",
+    "nextStage": "Next stage",
+    "historicalComparison": "Historical comparison",
+    "ready": "ready",
+    "notReady": "not ready"
   },
   "table": {
     "rank": "Rank",

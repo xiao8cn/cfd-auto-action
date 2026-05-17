@@ -9,7 +9,7 @@ import { SettingsPanel } from "@/components/settings-panel";
 import { TargetAuditActions } from "@/components/target-audit-actions";
 import { createAnalysisInsights } from "@/lib/analysis-insights";
 import { summarizeProfileQuality } from "@/lib/profile-quality";
-import { getAutomationReport, getAutomationSettings, getBrokerMatrix, getOperationalSummary, getRunDetail, getRunnerWorkerHealth, listBrowserSessions, listBusinessDiffs, listChanges, listHumanTasks, listResumeCheckpoints, listRunBatches, listRunnerWorkerExecutions, listRuns, listSchedulerExecutions } from "@/lib/store";
+import { getAutomationReport, getAutomationSettings, getBrokerMatrix, getOperationalSummary, getRunDetail, getRunnerWorkerHealth, listBrowserSessions, listBusinessDiffs, listChanges, listHumanTasks, listResumeCheckpoints, listRunBatches, listRunnerWorkerExecutions, listRuns, listSchedulerExecutions, listSecurityAuditEvents } from "@/lib/store";
 import type { FlowStage, StepStatus } from "@/lib/types";
 import { getTranslations } from "next-intl/server";
 import Image from "next/image";
@@ -69,7 +69,7 @@ export default async function Home() {
     ["poa", t("stages.poa")],
   ];
 
-  const [summary, matrix, runs, humanTasks, browserSessions, changes, batches, resumeCheckpoints, businessDiffs, settings, report, workerHealth, workerExecutions, schedulerExecutions] = await Promise.all([
+  const [summary, matrix, runs, humanTasks, browserSessions, changes, batches, resumeCheckpoints, businessDiffs, settings, report, workerHealth, workerExecutions, schedulerExecutions, securityAuditEvents] = await Promise.all([
     getOperationalSummary(),
     getBrokerMatrix(),
     listRuns(),
@@ -84,6 +84,7 @@ export default async function Home() {
     getRunnerWorkerHealth(),
     listRunnerWorkerExecutions(5),
     listSchedulerExecutions(5),
+    listSecurityAuditEvents(6),
   ]);
   const profileQualitySummary = summarizeProfileQuality(matrix.map((broker) => broker.profileQuality));
   const analysisInsights = createAnalysisInsights({
@@ -653,7 +654,11 @@ export default async function Home() {
               <p>{t("settings.description")}</p>
             </div>
           </div>
-          <SettingsPanel settings={settings} schedulerExecutions={schedulerExecutions} />
+          <SettingsPanel
+            settings={settings}
+            schedulerExecutions={schedulerExecutions}
+            securityAuditEvents={securityAuditEvents}
+          />
           <p className="footer-note">
             {t("safety")}
           </p>

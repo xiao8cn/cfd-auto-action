@@ -72,6 +72,7 @@ import {
 } from "@/lib/runner-worker";
 import { selectStartableQueueItems } from "@/lib/run-batch-queue";
 import { createScheduledBatchDecision } from "@/lib/scheduled-runs";
+import { resolveSensitiveArtifactPolicy, type SecurityAuditEvent } from "@/lib/security-context";
 import { ensureSchema } from "@/lib/seed";
 import {
   createScreenshotDiffPlan,
@@ -377,6 +378,21 @@ function dbRowToSchedulerExecution(row: DbRow): SchedulerExecution {
   };
 }
 
+function dbRowToSecurityAuditEvent(row: DbRow): SecurityAuditEvent {
+  return {
+    id: str(row, "id"),
+    action: str(row, "action"),
+    operator: str(row, "operator"),
+    role: str(row, "role") as SecurityAuditEvent["role"],
+    source: str(row, "source") as SecurityAuditEvent["source"],
+    resourceType: str(row, "resource_type"),
+    resourceId: str(row, "resource_id"),
+    outcome: str(row, "outcome") as SecurityAuditEvent["outcome"],
+    summary: str(row, "summary"),
+    createdAt: str(row, "created_at"),
+  };
+}
+
 function dbRowToResumeCheckpoint(row: DbRow): ResumeCheckpoint {
   return {
     id: str(row, "id"),
@@ -492,6 +508,50 @@ export async function updateAutomationSettings(
   const next = applyAutomationSettingsPatch(current, patch);
   await upsertAutomationSettings(next);
   return next;
+}
+
+export async function recordSecurityAuditEvent(event: SecurityAuditEvent): Promise<SecurityAuditEvent> {
+  const sql = getDb();
+  try {
+    await ensureSchema(sql);
+    const rows = await sql`
+      insert into security_audit_events (
+        id, action, operator, role, source, resource_type, resource_id,
+        outcome, summary, created_at, payload
+      ) values (
+        ${event.id},
+        ${event.action},
+        ${event.operator},
+        ${event.role},
+        ${event.source},
+        ${event.resourceType},
+        ${event.resourceId},
+        ${event.outcome},
+        ${event.summary},
+        ${event.createdAt},
+        ${sql.json(event)}
+      )
+      returning *
+    `;
+    return dbRowToSecurityAuditEvent(rows[0]);
+  } catch (err) {
+    throw new Error(`recordSecurityAuditEvent failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+export async function listSecurityAuditEvents(limit = 20): Promise<SecurityAuditEvent[]> {
+  const sql = await getSeededDb();
+  try {
+    await ensureSchema(sql);
+    const rows = await sql`
+      select * from security_audit_events
+      order by created_at desc
+      limit ${limit}
+    `;
+    return rows.map(dbRowToSecurityAuditEvent);
+  } catch (err) {
+    throw new Error(`listSecurityAuditEvents failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
 }
 
 export async function getSourceSnapshot(): Promise<BestBrokersSnapshot> {
@@ -2134,10 +2194,12 @@ export async function consumeResumeCheckpoint(
     const existingStepRows = await sql`select * from flow_steps where run_id = ${checkpoint.runId} order by started_at`;
     const existingSteps = existingStepRows.map(dbRowToStep);
     const nextSteps = createResumedSteps(checkpoint, existingSteps.length);
+    const settings = await getAutomationSettings();
     const assistedArtifacts = await createAssistedResumeArtifacts({
       checkpoint,
       steps: nextSteps,
       artifactRoot: process.env.ARTIFACT_ROOT ?? "artifacts",
+      sensitiveArtifactPolicy: resolveSensitiveArtifactPolicy(settings),
     });
 
     await sql.begin(async (trx) => {

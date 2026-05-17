@@ -64,4 +64,33 @@ describe("assisted resume artifacts", () => {
     const pngBytes = await fs.readFile(artifacts[0].uri!);
     expect([...pngBytes.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
   });
+
+  it("honors redacted sensitive artifact policy for assisted KYC and POA stages", async () => {
+    const artifactRoot = await fs.mkdtemp(path.join("/tmp/", "otacation-assisted-artifacts-policy-"));
+    const artifacts = await createAssistedResumeArtifacts({
+      checkpoint,
+      steps: [
+        step("profile"),
+        step("kyc", true),
+        step("poa", true),
+      ],
+      artifactRoot,
+      sensitiveArtifactPolicy: "redacted-only",
+      createdAt: "2026-05-16T00:00:00.000Z",
+    });
+
+    expect(artifacts.find((artifact) => artifact.stepId === "run-1-profile")).toMatchObject({
+      privacy: "non-sensitive",
+    });
+    const kycArtifact = artifacts.find((artifact) => artifact.stepId === "run-1-kyc");
+    const poaArtifact = artifacts.find((artifact) => artifact.stepId === "run-1-poa");
+    expect(kycArtifact).toMatchObject({
+      privacy: "skipped-sensitive",
+    });
+    expect(kycArtifact).not.toHaveProperty("uri");
+    expect(poaArtifact).toMatchObject({
+      privacy: "skipped-sensitive",
+    });
+    expect(poaArtifact).not.toHaveProperty("uri");
+  });
 });

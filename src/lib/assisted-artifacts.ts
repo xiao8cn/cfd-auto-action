@@ -4,13 +4,14 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { storeArtifactFile } from "@/lib/artifact-storage";
 import { createArtifactPolicy } from "@/lib/privacy";
-import type { Artifact, FlowStep, ResumeCheckpoint } from "@/lib/types";
+import type { Artifact, FlowStep, ResumeCheckpoint, SensitiveArtifactPolicy } from "@/lib/types";
 
 export async function createAssistedResumeArtifacts(input: {
   checkpoint: ResumeCheckpoint;
   steps: FlowStep[];
   artifactRoot: string;
   createdAt?: string;
+  sensitiveArtifactPolicy?: SensitiveArtifactPolicy;
 }): Promise<Artifact[]> {
   const createdAt = input.createdAt ?? new Date().toISOString();
   const artifactDir = path.join(input.artifactRoot, input.checkpoint.runId, "assisted-screenshots");
@@ -36,7 +37,7 @@ export async function createAssistedResumeArtifacts(input: {
       url: step.url,
       labels: step.detectedLabels,
       requestedUri: storedUri,
-      sensitiveArtifactPolicy: "allow-raw-test-only",
+      sensitiveArtifactPolicy: input.sensitiveArtifactPolicy,
     });
     artifacts.push({
       ...artifact,

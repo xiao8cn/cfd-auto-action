@@ -314,7 +314,9 @@
     "scheduleRunFailed": "Scheduled batch creation failed",
     "scheduleSkipped": "Scheduled batch skipped",
     "schedulerExecutions": "Recent scheduler executions",
-    "noSchedulerExecutions": "No scheduler executions yet"
+    "noSchedulerExecutions": "No scheduler executions yet",
+    "securityAudit": "Security audit events",
+    "noSecurityAudit": "No security audit events yet"
   },
   "sensitiveArtifactPolicy": {
     "skip-raw": "Skip raw sensitive artifacts",

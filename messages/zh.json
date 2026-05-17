@@ -314,7 +314,9 @@
     "scheduleRunFailed": "定时批次创建失败",
     "scheduleSkipped": "定时批次已跳过",
     "schedulerExecutions": "最近调度执行",
-    "noSchedulerExecutions": "暂无调度执行记录"
+    "noSchedulerExecutions": "暂无调度执行记录",
+    "securityAudit": "安全审计事件",
+    "noSecurityAudit": "暂无安全审计事件"
   },
   "sensitiveArtifactPolicy": {
     "skip-raw": "跳过原始敏感产物",

@@ -1,6 +1,7 @@
 "use client";
 
 import type { AutomationSettings, SchedulerExecution } from "@/lib/types";
+import type { SecurityAuditEvent } from "@/lib/security-context";
 import { RotateCcw, Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -8,9 +9,11 @@ import { useState } from "react";
 export function SettingsPanel({
   settings,
   schedulerExecutions,
+  securityAuditEvents,
 }: {
   settings: AutomationSettings;
   schedulerExecutions: SchedulerExecution[];
+  securityAuditEvents: SecurityAuditEvent[];
 }) {
   const t = useTranslations();
   const [retentionDays, setRetentionDays] = useState(settings.artifactRetentionDays);
@@ -177,6 +180,20 @@ export function SettingsPanel({
               <span className="mono">{execution.status}</span>
               <span className="muted">{execution.checkedAt}</span>
               <span className="muted">{execution.summary}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="settings-field wide">
+        <span>{t("settings.securityAudit")}</span>
+        <div className="queue-list">
+          {securityAuditEvents.length === 0 ? <span className="muted">{t("settings.noSecurityAudit")}</span> : null}
+          {securityAuditEvents.slice(0, 4).map((event) => (
+            <div className="queue-item" key={event.id}>
+              <span className="mono">{event.outcome}</span>
+              <span>{event.action}</span>
+              <span className="muted">{event.operator} · {event.createdAt}</span>
+              <span className="muted">{event.summary}</span>
             </div>
           ))}
         </div>

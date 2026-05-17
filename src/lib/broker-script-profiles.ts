@@ -21,6 +21,15 @@ export type OnboardingEntryHint = {
   stage: Extract<FlowStage, "signup">;
 };
 
+export type DeepFlowStageHint = {
+  id: string;
+  stage: Exclude<FlowStage, "source-monitor" | "official-site" | "email-verification">;
+  urlIncludes: string[];
+  textMatches: string[];
+  fieldMatches: string[];
+  sensitive: boolean;
+};
+
 export type BrokerScriptProfile = {
   id: string;
   brokerId: string;
@@ -28,6 +37,7 @@ export type BrokerScriptProfile = {
   version: string;
   signupCandidates: OnboardingEntryHint[];
   onboardingEntryHints: OnboardingEntryHint[];
+  deepFlowHints: DeepFlowStageHint[];
   defensiveCheckpoints: HumanTaskReason[];
   assistedStages: FlowStage[];
   sensitiveStages: FlowStage[];
@@ -50,6 +60,49 @@ const genericSignupCandidates: OnboardingEntryHint[] = [
   },
 ];
 
+const genericDeepFlowHints: DeepFlowStageHint[] = [
+  {
+    id: "generic-profile",
+    stage: "profile",
+    urlIncludes: ["profile", "personal", "details", "account"],
+    textMatches: ["personal details", "date of birth", "country of residence", "complete your profile"],
+    fieldMatches: ["first name", "last name", "date of birth", "country of residence"],
+    sensitive: false,
+  },
+  {
+    id: "generic-suitability",
+    stage: "suitability",
+    urlIncludes: ["questionnaire", "suitability", "appropriateness", "experience"],
+    textMatches: ["trading experience", "risk tolerance", "source of funds", "employment status", "financial knowledge"],
+    fieldMatches: ["trading experience", "risk tolerance", "source of funds", "employment status"],
+    sensitive: false,
+  },
+  {
+    id: "generic-kyc",
+    stage: "kyc",
+    urlIncludes: ["kyc", "identity", "verify", "verification", "document"],
+    textMatches: ["verify your identity", "passport", "national id", "identity document", "proof of identity"],
+    fieldMatches: ["identity document type", "passport", "national id"],
+    sensitive: true,
+  },
+  {
+    id: "generic-poa",
+    stage: "poa",
+    urlIncludes: ["proof-of-address", "address", "poa"],
+    textMatches: ["proof of address", "address verification", "utility bill", "bank statement"],
+    fieldMatches: ["proof of address", "utility bill", "bank statement"],
+    sensitive: true,
+  },
+  {
+    id: "generic-deposit-gate",
+    stage: "deposit-gate",
+    urlIncludes: ["deposit", "fund", "payment", "cashier"],
+    textMatches: ["deposit", "fund your account", "make a payment", "after kyc", "after verification"],
+    fieldMatches: ["deposit amount", "payment method"],
+    sensitive: false,
+  },
+];
+
 const genericProfile: BrokerScriptProfile = {
   id: "generic-onboarding-v1",
   brokerId: "generic",
@@ -57,6 +110,7 @@ const genericProfile: BrokerScriptProfile = {
   version: "v1",
   signupCandidates: genericSignupCandidates,
   onboardingEntryHints: genericSignupCandidates,
+  deepFlowHints: genericDeepFlowHints,
   defensiveCheckpoints,
   assistedStages,
   sensitiveStages,
@@ -235,6 +289,7 @@ function createCfdProfile(
     hrefIncludes?: string[];
     hintId?: string;
     candidates?: OnboardingEntryHint[];
+    deepFlowHints?: DeepFlowStageHint[];
     assistedSignupHandoff?: boolean;
   },
 ): BrokerScriptProfile {
@@ -254,6 +309,7 @@ function createCfdProfile(
     name: `${brokerName} CFD onboarding profile`,
     signupCandidates,
     onboardingEntryHints: signupCandidates,
+    deepFlowHints: hint.deepFlowHints ?? createCfdDeepFlowHints(brokerId),
     assistedSignupHandoff: hint.assistedSignupHandoff ?? true,
     operatorGuidance: (hint.assistedSignupHandoff ?? true)
       ? [
@@ -262,4 +318,12 @@ function createCfdProfile(
         ]
       : genericProfile.operatorGuidance,
   };
+}
+
+function createCfdDeepFlowHints(brokerId: string): DeepFlowStageHint[] {
+  return genericDeepFlowHints.map((hint) => ({
+    ...hint,
+    id: `${brokerId}-${hint.stage}`,
+    urlIncludes: [...hint.urlIncludes, brokerId],
+  }));
 }

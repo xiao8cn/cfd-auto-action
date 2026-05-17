@@ -88,6 +88,9 @@ describe("broker script profiles", () => {
     expect(profile.signupCandidates.length).toBeGreaterThanOrEqual(2);
     expect(profile.defensiveCheckpoints).toContain("email");
     expect(profile.assistedStages).toEqual(expect.arrayContaining(["kyc", "poa", "deposit-gate"]));
+    expect(profile.deepFlowHints.map((hint) => hint.stage)).toEqual(
+      expect.arrayContaining(["profile", "suitability", "kyc", "poa", "deposit-gate"]),
+    );
   });
 
   it.each(cfdBrokerProfiles.map(([brokerId]) => brokerId))("%s starts real assisted flow handoff at signup", (brokerId) => {

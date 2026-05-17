@@ -1,4 +1,6 @@
 import type { BusinessSnapshotJson, BusinessSnapshotSensitivity, FlowStage } from "@/lib/types";
+import { classifyBrokerDeepFlowObservation } from "@/lib/broker-deep-flow";
+import { getBrokerScriptProfile } from "@/lib/broker-script-profiles";
 import { businessLabelsFromPageText, businessSnapshotFromLabels } from "@/lib/business-labels";
 
 export type AssistedObservationInput = {
@@ -33,6 +35,7 @@ export type AssistedObservation = {
   url: string;
   snapshotJson: BusinessSnapshotJson;
   sensitivity: BusinessSnapshotSensitivity;
+  detectedLabels: string[];
   operator: string;
   createdAt: string;
   auditTrail: string[];
@@ -42,13 +45,20 @@ const sensitiveStages = new Set<FlowStage>(["kyc", "poa"]);
 
 export function createAssistedObservation(input: AssistedObservationInput): AssistedObservation {
   const createdAt = input.createdAt ?? new Date().toISOString();
-  const sensitive = sensitiveStages.has(input.stage);
-  const inferredSnapshot = businessSnapshotFromLabels(
-    businessLabelsFromPageText({
+  const deepObservation = classifyBrokerDeepFlowObservation(getBrokerScriptProfile(input.brokerId), {
+    url: input.url,
+    bodyText: input.pageText ?? "",
+    fieldHints: input.fieldHints,
+  });
+  const stage = input.stage === "signup" && deepObservation.stage ? deepObservation.stage : input.stage;
+  const sensitive = sensitiveStages.has(stage) || deepObservation.sensitive;
+  const detectedLabels = deepObservation.labels.length > 0
+    ? deepObservation.labels
+    : businessLabelsFromPageText({
       bodyText: input.pageText ?? "",
       fieldHints: input.fieldHints,
-    }),
-  );
+    });
+  const inferredSnapshot = businessSnapshotFromLabels(detectedLabels);
   const manualSnapshot: BusinessSnapshotJson = {
     requiredFields: normalizeList(input.requiredFields),
     optionalFields: normalizeList(input.optionalFields),
@@ -70,13 +80,14 @@ export function createAssistedObservation(input: AssistedObservationInput): Assi
     runId: input.runId,
     brokerId: input.brokerId,
     brokerName: input.brokerName,
-    stage: input.stage,
+    stage,
     url: input.url,
     snapshotJson,
     sensitivity: sensitive ? "redacted" : "non-sensitive",
+    detectedLabels,
     operator: input.operator || "local-operator",
     createdAt,
-    auditTrail: [`${createdAt}: ${input.operator || "local-operator"} captured ${input.stage} assisted observation.`],
+    auditTrail: [`${createdAt}: ${input.operator || "local-operator"} captured ${stage} assisted observation.`],
   };
 }
 

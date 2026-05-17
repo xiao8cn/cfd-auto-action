@@ -1953,7 +1953,7 @@ export async function attachAssistedObservation(
       status: observation.snapshotJson.manualBlockerReason ? "paused" : "passed",
       startedAt: observation.createdAt,
       endedAt: observation.createdAt,
-      detectedLabels: ["assisted-observation", `operator:${observation.operator}`],
+      detectedLabels: ["assisted-observation", `operator:${observation.operator}`, ...observation.detectedLabels],
       notes: observation.snapshotJson.operatorNotes ?? observation.snapshotJson.manualBlockerReason ?? "Assisted observation captured.",
       sensitive: observation.sensitivity !== "non-sensitive",
     };

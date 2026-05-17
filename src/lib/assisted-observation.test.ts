@@ -62,4 +62,31 @@ describe("assisted observations", () => {
     });
     expect(JSON.stringify(observation)).not.toContain("Create an individual");
   });
+
+  it("uses broker-specific deep flow hints to classify assisted page stage", () => {
+    const observation = createAssistedObservation({
+      humanTaskId: "task-3",
+      runId: "run-1",
+      brokerId: "plus500",
+      brokerName: "Plus500",
+      stage: "signup",
+      url: "https://app.plus500.com/account/questionnaire",
+      pageText: "Tell us about your trading experience, risk tolerance, employment status, and source of funds.",
+      fieldHints: ["Trading experience", "Risk tolerance"],
+      createdAt: "2026-05-17T10:10:00.000Z",
+    });
+
+    expect(observation).toMatchObject({
+      stage: "suitability",
+      sensitivity: "non-sensitive",
+      detectedLabels: expect.arrayContaining([
+        "deep-flow-stage:suitability",
+        "broker-stage:plus500:suitability",
+        "suitability-question:source of funds",
+      ]),
+      snapshotJson: {
+        suitabilityQuestions: expect.arrayContaining(["trading experience", "risk tolerance", "source of funds"]),
+      },
+    });
+  });
 });

@@ -274,7 +274,7 @@ const profiles: BrokerScriptProfile[] = [
   }),
   createCfdProfile("avatrade", "AvaTrade", {
     textMatches: ["register", "open account", "start trading"],
-    hrefIncludes: ["avatrade.com", "register", "trading-account", "open-account"],
+    hrefIncludes: ["my.avatrade.com", "register", "trading-account", "open-account"],
     hintId: "avatrade-register",
     assistedSignupHandoff: true,
   }),
@@ -355,6 +355,7 @@ function rankProfileCandidates(profile: BrokerScriptProfile, candidates: SignupC
   return profile.onboardingEntryHints
     .flatMap((hint) =>
       candidates
+        .filter((candidate) => !isDisqualifiedSignupCandidate(candidate))
         .map((candidate) => ({
           ...candidate,
           score: scoreCandidateForHint(candidate, hint),
@@ -364,6 +365,30 @@ function rankProfileCandidates(profile: BrokerScriptProfile, candidates: SignupC
         .filter((candidate) => candidate.score > 0)
     )
     .sort((a, b) => b.score - a.score);
+}
+
+function isDisqualifiedSignupCandidate(candidate: SignupCandidate) {
+  const text = candidate.text.toLowerCase();
+  const href = candidate.href.toLowerCase();
+  const haystack = `${text} ${href}`;
+
+  if (!text.trim() && isRootHref(href)) {
+    return true;
+  }
+
+  return /academy|course|education|tutorial|webinar|ebook|blog|news|review|career/.test(haystack)
+    || /partner|affiliate|introducing-broker|ib-program/.test(haystack)
+    || /what-is|how-to|learn|glossary|instrument|market-analysis/.test(haystack)
+    || /\b(forex|cfd|stock|commodity|indices|futures|options) trading\b/.test(text);
+}
+
+function isRootHref(href: string) {
+  try {
+    const url = new URL(href);
+    return url.pathname === "/" || url.pathname === "";
+  } catch {
+    return href === "/" || href === "";
+  }
 }
 
 function scoreCandidateForHint(candidate: SignupCandidate, hint: OnboardingEntryHint) {
@@ -425,7 +450,7 @@ function createDefaultSignupCandidates(
     {
       id: `${brokerId}-client-portal-register`,
       textMatches: ["register", "create account", "client portal", "secure area", "members area"],
-      hrefIncludes: [brokerId, "register", "signup", "portal", "client", "secure", "members"],
+      hrefIncludes: ["register", "signup", "portal", "client", "secure", "members"],
       stage: "signup",
     },
   ];

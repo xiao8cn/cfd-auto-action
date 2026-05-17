@@ -194,6 +194,31 @@ describe("live probe runner helpers", () => {
     expect(preflight.labels).not.toContain("defensive:kyc");
   });
 
+  it("can ignore marketing body labels for same-page signup handoff preflight", () => {
+    const preflight = classifySignupPreflight({
+      title: "Regulated broker | Forex & CFD trading | AvaTrade",
+      bodyText: "Open a corporate or demo account. Improve your trading experience with our education articles.",
+      currentUrl: "https://www.avatrade.com/",
+      fieldHints: [],
+      businessLabelScope: "field-hints-only",
+    });
+
+    expect(preflight).toMatchObject({
+      status: "reached",
+      humanTaskReason: "manual-review",
+    });
+    expect(preflight.labels).toEqual(expect.arrayContaining([
+      "signup-preflight",
+      "signup-preflight:reached",
+      "title:Regulated broker | Forex & CFD trading | AvaTrade",
+    ]));
+    expect(preflight.labels).not.toEqual(expect.arrayContaining([
+      "account-type:corporate",
+      "account-type:demo",
+      "suitability-question:trading experience",
+    ]));
+  });
+
   it("creates a profile observation step when signup preflight exposes real profile fields", () => {
     const preflight = classifySignupPreflight({
       title: "Forex Broker and CFD Provider",

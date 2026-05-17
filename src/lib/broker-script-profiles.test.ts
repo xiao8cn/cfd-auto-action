@@ -73,6 +73,37 @@ describe("broker script profiles", () => {
     });
   });
 
+  it("does not select broker education or partner links as AvaTrade signup entries", () => {
+    const candidate = selectSignupCandidateForProfile(getBrokerScriptProfile("avatrade"), [
+      {
+        text: "Start Trading Now… Quick & Dirty",
+        href: "https://academy.avatrade.com/courses/start-trading-now-quick-dirty?utm_source=avasite&utm_medium=upper_menu&utm_campaign=dropdown",
+      },
+      { text: "Become a Partner", href: "https://www.avapartner.com/register" },
+      { text: "", href: "https://www.avatrade.com/" },
+      { text: "Forex Trading", href: "https://www.avatrade.com/forex" },
+      { text: "Vanilla Options", href: "https://www.avatrade.com/forex/what-are-vanilla-options" },
+      { text: "What are CFDs", href: "https://www.avatrade.com/cfd-trading/what-are-cfds" },
+    ]);
+
+    expect(candidate).toBeUndefined();
+  });
+
+  it("still selects a real AvaTrade registration candidate when present", () => {
+    const candidate = selectSignupCandidateForProfile(getBrokerScriptProfile("avatrade"), [
+      { text: "Start Trading Now… Quick & Dirty", href: "https://academy.avatrade.com/courses/start-trading-now-quick-dirty" },
+      { text: "Become a Partner", href: "https://www.avapartner.com/register" },
+      { text: "Register", href: "https://my.avatrade.com/register" },
+    ]);
+
+    expect(candidate).toMatchObject({
+      text: "Register",
+      href: "https://my.avatrade.com/register",
+      matchedBy: "profile",
+      matchedHint: "avatrade-register",
+    });
+  });
+
   it("falls back to the generic onboarding profile for unknown brokers", () => {
     const profile = getBrokerScriptProfile("unknown-broker");
 

@@ -201,7 +201,9 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
       });
 
       if (handoffPlan) {
-        const preflight = await runSignupPreflight(page, detection.signupUrl);
+        const preflight = await runSignupPreflight(page, detection.signupUrl, {
+          businessLabelScope: detection.samePageHandoff ? "field-hints-only" : "body-and-field-hints",
+        });
         const signupStep: FlowStep = {
           ...handoffPlan.step,
           url: preflight.url,
@@ -349,7 +351,11 @@ async function createPersistedBrowserSession(
   return persistBrowserSessionFiles(session, await context.storageState());
 }
 
-async function runSignupPreflight(page: Page, signupUrl: string): Promise<SignupPreflightResult> {
+async function runSignupPreflight(
+  page: Page,
+  signupUrl: string,
+  options: { businessLabelScope?: SignupPreflightBusinessLabelScope } = {},
+): Promise<SignupPreflightResult> {
   let navigationError: string | undefined;
   await page.goto(signupUrl, { waitUntil: "domcontentloaded", timeout: 35_000 })
     .catch((err: unknown) => {
@@ -364,8 +370,11 @@ async function runSignupPreflight(page: Page, signupUrl: string): Promise<Signup
     currentUrl: page.url() || signupUrl,
     fieldHints: await extractFieldHints(page),
     navigationError,
+    businessLabelScope: options.businessLabelScope,
   });
 }
+
+type SignupPreflightBusinessLabelScope = "body-and-field-hints" | "field-hints-only";
 
 export function classifySignupPreflight(input: {
   title: string;
@@ -373,6 +382,7 @@ export function classifySignupPreflight(input: {
   currentUrl: string;
   fieldHints?: string[];
   navigationError?: string;
+  businessLabelScope?: SignupPreflightBusinessLabelScope;
 }): SignupPreflightResult {
   const blockedReason = input.navigationError
     ? undefined
@@ -389,7 +399,10 @@ export function classifySignupPreflight(input: {
     input.title ? `title:${input.title.slice(0, 80)}` : "title:unknown",
     ...(blockedReason ? [`defensive:${blockedReason}`] : []),
     ...(input.navigationError ? ["navigation-error"] : []),
-    ...businessLabelsFromPageText(input),
+    ...businessLabelsFromPageText({
+      bodyText: input.businessLabelScope === "field-hints-only" ? "" : input.bodyText,
+      fieldHints: input.fieldHints,
+    }),
   ];
 
   return {

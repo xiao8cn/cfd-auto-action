@@ -4,6 +4,7 @@ import { chromium, type BrowserContext, type Page } from "playwright";
 import {
   getBrokerScriptProfile,
   selectSignupCandidateForProfile,
+  shouldHandoffAtSignup,
   type BrokerScriptProfile,
   type MatchedSignupCandidate,
   type SignupCandidate,
@@ -131,6 +132,39 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
     }
 
     if (detection.signupUrl) {
+      const handoffPlan = buildSignupHandoffPlan({
+        profile: scriptProfile,
+        runId,
+        signupUrl: detection.signupUrl,
+        startedAt: new Date().toISOString(),
+      });
+
+      if (handoffPlan) {
+        steps.push(handoffPlan.step);
+        const task = createHumanTask(target, runId, handoffPlan.taskReason, detection.signupUrl, handoffPlan.instructions);
+        humanTasks.push(task);
+        browserSessions.push(await createPersistedBrowserSession(context, task, {
+          handoffUrl: detection.signupUrl,
+          pausedStage: "signup",
+          createdAt: task.createdAt,
+        }));
+        return {
+          run: {
+            id: runId,
+            brokerId: target.id,
+            brokerName: target.name,
+            startedAt,
+            status: "paused",
+            environment: "local-dev",
+            summary: `Signup entry discovered for assisted continuation: ${detection.signupUrl}`,
+          },
+          steps,
+          artifacts,
+          humanTasks,
+          browserSessions,
+        };
+      }
+
       steps.push({
         id: `${runId}-step-3`,
         runId,
@@ -242,6 +276,39 @@ export function selectSignupCandidate(candidates: SignupCandidate[], profile = g
   return match ? { text: match.text, href: match.href } : undefined;
 }
 
+export function buildSignupHandoffPlan({
+  profile,
+  runId,
+  signupUrl,
+  startedAt,
+}: {
+  profile: BrokerScriptProfile;
+  runId: string;
+  signupUrl: string;
+  startedAt: string;
+}): { step: FlowStep; taskReason: HumanTask["reason"]; instructions: string } | undefined {
+  if (!shouldHandoffAtSignup(profile)) {
+    return undefined;
+  }
+
+  return {
+    step: {
+      id: `${runId}-step-3`,
+      runId,
+      stage: "signup",
+      url: signupUrl,
+      status: "paused",
+      startedAt,
+      detectedLabels: ["signup-entry", "assisted-signup-handoff", `script-profile:${profile.id}`],
+      notes: "Signup entry was discovered. Operator must continue in the same browser session; no account details are submitted automatically.",
+      sensitive: false,
+    },
+    taskReason: "manual-review",
+    instructions:
+      "Continue from the discovered signup entry in the same browser session. Complete only authorized test-account steps and stop at defensive verification, email, MFA, KYC, POA, or liveness checkpoints.",
+  };
+}
+
 export function detectDefensiveCheckpoint(content: string): HumanTask["reason"] | undefined {
   const lowerText = content.toLowerCase();
 
@@ -298,6 +365,7 @@ function createHumanTask(
   runId: string,
   reason: HumanTask["reason"],
   url: string,
+  instructions?: string,
 ): HumanTask {
   return {
     id: `task-${runId}-1`,
@@ -306,7 +374,7 @@ function createHumanTask(
     brokerName: target.name,
     reason,
     browserSessionRef: `pw-session-${runId}`,
-    instructions:
+    instructions: instructions ??
       reason === "manual-review"
         ? "Review the captured official-site artifact and add a broker-specific signup selector or URL."
         : "Complete the defensive verification manually in an authorized browser session. Do not use bypass or CAPTCHA-solving services.",

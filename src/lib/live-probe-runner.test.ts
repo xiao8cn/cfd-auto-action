@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getBrokerScriptProfile } from "@/lib/broker-script-profiles";
-import { detectDefensiveCheckpoint, selectSignupCandidate } from "@/lib/live-probe-runner";
+import { buildSignupHandoffPlan, detectDefensiveCheckpoint, selectSignupCandidate } from "@/lib/live-probe-runner";
 
 describe("live probe runner helpers", () => {
   it("selects account-opening links from page candidates", () => {
@@ -49,6 +49,25 @@ describe("live probe runner helpers", () => {
     );
 
     expect(candidate?.href).toBe("https://app.plus500.com/register");
+  });
+
+  it("builds an assisted signup handoff plan for priority broker profiles", () => {
+    const profile = getBrokerScriptProfile("plus500");
+    const plan = buildSignupHandoffPlan({
+      profile,
+      runId: "run-plus500-1",
+      signupUrl: "https://app.plus500.com/register",
+      startedAt: "2026-05-17T10:00:00.000Z",
+    });
+
+    expect(plan?.step).toMatchObject({
+      id: "run-plus500-1-step-3",
+      stage: "signup",
+      status: "paused",
+      url: "https://app.plus500.com/register",
+    });
+    expect(plan?.taskReason).toBe("manual-review");
+    expect(plan?.instructions).toContain("same browser session");
   });
 
   it.each([

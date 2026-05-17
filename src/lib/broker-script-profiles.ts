@@ -27,6 +27,7 @@ export type BrokerScriptProfile = {
   defensiveCheckpoints: HumanTaskReason[];
   assistedStages: FlowStage[];
   sensitiveStages: FlowStage[];
+  assistedSignupHandoff: boolean;
   disallowedActions: string[];
   operatorGuidance: string[];
 };
@@ -55,6 +56,7 @@ const genericProfile: BrokerScriptProfile = {
   defensiveCheckpoints,
   assistedStages,
   sensitiveStages,
+  assistedSignupHandoff: false,
   disallowedActions,
   operatorGuidance: [
     "Pause when defensive verification or identity collection appears.",
@@ -116,11 +118,13 @@ const profiles: BrokerScriptProfile[] = [
     textMatches: ["join now", "sign up", "start investing", "trade now"],
     hrefIncludes: ["etoro.com", "signup", "join", "register"],
     hintId: "etoro-join-now",
+    assistedSignupHandoff: true,
   }),
   createCfdProfile("avatrade", "AvaTrade", {
     textMatches: ["register", "open account", "start trading"],
     hrefIncludes: ["avatrade.com", "register", "trading-account", "open-account"],
     hintId: "avatrade-register",
+    assistedSignupHandoff: true,
   }),
   createCfdProfile("activtrades", "ActivTrades", {
     textMatches: ["open account", "start trading", "register"],
@@ -131,6 +135,7 @@ const profiles: BrokerScriptProfile[] = [
     hrefIncludes: ["axi.com", "open-account", "register"],
   }),
   createCfdProfile("plus500", "Plus500", {
+    assistedSignupHandoff: true,
     candidates: [
       {
         id: "plus500-start-trading",
@@ -174,6 +179,10 @@ export function selectSignupCandidateForProfile(
     : undefined;
 }
 
+export function shouldHandoffAtSignup(profile: BrokerScriptProfile) {
+  return profile.assistedSignupHandoff;
+}
+
 function findProfileCandidate(profile: BrokerScriptProfile, candidates: SignupCandidate[]) {
   for (const hint of profile.onboardingEntryHints) {
     const match = candidates
@@ -208,6 +217,7 @@ function createCfdProfile(
     hrefIncludes?: string[];
     hintId?: string;
     candidates?: OnboardingEntryHint[];
+    assistedSignupHandoff?: boolean;
   },
 ): BrokerScriptProfile {
   const signupCandidates = hint.candidates ?? [
@@ -226,5 +236,12 @@ function createCfdProfile(
     name: `${brokerName} CFD onboarding profile`,
     signupCandidates,
     onboardingEntryHints: signupCandidates,
+    assistedSignupHandoff: Boolean(hint.assistedSignupHandoff),
+    operatorGuidance: hint.assistedSignupHandoff
+      ? [
+          ...genericProfile.operatorGuidance,
+          "When the signup entry is found, pause for an authorized operator to continue in the same browser session.",
+        ]
+      : genericProfile.operatorGuidance,
   };
 }

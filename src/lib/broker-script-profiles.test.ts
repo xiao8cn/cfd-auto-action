@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   getBrokerScriptProfile,
   selectSignupCandidateForProfile,
+  shouldHandoffAtSignup,
 } from "@/lib/broker-script-profiles";
 
 describe("broker script profiles", () => {
@@ -87,5 +88,12 @@ describe("broker script profiles", () => {
     expect(profile.signupCandidates.length).toBeGreaterThanOrEqual(2);
     expect(profile.defensiveCheckpoints).toContain("email");
     expect(profile.assistedStages).toEqual(expect.arrayContaining(["kyc", "poa", "deposit-gate"]));
+  });
+
+  it.each(["plus500", "avatrade", "etoro"])("%s starts real assisted flow handoff at signup", (brokerId) => {
+    const profile = getBrokerScriptProfile(brokerId);
+
+    expect(shouldHandoffAtSignup(profile)).toBe(true);
+    expect(profile.operatorGuidance.join(" ").toLowerCase()).toContain("same browser session");
   });
 });

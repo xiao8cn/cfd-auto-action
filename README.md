@@ -70,6 +70,14 @@ Failed queue items are retried with exponential backoff through `next_run_at`. `
 
 Each worker pass writes a `runner_worker_executions` audit row with trigger source, selected queue items, summary counts, and error state. Queue items can be requeued, retried immediately, or cancelled through the Batch Runs controls or `PATCH /api/run-queue/:id`.
 
+For single-broker real calibration runs, use the live-probe runner:
+
+```bash
+npm run runner:live-probe -- plus500
+```
+
+You can pass multiple broker ids, for example `npm run runner:live-probe -- plus500 fusion-markets`. The command persists the run, prints run/task/browser-session summaries, and points the operator to `/tasks` or `/runs/<runId>` for same-session handoff. It still stops at Cloudflare, CAPTCHA, slider, email, MFA, liveness, KYC, and POA checkpoints; close the takeover to generate an observation draft, then save that draft as assisted observation evidence.
+
 ## Scheduled batches
 
 Scheduled batch creation is safe to call from a local cron job:

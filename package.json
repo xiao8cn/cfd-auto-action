@@ -10,6 +10,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "runner:mock": "tsx src/runner/mock-run.ts",
+    "runner:live-probe": "tsx src/runner/live-probe.ts",
     "worker": "tsx src/runner/worker.ts",
     "worker:once": "RUNNER_WORKER_ONCE=1 tsx src/runner/worker.ts",
     "playwright:install": "playwright install chromium"

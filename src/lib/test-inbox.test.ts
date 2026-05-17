@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   createTestInboxEvidence,
   extractVerificationEvidence,
+  parseTestInboxJsonl,
+  selectMessageForEmailTask,
 } from "@/lib/test-inbox";
 import type { HumanTask } from "@/lib/types";
 
@@ -74,6 +76,34 @@ describe("test inbox parser", () => {
         },
       }),
     ).toThrow("Test inbox evidence can only be attached to email verification tasks");
+  });
+
+  it("parses authorized JSONL mailbox exports and selects the newest matching broker verification message", () => {
+    const messages = parseTestInboxJsonl([
+      JSON.stringify({
+        subject: "General market update",
+        text: "No verification here.",
+        html: "",
+        receivedAt: "2026-05-17T08:00:00.000Z",
+      }),
+      JSON.stringify({
+        subject: "Verify your Plus500 account",
+        text: "Code 123456. Continue at https://plus500.test/verify?token=old",
+        html: "",
+        receivedAt: "2026-05-17T09:00:00.000Z",
+      }),
+      JSON.stringify({
+        subject: "Plus500 email verification",
+        text: "Use code 654321 or open https://plus500.test/verify?token=new",
+        html: "",
+        receivedAt: "2026-05-17T10:00:00.000Z",
+      }),
+    ].join("\n"));
+
+    expect(selectMessageForEmailTask(task("email"), messages)).toMatchObject({
+      subject: "Plus500 email verification",
+      text: expect.stringContaining("654321"),
+    });
   });
 });
 

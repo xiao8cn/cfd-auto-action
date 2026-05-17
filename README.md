@@ -58,6 +58,10 @@ Each worker pass writes a `runner_worker_executions` audit row with trigger sour
 
 When a live probe pauses for an operator, the Run Detail human task panel can capture structured assisted-flow observations from the same browser session. Observations store stage, URL, requirement labels, document labels, blocker reason, and notes. They do not store entered field values, identity numbers, document contents, or uploaded files. KYC and POA observations are treated as redacted/sensitive metadata while raw screenshot policy remains controlled separately for authorized test runs.
 
+## Test inbox assistance
+
+Email verification remains a human-assisted checkpoint. For authorized test inboxes, set `TEST_INBOX_JSONL` to a local/内网 JSONL mailbox export. Each line should be a JSON object with `subject`, `text`, `html`, and optional `receivedAt`/`from`. The Run Detail email task can import the newest matching broker verification message, extract code/link evidence, and store only redacted preview metadata.
+
 ## Safety boundary
 
 The runner does not bypass Cloudflare, CAPTCHA, sliders, MFA, email verification, liveness checks, KYC, or POA gates. Those events create human tasks and audit entries.

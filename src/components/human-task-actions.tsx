@@ -53,6 +53,16 @@ export function HumanTaskActions({
     window.location.reload();
   }
 
+  async function importInboxEvidence() {
+    setBusy(true);
+    await fetch(`/api/human-tasks/${taskId}/inbox-evidence/import`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ operator: "local-operator" }),
+    });
+    window.location.reload();
+  }
+
   async function saveAssistedObservation() {
     setBusy(true);
     await fetch(`/api/human-tasks/${taskId}/assisted-observation`, {
@@ -99,6 +109,15 @@ export function HumanTaskActions({
           >
             <MailCheck size={15} />
             {t("tasks.saveInboxEvidence")}
+          </button>
+          <button
+            className="button compact secondary"
+            onClick={importInboxEvidence}
+            disabled={busy}
+            title={t("tasks.importInboxEvidence")}
+          >
+            <MailCheck size={15} />
+            {t("tasks.importInboxEvidence")}
           </button>
         </div>
       ) : null}

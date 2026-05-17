@@ -81,6 +81,8 @@ import { createSourceChangeRecords } from "@/lib/source-change";
 import { createSourceChangeBatchInput } from "@/lib/source-refresh";
 import {
   createTestInboxEvidence,
+  parseTestInboxJsonl,
+  selectMessageForEmailTask,
   type TestInboxMessage,
 } from "@/lib/test-inbox";
 import { createVisualDiffSummaries } from "@/lib/visual-diff-summary";
@@ -1508,6 +1510,53 @@ export async function attachTestInboxEvidence(
     return dbRowToTestInboxEvidence(insertedRows[0]);
   } catch (err) {
     throw new Error(`attachTestInboxEvidence failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+export type TestInboxImportResult =
+  | { status: "imported"; evidence: TestInboxEvidence }
+  | { status: "task-not-found" }
+  | { status: "no-source"; sourcePath?: string }
+  | { status: "no-match"; sourcePath: string };
+
+export async function importTestInboxEvidenceForTask(
+  humanTaskId: string,
+  input: {
+    operator?: string;
+    sourcePath?: string;
+  } = {},
+): Promise<TestInboxImportResult> {
+  const sql = getDb();
+  try {
+    await ensureSchema(sql);
+    const taskRows = await sql`select * from human_tasks where id = ${humanTaskId}`;
+    if (taskRows.length === 0) {
+      return { status: "task-not-found" };
+    }
+
+    const sourcePath = input.sourcePath || process.env.TEST_INBOX_JSONL;
+    if (!sourcePath) {
+      return { status: "no-source" };
+    }
+
+    const task = dbRowToHumanTask(taskRows[0]);
+    const messages = parseTestInboxJsonl(await fs.readFile(sourcePath, "utf8"));
+    const message = selectMessageForEmailTask(task, messages);
+    if (!message) {
+      return { status: "no-match", sourcePath };
+    }
+
+    const evidence = await attachTestInboxEvidence(humanTaskId, {
+      operator: input.operator,
+      message,
+    });
+    if (!evidence) {
+      return { status: "task-not-found" };
+    }
+
+    return { status: "imported", evidence };
+  } catch (err) {
+    throw new Error(`importTestInboxEvidenceForTask failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 

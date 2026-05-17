@@ -4,6 +4,8 @@ export type TestInboxMessage = {
   subject: string;
   text: string;
   html: string;
+  receivedAt?: string;
+  from?: string;
 };
 
 export type VerificationEvidence = {
@@ -19,6 +21,45 @@ export function extractVerificationEvidence(message: TestInboxMessage): Verifica
   )];
 
   return code ? { code, links } : { links };
+}
+
+export function parseTestInboxJsonl(content: string): TestInboxMessage[] {
+  return content
+    .split(/\r?\n/g)
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as Partial<TestInboxMessage>)
+    .map((message) => ({
+      subject: String(message.subject ?? ""),
+      text: String(message.text ?? ""),
+      html: String(message.html ?? ""),
+      receivedAt: message.receivedAt ? String(message.receivedAt) : undefined,
+      from: message.from ? String(message.from) : undefined,
+    }))
+    .filter((message) => message.subject || message.text || message.html);
+}
+
+export function selectMessageForEmailTask(
+  task: HumanTask,
+  messages: TestInboxMessage[],
+): TestInboxMessage | undefined {
+  if (task.reason !== "email") {
+    return undefined;
+  }
+
+  const brokerTokens = [
+    task.brokerId,
+    task.brokerName,
+    ...task.brokerName.split(/\s+/g),
+  ].map((token) => token.toLowerCase()).filter(Boolean);
+
+  return messages
+    .filter((message) => {
+      const content = `${message.subject}\n${message.text}\n${message.html}`.toLowerCase();
+      const evidence = extractVerificationEvidence(message);
+      return (evidence.code || evidence.links.length > 0) && brokerTokens.some((token) => content.includes(token));
+    })
+    .sort((left, right) => (right.receivedAt ?? "").localeCompare(left.receivedAt ?? ""))[0];
 }
 
 export function createTestInboxEvidence(input: {

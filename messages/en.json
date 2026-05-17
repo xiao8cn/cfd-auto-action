@@ -180,6 +180,7 @@
     "emailSubjectPlaceholder": "Authorized test email subject",
     "emailBodyPlaceholder": "Paste authorized test email body",
     "saveInboxEvidence": "Save inbox evidence",
+    "importInboxEvidence": "Import mailbox evidence",
     "inboxEvidence": "Inbox evidence",
     "evidenceLinks": "Links",
     "evidenceCodeDetected": "Code detected",

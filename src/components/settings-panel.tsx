@@ -6,6 +6,8 @@ import { RotateCcw, Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+type SettingsResponsePatch = Partial<AutomationSettings> | undefined;
+
 export function SettingsPanel({
   settings,
   schedulerExecutions,
@@ -58,13 +60,14 @@ export function SettingsPanel({
         return;
       }
 
-      setRetentionDays(payload.settings.artifactRetentionDays);
-      setDefaultRunMode(payload.settings.defaultRunMode === "live-probe" ? "live-probe" : "mock");
-      setTestPersonaRef(payload.settings.testPersonaRef);
-      setCredentialVaultRef(payload.settings.credentialVaultRef);
-      setScheduleEnabled(payload.settings.scheduleEnabled);
-      setScheduleCron(payload.settings.scheduleCron);
-      setSensitiveArtifactPolicy(payload.settings.sensitiveArtifactPolicy);
+      const nextSettings = payload.settings as SettingsResponsePatch;
+      setRetentionDays(typeof nextSettings?.artifactRetentionDays === "number" ? nextSettings.artifactRetentionDays : retentionDays);
+      setDefaultRunMode(nextSettings?.defaultRunMode === "live-probe" || nextSettings?.defaultRunMode === "mock" ? nextSettings.defaultRunMode : defaultRunMode);
+      setTestPersonaRef(typeof nextSettings?.testPersonaRef === "string" ? nextSettings.testPersonaRef : testPersonaRef);
+      setCredentialVaultRef(typeof nextSettings?.credentialVaultRef === "string" ? nextSettings.credentialVaultRef : credentialVaultRef);
+      setScheduleEnabled(typeof nextSettings?.scheduleEnabled === "boolean" ? nextSettings.scheduleEnabled : scheduleEnabled);
+      setScheduleCron(typeof nextSettings?.scheduleCron === "string" ? nextSettings.scheduleCron : scheduleCron);
+      setSensitiveArtifactPolicy(isSensitiveArtifactPolicy(nextSettings?.sensitiveArtifactPolicy) ? nextSettings.sensitiveArtifactPolicy : sensitiveArtifactPolicy);
       setMessage(t("settings.saved"));
     } finally {
       setBusy(false);
@@ -240,4 +243,8 @@ export function SettingsPanel({
       </div>
     </div>
   );
+}
+
+function isSensitiveArtifactPolicy(value: unknown): value is AutomationSettings["sensitiveArtifactPolicy"] {
+  return value === "allow-raw-test-only" || value === "skip-raw" || value === "redacted-only";
 }

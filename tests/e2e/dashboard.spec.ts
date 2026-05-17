@@ -162,6 +162,13 @@ test("manual batch creation sends selected broker ids only", async ({ page, cont
 test("settings save sends selected default run mode", async ({ page, context }) => {
   await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
   let submittedDefaultRunMode: string | undefined;
+  const controlledInputWarnings: string[] = [];
+  page.on("console", (message) => {
+    const text = message.text();
+    if (text.includes("controlled input")) {
+      controlledInputWarnings.push(text);
+    }
+  });
 
   await page.route("**/api/settings", async (route) => {
     if (route.request().method() === "PATCH") {
@@ -194,6 +201,7 @@ test("settings save sends selected default run mode", async ({ page, context }) 
   await page.getByRole("button", { name: "Save settings" }).click();
 
   await expect.poll(() => submittedDefaultRunMode).toBe("live-probe");
+  expect(controlledInputWarnings).toEqual([]);
 });
 
 test("settings save sends edited schedule expression", async ({ page, context }) => {

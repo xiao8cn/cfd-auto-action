@@ -11,6 +11,7 @@ import {
   type SignupCandidate,
 } from "@/lib/broker-script-profiles";
 import { storeArtifactFile } from "@/lib/artifact-storage";
+import { businessLabelsFromPageText } from "@/lib/business-labels";
 import { createBrowserSessionForTask } from "@/lib/browser-session";
 import { persistBrowserSessionFiles } from "@/lib/browser-session-files";
 import { createArtifactPolicy } from "@/lib/privacy";
@@ -376,7 +377,7 @@ export function classifySignupPreflight(input: {
     input.title ? `title:${input.title.slice(0, 80)}` : "title:unknown",
     ...(blockedReason ? [`defensive:${blockedReason}`] : []),
     ...(input.navigationError ? ["navigation-error"] : []),
-    ...businessLabelsForSignupPreflight(input),
+    ...businessLabelsFromPageText(input),
   ];
 
   return {
@@ -432,162 +433,6 @@ async function extractFieldHints(page: Page): Promise<string[]> {
       return hints.slice(0, 40);
     })
     .catch(() => []);
-}
-
-function businessLabelsForSignupPreflight(input: { bodyText: string; fieldHints?: string[] }) {
-  const labels = new Set<string>();
-  const text = normalizeComparableText(input.bodyText);
-
-  for (const hint of input.fieldHints ?? []) {
-    const field = normalizeFieldHint(hint);
-    if (!field) {
-      continue;
-    }
-    const prefix = /\boptional\b|\(optional\)|not required/i.test(hint) ? "optional-field" : "required-field";
-    labels.add(`${prefix}:${field}`);
-  }
-
-  for (const [field, pattern] of commonFieldPatterns) {
-    if (pattern.test(text) && !hasFieldLabel(labels, field)) {
-      labels.add(`required-field:${field}`);
-    }
-  }
-
-  addTextMatches(labels, "account-type", text, [
-    ["individual", /\bindividual\b/],
-    ["professional", /\bprofessional\b/],
-    ["retail", /\bretail\b/],
-    ["corporate", /\bcorporate\b|\bcompany account\b/],
-    ["demo", /\bdemo\b/],
-  ]);
-  addTextMatches(labels, "suitability-question", text, [
-    ["trading experience", /\btrading experience\b|\bexperience trading\b/],
-    ["risk tolerance", /\brisk tolerance\b|\brisk appetite\b/],
-    ["employment status", /\bemployment status\b|\bemployment\b/],
-    ["source of funds", /\bsource of funds\b|\bfunding source\b/],
-    ["income", /\bincome\b|\bannual earnings\b/],
-    ["net worth", /\bnet worth\b|\bfinancial assets\b/],
-  ]);
-  addTextMatches(labels, "document-requested", text, [
-    ["passport", /\bpassport\b/],
-    ["national id", /\bnational id\b|\bnational identity\b/],
-    ["driver license", /\bdriver'?s licence\b|\bdriver'?s license\b/],
-    ["government identity document", /\bgovernment identity document\b|\bidentity document\b|\bproof of identity\b/],
-    ["proof of address", /\bproof of address\b|\baddress verification\b/],
-    ["utility bill", /\butility bill\b/],
-    ["bank statement", /\bbank statement\b/],
-  ]);
-
-  const depositGate = classifyDepositGate(text);
-  if (depositGate) {
-    labels.add(`deposit-gate:${depositGate}`);
-  }
-
-  for (const country of detectCountryRestrictions(input.bodyText)) {
-    labels.add(`country-restriction:${country}`);
-  }
-
-  return [...labels].sort();
-}
-
-const commonFieldPatterns: Array<[string, RegExp]> = [
-  ["email", /\bemail address\b|\bemail\b/],
-  ["password", /\bpassword\b/],
-  ["country of residence", /\bcountry of residence\b|\bresidence country\b/],
-  ["phone number", /\bphone number\b|\bmobile number\b|\btelephone\b/],
-];
-
-function normalizeFieldHint(value: string) {
-  const normalized = normalizeComparableText(value)
-    .replace(/\*/g, "")
-    .replace(/\b(required|optional|enter|your|select|choose|please)\b/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-
-  if (!normalized) {
-    return undefined;
-  }
-  if (/\bemail\b/.test(normalized)) {
-    return "email";
-  }
-  if (/\bpassword\b/.test(normalized)) {
-    return "password";
-  }
-  if (/\bcountry of residence\b|\bresidence country\b/.test(normalized)) {
-    return "country of residence";
-  }
-  if (/\bcountry\b/.test(normalized)) {
-    return "country";
-  }
-  if (/\bphone\b|\bmobile\b|\btelephone\b/.test(normalized)) {
-    return "phone number";
-  }
-  if (/\bfirst name\b/.test(normalized)) {
-    return "first name";
-  }
-  if (/\blast name\b/.test(normalized)) {
-    return "last name";
-  }
-  if (/\bdate of birth\b|\bbirth date\b|\bdob\b/.test(normalized)) {
-    return "date of birth";
-  }
-  return normalized.length <= 80 ? normalized : undefined;
-}
-
-function normalizeComparableText(value: string) {
-  return value.toLowerCase().replace(/\s+/g, " ").trim();
-}
-
-function hasFieldLabel(labels: Set<string>, field: string) {
-  return labels.has(`required-field:${field}`) || labels.has(`optional-field:${field}`);
-}
-
-function addTextMatches(
-  labels: Set<string>,
-  prefix: string,
-  text: string,
-  rules: Array<[string, RegExp]>,
-) {
-  for (const [label, pattern] of rules) {
-    if (pattern.test(text)) {
-      labels.add(`${prefix}:${label}`);
-    }
-  }
-}
-
-function classifyDepositGate(text: string) {
-  if (!/\bdeposit\b|\bfund your account\b|\bmake a payment\b/.test(text)) {
-    return undefined;
-  }
-  if (/\bafter\b.{0,80}\bproof of address\b|\bproof of address\b.{0,80}\bbefore\b.{0,30}\bdeposit\b/.test(text)) {
-    return "after-poa";
-  }
-  if (/\bafter\b.{0,80}\b(kyc|verification|verify your identity)\b|\b(kyc|verification|verify your identity)\b.{0,80}\bbefore\b.{0,30}\bdeposit\b/.test(text)) {
-    return "after-kyc";
-  }
-  if (/\bbefore\b.{0,80}\b(kyc|verification|verify your identity)\b|\bdeposit\b.{0,80}\bbefore\b.{0,30}\b(kyc|verification)\b/.test(text)) {
-    return "before-kyc";
-  }
-  return "unknown";
-}
-
-function detectCountryRestrictions(bodyText: string) {
-  const restrictions = new Set<string>();
-  const text = bodyText.replace(/\s+/g, " ");
-  const rules: Array<[string, RegExp]> = [
-    ["United States", /\b(?:not available in|not available to|not offered in|does not accept.*from)\s+(?:the\s+)?(?:United States|U\.S\.|US)\b/i],
-    ["United States", /\b(?:United States|U\.S\.|US)\s+residents?\s+(?:are\s+)?(?:not accepted|not eligible|restricted)\b/i],
-    ["Canada", /\b(?:not available in|not available to|not offered in|does not accept.*from)\s+Canada\b/i],
-    ["Australia", /\b(?:not available in|not available to|not offered in|does not accept.*from)\s+Australia\b/i],
-    ["United Kingdom", /\b(?:not available in|not available to|not offered in|does not accept.*from)\s+(?:the\s+)?United Kingdom\b/i],
-  ];
-
-  for (const [country, pattern] of rules) {
-    if (pattern.test(text)) {
-      restrictions.add(country);
-    }
-  }
-  return [...restrictions].sort();
 }
 
 export async function detectOnboardingSignals(page: Page, profile = getBrokerScriptProfile("generic")): Promise<ProbeDetection> {

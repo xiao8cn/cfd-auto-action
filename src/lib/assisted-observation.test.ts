@@ -31,4 +31,35 @@ describe("assisted observations", () => {
     });
     expect(JSON.stringify(observation.snapshotJson)).not.toContain("passport number");
   });
+
+  it("derives structured requirements from assisted page text without storing the raw text", () => {
+    const observation = createAssistedObservation({
+      humanTaskId: "task-2",
+      runId: "run-1",
+      brokerId: "plus500",
+      brokerName: "Plus500",
+      stage: "profile",
+      url: "https://app.plus500.com/profile",
+      pageText: [
+        "Create an individual or professional account.",
+        "Suitability questions include trading experience and risk tolerance.",
+        "Upload passport and proof of address before deposit.",
+      ].join(" "),
+      fieldHints: ["First name", "Last name", "Date of birth", "Phone number optional"],
+      requiredFields: ["Country of residence"],
+      operatorNotes: "Observed schema only.",
+      createdAt: "2026-05-17T10:05:00.000Z",
+    });
+
+    expect(observation.snapshotJson).toMatchObject({
+      requiredFields: expect.arrayContaining(["country of residence", "date of birth", "first name", "last name"]),
+      optionalFields: ["phone number"],
+      accountTypeOptions: ["individual", "professional"],
+      suitabilityQuestions: ["risk tolerance", "trading experience"],
+      documentsRequested: ["passport", "proof of address"],
+      depositGateState: "after-poa",
+      operatorNotes: "Observed schema only.",
+    });
+    expect(JSON.stringify(observation)).not.toContain("Create an individual");
+  });
 });

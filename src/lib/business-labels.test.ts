@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { businessSnapshotFromLabels } from "@/lib/business-labels";
+import { businessLabelsFromPageText, businessSnapshotFromLabels } from "@/lib/business-labels";
 
 describe("business label snapshots", () => {
   it("maps live probe business labels into structured snapshot fields", () => {
@@ -27,6 +27,33 @@ describe("business label snapshots", () => {
       depositGateState: "after-kyc",
       manualBlockerReason: "Operator continuation required.",
     });
+  });
+
+  it("extracts labels from non-sensitive observed page text and field hints", () => {
+    expect(
+      businessLabelsFromPageText({
+        bodyText: [
+          "Choose an individual or professional account.",
+          "Suitability covers trading experience and employment status.",
+          "Upload a passport and proof of address.",
+          "Deposit is available after KYC verification. US residents are not accepted.",
+        ].join(" "),
+        fieldHints: ["First name", "Last name", "Date of birth", "Phone number optional"],
+      }),
+    ).toEqual(expect.arrayContaining([
+      "required-field:first name",
+      "required-field:last name",
+      "required-field:date of birth",
+      "optional-field:phone number",
+      "account-type:individual",
+      "account-type:professional",
+      "suitability-question:trading experience",
+      "suitability-question:employment status",
+      "document-requested:passport",
+      "document-requested:proof of address",
+      "deposit-gate:after-kyc",
+      "country-restriction:United States",
+    ]));
   });
 
   it("ignores non-business labels and invalid deposit gate values", () => {

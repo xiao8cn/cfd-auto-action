@@ -29,7 +29,9 @@ export function HumanTaskActions({
   const [observationStage, setObservationStage] = useState<FlowStage>("signup");
   const [observationUrl, setObservationUrl] = useState("");
   const [requiredFields, setRequiredFields] = useState("");
+  const [fieldHints, setFieldHints] = useState("");
   const [documentsRequested, setDocumentsRequested] = useState("");
+  const [pageText, setPageText] = useState("");
   const [manualBlockerReason, setManualBlockerReason] = useState("");
   const [operatorNotes, setOperatorNotes] = useState("");
 
@@ -83,7 +85,9 @@ export function HumanTaskActions({
         stage: observationStage,
         url: observationUrl,
         requiredFields: csv(requiredFields),
+        fieldHints: csv(fieldHints),
         documentsRequested: csv(documentsRequested),
+        pageText,
         manualBlockerReason,
         operatorNotes,
       }),
@@ -194,9 +198,21 @@ export function HumanTaskActions({
         />
         <input
           className="text-input"
+          value={fieldHints}
+          onChange={(event) => setFieldHints(event.target.value)}
+          placeholder={t("tasks.fieldHintsPlaceholder")}
+        />
+        <input
+          className="text-input"
           value={documentsRequested}
           onChange={(event) => setDocumentsRequested(event.target.value)}
           placeholder={t("tasks.documentsRequestedPlaceholder")}
+        />
+        <textarea
+          className="note-input"
+          value={pageText}
+          onChange={(event) => setPageText(event.target.value)}
+          placeholder={t("tasks.pageTextObservationPlaceholder")}
         />
         <input
           className="text-input"

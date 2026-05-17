@@ -15,6 +15,8 @@ const bodySchema = z.object({
   accountTypeOptions: listSchema,
   suitabilityQuestions: listSchema,
   depositGateState: z.enum(["not-reached", "before-kyc", "after-kyc", "after-poa", "unknown"]).optional(),
+  pageText: z.string().trim().optional(),
+  fieldHints: listSchema,
   manualBlockerReason: z.string().trim().optional(),
   operatorNotes: z.string().trim().optional(),
 });

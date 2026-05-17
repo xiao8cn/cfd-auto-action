@@ -211,7 +211,9 @@
     "saveAssistedObservation": "Save assisted observation",
     "observationUrlPlaceholder": "Current broker page URL",
     "requiredFieldsPlaceholder": "Required fields, comma separated",
+    "fieldHintsPlaceholder": "Observed field labels/placeholders, comma separated",
     "documentsRequestedPlaceholder": "Documents requested, comma separated",
+    "pageTextObservationPlaceholder": "Paste non-sensitive page requirement text for schema extraction",
     "manualBlockerPlaceholder": "Manual blocker reason",
     "operatorObservationPlaceholder": "Structured observation notes; do not enter field values",
     "observationTemplate": "Observation template"

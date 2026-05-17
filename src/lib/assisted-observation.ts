@@ -1,4 +1,5 @@
 import type { BusinessSnapshotJson, BusinessSnapshotSensitivity, FlowStage } from "@/lib/types";
+import { businessLabelsFromPageText, businessSnapshotFromLabels } from "@/lib/business-labels";
 
 export type AssistedObservationInput = {
   humanTaskId: string;
@@ -14,6 +15,8 @@ export type AssistedObservationInput = {
   accountTypeOptions?: string[];
   suitabilityQuestions?: string[];
   depositGateState?: BusinessSnapshotJson["depositGateState"];
+  pageText?: string;
+  fieldHints?: string[];
   manualBlockerReason?: string;
   operatorNotes?: string;
   operator?: string;
@@ -40,7 +43,13 @@ const sensitiveStages = new Set<FlowStage>(["kyc", "poa"]);
 export function createAssistedObservation(input: AssistedObservationInput): AssistedObservation {
   const createdAt = input.createdAt ?? new Date().toISOString();
   const sensitive = sensitiveStages.has(input.stage);
-  const snapshotJson: BusinessSnapshotJson = {
+  const inferredSnapshot = businessSnapshotFromLabels(
+    businessLabelsFromPageText({
+      bodyText: input.pageText ?? "",
+      fieldHints: input.fieldHints,
+    }),
+  );
+  const manualSnapshot: BusinessSnapshotJson = {
     requiredFields: normalizeList(input.requiredFields),
     optionalFields: normalizeList(input.optionalFields),
     documentsRequested: normalizeList(input.documentsRequested),
@@ -51,6 +60,7 @@ export function createAssistedObservation(input: AssistedObservationInput): Assi
     manualBlockerReason: cleanText(input.manualBlockerReason),
     operatorNotes: sensitive && input.operatorNotes ? "Sensitive operator notes redacted." : cleanText(input.operatorNotes),
   };
+  const snapshotJson = mergeSnapshots(inferredSnapshot, manualSnapshot);
 
   removeEmpty(snapshotJson);
 
@@ -78,6 +88,25 @@ function normalizeList(values?: string[]) {
 function cleanText(value?: string) {
   const trimmed = value?.trim();
   return trimmed ? trimmed : undefined;
+}
+
+function mergeSnapshots(inferred: BusinessSnapshotJson, manual: BusinessSnapshotJson): BusinessSnapshotJson {
+  return {
+    requiredFields: mergeLists(inferred.requiredFields, manual.requiredFields),
+    optionalFields: mergeLists(inferred.optionalFields, manual.optionalFields),
+    documentsRequested: mergeLists(inferred.documentsRequested, manual.documentsRequested),
+    countryRestrictions: mergeLists(inferred.countryRestrictions, manual.countryRestrictions),
+    accountTypeOptions: mergeLists(inferred.accountTypeOptions, manual.accountTypeOptions),
+    suitabilityQuestions: mergeLists(inferred.suitabilityQuestions, manual.suitabilityQuestions),
+    depositGateState: manual.depositGateState ?? inferred.depositGateState,
+    manualBlockerReason: manual.manualBlockerReason ?? inferred.manualBlockerReason,
+    operatorNotes: manual.operatorNotes ?? inferred.operatorNotes,
+  };
+}
+
+function mergeLists(...lists: Array<string[] | undefined>) {
+  const values = [...new Set(lists.flatMap((list) => list ?? []).map((value) => value.trim().toLowerCase()).filter(Boolean))];
+  return values.length > 0 ? values : undefined;
 }
 
 function removeEmpty(snapshot: BusinessSnapshotJson) {

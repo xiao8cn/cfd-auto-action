@@ -211,7 +211,9 @@
     "saveAssistedObservation": "保存人工观察",
     "observationUrlPlaceholder": "当前 broker 页面 URL",
     "requiredFieldsPlaceholder": "必填字段，逗号分隔",
+    "fieldHintsPlaceholder": "观察到的字段标签/占位文案，逗号分隔",
     "documentsRequestedPlaceholder": "要求文件，逗号分隔",
+    "pageTextObservationPlaceholder": "粘贴非敏感页面要求文案，用于提取结构化 schema",
     "manualBlockerPlaceholder": "人工阻塞原因",
     "operatorObservationPlaceholder": "结构化观察备注；不要填写真实字段值",
     "observationTemplate": "观察模板"

@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  BrowserSessionLifecycleError,
   closeBrowserSessionTakeover,
   getBrowserSessionTakeoverStatus,
   prepareBrowserSessionOpen,
@@ -34,13 +35,81 @@ describe("browser session takeover", () => {
       auditTrail: [],
     };
 
-    await expect(prepareBrowserSessionOpen(session)).resolves.toMatchObject({
+    await expect(prepareBrowserSessionOpen(session, { now: new Date("2026-05-16T10:05:00.000Z") })).resolves.toMatchObject({
       sessionId: session.id,
       mode: "prepare",
       status: "operator-active",
       handoffUrl: session.handoffUrl,
       storageStatePath,
       auditMessage: expect.stringContaining("prepared"),
+    });
+  });
+
+  it("rejects expired handoff sessions before exposing storage state", async () => {
+    const rootDir = await fs.mkdtemp(path.join(os.tmpdir(), "otacation-expired-takeover-"));
+    const storageStatePath = path.join(rootDir, "storage-state.json");
+    await fs.writeFile(storageStatePath, JSON.stringify({ cookies: [], origins: [] }), "utf8");
+
+    const session: BrowserSession = {
+      id: "pw-session-expired",
+      runId: "run-expired",
+      humanTaskId: "task-expired",
+      brokerId: "plus500",
+      brokerName: "Plus500",
+      status: "handoff-required",
+      pausedStage: "official-site",
+      handoffUrl: "https://www.plus500.com/",
+      storageStatePath,
+      contextPath: rootDir,
+      createdAt: "2026-05-16T10:00:00.000Z",
+      updatedAt: "2026-05-16T10:00:00.000Z",
+      expiresAt: "2026-05-16T10:30:00.000Z",
+      lastKnownUrl: "https://www.plus500.com/",
+      takeoverInstructions: "Do not bypass defensive checks.",
+      auditTrail: [],
+    };
+
+    await expect(
+      prepareBrowserSessionOpen(session, {
+        operator: "analyst-1",
+        now: new Date("2026-05-16T10:31:00.000Z"),
+      }),
+    ).rejects.toMatchObject({
+      name: "BrowserSessionLifecycleError",
+      reason: "expired",
+      statusCode: 409,
+    } satisfies Partial<BrowserSessionLifecycleError>);
+  });
+
+  it("includes the operator in handoff audit messages", async () => {
+    const rootDir = await fs.mkdtemp(path.join(os.tmpdir(), "otacation-operator-takeover-"));
+    const storageStatePath = path.join(rootDir, "storage-state.json");
+    await fs.writeFile(storageStatePath, JSON.stringify({ cookies: [], origins: [] }), "utf8");
+
+    const session: BrowserSession = {
+      id: "pw-session-operator",
+      runId: "run-operator",
+      humanTaskId: "task-operator",
+      brokerId: "plus500",
+      brokerName: "Plus500",
+      status: "handoff-required",
+      pausedStage: "official-site",
+      handoffUrl: "https://www.plus500.com/",
+      storageStatePath,
+      contextPath: rootDir,
+      createdAt: "2026-05-16T10:00:00.000Z",
+      updatedAt: "2026-05-16T10:00:00.000Z",
+      expiresAt: "2026-05-16T22:00:00.000Z",
+      lastKnownUrl: "https://www.plus500.com/",
+      takeoverInstructions: "Do not bypass defensive checks.",
+      auditTrail: [],
+    };
+
+    await expect(prepareBrowserSessionOpen(session, {
+      operator: "analyst-1",
+      now: new Date("2026-05-16T10:05:00.000Z"),
+    })).resolves.toMatchObject({
+      auditMessage: expect.stringContaining("analyst-1"),
     });
   });
 

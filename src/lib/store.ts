@@ -1920,6 +1920,28 @@ export async function markBrowserSessionOpened(
   }
 }
 
+export async function markBrowserSessionExpired(
+  sessionId: string,
+  auditMessage: string,
+): Promise<BrowserSession | undefined> {
+  const sql = getDb();
+  try {
+    await ensureSchema(sql);
+    const rows = await sql`
+      update browser_sessions
+      set
+        status = 'expired',
+        updated_at = now(),
+        audit_trail = array_append(audit_trail, ${auditMessage})
+      where id = ${sessionId}
+      returning *
+    `;
+    return rows.length > 0 ? dbRowToBrowserSession(rows[0]) : undefined;
+  } catch (err) {
+    throw new Error(`markBrowserSessionExpired failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
 export async function markBrowserSessionTakeoverClosed(
   sessionId: string,
   result: BrowserSessionCloseResult,

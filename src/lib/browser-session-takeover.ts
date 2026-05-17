@@ -16,12 +16,31 @@ type ActiveTakeover = {
 
 type TakeoverOptions = {
   headed?: boolean;
+  operator?: string;
+  now?: Date;
 };
 
 const activeTakeovers = new Map<string, ActiveTakeover>();
 
-export async function prepareBrowserSessionOpen(session: BrowserSession): Promise<BrowserSessionOpenResult> {
+export class BrowserSessionLifecycleError extends Error {
+  reason: "expired" | "not-openable" | "missing-storage-state";
+  statusCode: number;
+
+  constructor(message: string, reason: BrowserSessionLifecycleError["reason"], statusCode: number) {
+    super(message);
+    this.name = "BrowserSessionLifecycleError";
+    this.reason = reason;
+    this.statusCode = statusCode;
+  }
+}
+
+export async function prepareBrowserSessionOpen(
+  session: BrowserSession,
+  options: TakeoverOptions = {},
+): Promise<BrowserSessionOpenResult> {
+  assertBrowserSessionOpenable(session, options.now);
   await assertStorageStateExists(session);
+  const operator = options.operator ?? "local-operator";
 
   return {
     sessionId: session.id,
@@ -29,7 +48,7 @@ export async function prepareBrowserSessionOpen(session: BrowserSession): Promis
     status: "operator-active",
     handoffUrl: session.handoffUrl,
     storageStatePath: session.storageStatePath,
-    auditMessage: `Browser handoff prepared for ${session.handoffUrl}. Operator must complete defensive checks manually.`,
+    auditMessage: `Browser handoff prepared by ${operator} for ${session.handoffUrl}. Operator must complete defensive checks manually.`,
   };
 }
 
@@ -37,10 +56,12 @@ export async function openBrowserSessionWithPlaywright(
   session: BrowserSession,
   options: TakeoverOptions = {},
 ): Promise<BrowserSessionOpenResult> {
+  assertBrowserSessionOpenable(session, options.now);
   await assertStorageStateExists(session);
 
   const { chromium } = await import("playwright");
   const headed = Boolean(options.headed);
+  const operator = options.operator ?? "local-operator";
   const browser = await chromium.launch({ headless: !headed });
   const context = await browser.newContext({
     storageState: session.storageStatePath,
@@ -66,7 +87,7 @@ export async function openBrowserSessionWithPlaywright(
     takeoverId,
     currentUrl: page.url(),
     headed,
-    auditMessage: `Playwright takeover opened at ${page.url()}. Operator must complete defensive checks manually.`,
+    auditMessage: `Playwright takeover opened by ${operator} at ${page.url()}. Operator must complete defensive checks manually.`,
   };
 }
 
@@ -90,8 +111,9 @@ export function getBrowserSessionTakeoverStatus(takeoverId: string): BrowserSess
 export async function closeBrowserSessionTakeover(
   takeoverId: string,
   session?: BrowserSession,
-  options: { saveStorageState?: boolean } = {},
+  options: { saveStorageState?: boolean; operator?: string } = {},
 ): Promise<BrowserSessionCloseResult> {
+  const operator = options.operator ?? "local-operator";
   const takeover = activeTakeovers.get(takeoverId);
   if (!takeover) {
     return {
@@ -99,7 +121,7 @@ export async function closeBrowserSessionTakeover(
       closed: false,
       status: "operator-active",
       storageStateSaved: false,
-      auditMessage: `Playwright takeover ${takeoverId} is not active.`,
+      auditMessage: `Playwright takeover ${takeoverId} is not active for ${operator}.`,
     };
   }
 
@@ -121,15 +143,42 @@ export async function closeBrowserSessionTakeover(
     currentUrl,
     storageStateSaved,
     auditMessage: storageStateSaved
-      ? `Playwright takeover ${takeoverId} closed at ${currentUrl}; storage state saved for resume.`
-      : `Playwright takeover ${takeoverId} closed at ${currentUrl}; storage state was not updated.`,
+      ? `Playwright takeover ${takeoverId} closed by ${operator} at ${currentUrl}; storage state saved for resume.`
+      : `Playwright takeover ${takeoverId} closed by ${operator} at ${currentUrl}; storage state was not updated.`,
   };
+}
+
+function assertBrowserSessionOpenable(session: BrowserSession, now = new Date()) {
+  if (isBrowserSessionExpired(session, now)) {
+    throw new BrowserSessionLifecycleError(
+      `Browser session ${session.id} expired at ${session.expiresAt}`,
+      "expired",
+      409,
+    );
+  }
+
+  if (session.status === "completed" || session.status === "expired" || session.status === "failed") {
+    throw new BrowserSessionLifecycleError(
+      `Browser session ${session.id} is ${session.status} and cannot be opened`,
+      "not-openable",
+      409,
+    );
+  }
+}
+
+export function isBrowserSessionExpired(session: BrowserSession, now = new Date()) {
+  const expiresAt = new Date(session.expiresAt);
+  return Number.isFinite(expiresAt.getTime()) && expiresAt.getTime() <= now.getTime();
 }
 
 async function assertStorageStateExists(session: BrowserSession) {
   try {
     await fs.access(session.storageStatePath);
   } catch {
-    throw new Error(`Storage state not found for browser session ${session.id}: ${session.storageStatePath}`);
+    throw new BrowserSessionLifecycleError(
+      `Storage state not found for browser session ${session.id}: ${session.storageStatePath}`,
+      "missing-storage-state",
+      409,
+    );
   }
 }

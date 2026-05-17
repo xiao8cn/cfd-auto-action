@@ -2,9 +2,11 @@ import {
   closeBrowserSessionTakeover,
   getBrowserSessionTakeoverStatus,
 } from "@/lib/browser-session-takeover";
+import { createSecurityAuditEvent, securityContextFromRequest } from "@/lib/security-context";
 import {
   getBrowserSession,
   markBrowserSessionTakeoverClosed,
+  recordSecurityAuditEvent,
 } from "@/lib/store";
 import { NextResponse } from "next/server";
 
@@ -34,6 +36,7 @@ export async function POST(
 ) {
   const { id, takeoverId } = await context.params;
   const body = (await request.json().catch(() => ({}))) as CloseTakeoverBody;
+  const securityContext = securityContextFromRequest(request);
   const session = await getBrowserSession(id);
   if (!session) {
     return NextResponse.json({ error: "Browser session not found" }, { status: 404 });
@@ -41,15 +44,25 @@ export async function POST(
 
   const closeResult = await closeBrowserSessionTakeover(takeoverId, session, {
     saveStorageState: body.saveStorageState,
+    operator: securityContext.operator,
   });
   const browserSession = closeResult.closed
     ? await markBrowserSessionTakeoverClosed(id, closeResult)
     : session;
+  const securityAudit = await recordSecurityAuditEvent(createSecurityAuditEvent({
+    action: "browser-session.close",
+    context: securityContext,
+    resourceType: "browser-session",
+    resourceId: id,
+    outcome: closeResult.closed ? "allowed" : "denied",
+    summary: closeResult.auditMessage,
+  }));
 
   return NextResponse.json(
     {
       closeResult,
       browserSession,
+      securityAudit,
     },
     { status: closeResult.closed ? 200 : 404 },
   );

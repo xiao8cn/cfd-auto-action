@@ -3,10 +3,11 @@ import path from "node:path";
 import { chromium, type BrowserContext, type Page } from "playwright";
 import {
   getBrokerScriptProfile,
+  rankSignupCandidatesForProfile,
   selectSignupCandidateForProfile,
   shouldHandoffAtSignup,
   type BrokerScriptProfile,
-  type MatchedSignupCandidate,
+  type RankedSignupCandidate,
   type SignupCandidate,
 } from "@/lib/broker-script-profiles";
 import { storeArtifactFile } from "@/lib/artifact-storage";
@@ -19,6 +20,24 @@ type ProbeDetection = {
   blockedReason?: HumanTask["reason"];
   signupUrl?: string;
   labels: string[];
+  observation: LiveProbeObservation;
+};
+
+export type LiveProbeObservation = {
+  profileId: string;
+  profileVersion: string;
+  title: string;
+  currentUrl: string;
+  blockedReason?: HumanTask["reason"];
+  candidateCount: number;
+  confidence: "high" | "medium" | "low" | "blocked";
+  maintenanceStatus: "profile-ok" | "generic-fallback" | "manual-review" | "defensive-pause";
+  selectedSignupText?: string;
+  selectedSignupUrl?: string;
+  selectedMatchBy?: "profile" | "generic";
+  selectedMatchedHint?: string;
+  topCandidates: RankedSignupCandidate[];
+  recommendations: string[];
 };
 
 export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLiveProbe> {
@@ -111,6 +130,23 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
       kind: "html-snapshot",
       privacy: "non-sensitive",
       uri: storedHtmlUri,
+      createdAt: new Date().toISOString(),
+      retentionDays: 30,
+    });
+
+    const observationPath = path.join(runArtifactDir, "live-probe-observation.json");
+    await fs.writeFile(observationPath, `${JSON.stringify(detection.observation, null, 2)}\n`, "utf8");
+    const storedObservationUri = await storeArtifactFile(observationPath, {
+      runId,
+      fileName: "live-probe-observation.json",
+    });
+    artifacts.push({
+      id: `artifact-${siteStep.id}-live-probe-observation`,
+      runId,
+      stepId: siteStep.id,
+      kind: "console-log",
+      privacy: "non-sensitive",
+      uri: storedObservationUri,
       createdAt: new Date().toISOString(),
       retentionDays: 30,
     });
@@ -263,20 +299,35 @@ async function createPersistedBrowserSession(
 export async function detectOnboardingSignals(page: Page, profile = getBrokerScriptProfile("generic")): Promise<ProbeDetection> {
   const title = await page.title().catch(() => "");
   const bodyText = await page.locator("body").innerText({ timeout: 5_000 }).catch(() => "");
+  const currentUrl = page.url();
   const labels = [title ? `title:${title.slice(0, 80)}` : "title:unknown", `script-profile:${profile.id}`];
   const lowerText = `${title}\n${bodyText}`.toLowerCase();
+  const candidates = await extractSignupCandidates(page);
+  const observationBase = {
+    profile,
+    title,
+    currentUrl,
+    allCandidates: candidates,
+  };
 
   const blockedReason = detectDefensiveCheckpoint(lowerText);
   if (blockedReason) {
-    return { blockedReason, labels: [...labels, `defensive:${blockedReason}`] };
+    const observation = createLiveProbeObservation({ ...observationBase, blockedReason });
+    return {
+      blockedReason,
+      labels: [...labels, `defensive:${blockedReason}`, ...labelsForObservation(observation)],
+      observation,
+    };
   }
 
-  const signupCandidate = await findSignupCandidate(page, profile);
+  const signupCandidate = rankSignupCandidatesForProfile(profile, candidates)[0];
+  const observation = createLiveProbeObservation(observationBase);
   return {
     signupUrl: signupCandidate?.href,
     labels: signupCandidate
-      ? [...labels, "signup-entry-detected", `signup-match:${signupCandidate.matchedBy}`, `signup-hint:${signupCandidate.matchedHint ?? "unknown"}`]
-      : [...labels, "signup-entry-missing"],
+      ? [...labels, "signup-entry-detected", `signup-match:${signupCandidate.matchedBy}`, `signup-hint:${signupCandidate.matchedHint ?? "unknown"}`, ...labelsForObservation(observation)]
+      : [...labels, "signup-entry-missing", ...labelsForObservation(observation)],
+    observation,
   };
 }
 
@@ -352,8 +403,8 @@ export function detectDefensiveCheckpoint(content: string): HumanTask["reason"] 
   return undefined;
 }
 
-async function findSignupCandidate(page: Page, profile: BrokerScriptProfile): Promise<MatchedSignupCandidate | undefined> {
-  const candidates = await page
+async function extractSignupCandidates(page: Page): Promise<SignupCandidate[]> {
+  return page
     .locator("a, button")
     .evaluateAll((elements) =>
       elements
@@ -365,8 +416,83 @@ async function findSignupCandidate(page: Page, profile: BrokerScriptProfile): Pr
         .filter((item) => item.text || item.href),
     )
     .catch(() => []);
+}
 
-  return selectSignupCandidateForProfile(profile, candidates);
+export function createLiveProbeObservation(input: {
+  profile: BrokerScriptProfile;
+  title: string;
+  currentUrl: string;
+  allCandidates: SignupCandidate[];
+  blockedReason?: HumanTask["reason"];
+}): LiveProbeObservation {
+  const topCandidates = rankSignupCandidatesForProfile(input.profile, input.allCandidates).slice(0, 5);
+  const selected = topCandidates[0];
+  const confidence = input.blockedReason
+    ? "blocked"
+    : selected?.matchedBy === "profile"
+      ? "high"
+      : selected?.matchedBy === "generic"
+        ? "medium"
+        : "low";
+  const maintenanceStatus = input.blockedReason
+    ? "defensive-pause"
+    : selected?.matchedBy === "profile"
+      ? "profile-ok"
+      : selected?.matchedBy === "generic"
+        ? "generic-fallback"
+        : "manual-review";
+
+  return {
+    profileId: input.profile.id,
+    profileVersion: input.profile.version,
+    title: input.title,
+    currentUrl: input.currentUrl,
+    blockedReason: input.blockedReason,
+    candidateCount: input.allCandidates.length,
+    confidence,
+    maintenanceStatus,
+    selectedSignupText: selected?.text,
+    selectedSignupUrl: selected?.href,
+    selectedMatchBy: selected?.matchedBy,
+    selectedMatchedHint: selected?.matchedHint,
+    topCandidates,
+    recommendations: recommendationsForObservation({
+      blockedReason: input.blockedReason,
+      selected,
+      candidateCount: input.allCandidates.length,
+    }),
+  };
+}
+
+function labelsForObservation(observation: LiveProbeObservation) {
+  return [
+    `probe-confidence:${observation.confidence}`,
+    `maintenance:${observation.maintenanceStatus}`,
+    `candidate-count:${observation.candidateCount}`,
+  ];
+}
+
+function recommendationsForObservation(input: {
+  blockedReason?: HumanTask["reason"];
+  selected?: RankedSignupCandidate;
+  candidateCount: number;
+}) {
+  if (input.blockedReason) {
+    return [`Paused at ${input.blockedReason}; continue only through authorized human assistance.`];
+  }
+  if (input.selected?.matchedBy === "profile") {
+    return ["Broker-specific signup profile is healthy."];
+  }
+  if (input.selected?.matchedBy === "generic") {
+    return [
+      "Add or update a broker-specific onboarding hint from the selected generic signup candidate.",
+      "Review captured HTML before promoting this broker to deeper assisted automation.",
+    ];
+  }
+  if (input.candidateCount === 0) {
+    return ["No clickable signup candidates were visible; inspect page load, region gating, or script-blocked navigation."];
+  }
+  return ["Clickable candidates were found, but none matched signup hints; add broker-specific text or href patterns."];
 }
 
 function createHumanTask(

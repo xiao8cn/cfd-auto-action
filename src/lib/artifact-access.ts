@@ -5,6 +5,9 @@ export function artifactContentType(artifact: Artifact) {
   if (artifact.kind === "screenshot") {
     return "image/png";
   }
+  if (artifact.uri?.endsWith(".json")) {
+    return "application/json; charset=utf-8";
+  }
   if (artifact.kind === "html-snapshot" || artifact.kind === "visual-diff") {
     return "text/html; charset=utf-8";
   }

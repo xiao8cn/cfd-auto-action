@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { getBrokerScriptProfile } from "@/lib/broker-script-profiles";
-import { buildSignupHandoffPlan, detectDefensiveCheckpoint, selectSignupCandidate } from "@/lib/live-probe-runner";
+import {
+  buildSignupHandoffPlan,
+  createLiveProbeObservation,
+  detectDefensiveCheckpoint,
+  selectSignupCandidate,
+} from "@/lib/live-probe-runner";
 
 describe("live probe runner helpers", () => {
   it("selects account-opening links from page candidates", () => {
@@ -68,6 +73,51 @@ describe("live probe runner helpers", () => {
     });
     expect(plan?.taskReason).toBe("manual-review");
     expect(plan?.instructions).toContain("same browser session");
+  });
+
+  it("summarizes broker-specific live probe observations with maintenance guidance", () => {
+    const profile = getBrokerScriptProfile("plus500");
+    const observation = createLiveProbeObservation({
+      profile,
+      title: "Plus500 CFD Trading",
+      currentUrl: "https://www.plus500.com/",
+      allCandidates: [
+        { text: "Learn more", href: "https://www.plus500.com/learn" },
+        { text: "Start Trading", href: "https://www.plus500.com/en/trading" },
+      ],
+    });
+
+    expect(observation).toMatchObject({
+      profileId: "plus500-cfd-onboarding-v1",
+      confidence: "high",
+      maintenanceStatus: "profile-ok",
+      selectedSignupUrl: "https://www.plus500.com/en/trading",
+      selectedMatchBy: "profile",
+    });
+    expect(observation.recommendations).toContain("Broker-specific signup profile is healthy.");
+    expect(observation.topCandidates[0]).toMatchObject({
+      text: "Start Trading",
+      matchedHint: "plus500-start-trading",
+    });
+  });
+
+  it("flags generic fallback live probe observations for profile maintenance", () => {
+    const profile = getBrokerScriptProfile("plus500");
+    const observation = createLiveProbeObservation({
+      profile,
+      title: "Plus500 CFD Trading",
+      currentUrl: "https://www.plus500.com/",
+      allCandidates: [
+        { text: "Join now", href: "https://broker.example/join" },
+      ],
+    });
+
+    expect(observation).toMatchObject({
+      confidence: "medium",
+      maintenanceStatus: "generic-fallback",
+      selectedMatchBy: "generic",
+    });
+    expect(observation.recommendations.join(" ")).toContain("broker-specific onboarding hint");
   });
 
   it.each([

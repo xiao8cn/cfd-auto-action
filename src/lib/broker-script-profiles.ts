@@ -10,6 +10,10 @@ export type MatchedSignupCandidate = SignupCandidate & {
   matchedHint?: string;
 };
 
+export type RankedSignupCandidate = MatchedSignupCandidate & {
+  score: number;
+};
+
 export type OnboardingEntryHint = {
   id: string;
   textMatches: string[];
@@ -163,41 +167,55 @@ export function selectSignupCandidateForProfile(
   profile: BrokerScriptProfile,
   candidates: SignupCandidate[],
 ): MatchedSignupCandidate | undefined {
-  const profileMatch = findProfileCandidate(profile, candidates);
-  if (profileMatch) {
-    return profileMatch;
-  }
-
-  const genericMatch = findProfileCandidate(genericProfile, candidates);
-  return genericMatch
+  const [candidate] = rankSignupCandidatesForProfile(profile, candidates);
+  return candidate
     ? {
-        text: genericMatch.text,
-        href: genericMatch.href,
-        matchedBy: "generic",
-        matchedHint: genericMatch.matchedHint,
+        text: candidate.text,
+        href: candidate.href,
+        matchedBy: candidate.matchedBy,
+        matchedHint: candidate.matchedHint,
       }
     : undefined;
+}
+
+export function rankSignupCandidatesForProfile(
+  profile: BrokerScriptProfile,
+  candidates: SignupCandidate[],
+): RankedSignupCandidate[] {
+  const profileMatches = rankProfileCandidates(profile, candidates);
+  const genericMatches = rankProfileCandidates(genericProfile, candidates)
+    .map((candidate) => ({
+      ...candidate,
+      matchedBy: "generic" as const,
+    }));
+
+  return [...profileMatches, ...genericMatches]
+    .sort((a, b) => {
+      const priority = (candidate: RankedSignupCandidate) => candidate.matchedBy === "profile" ? 1 : 0;
+      return priority(b) - priority(a) || b.score - a.score;
+    })
+    .filter((candidate, index, list) =>
+      list.findIndex((item) => item.href === candidate.href && item.text === candidate.text) === index
+    );
 }
 
 export function shouldHandoffAtSignup(profile: BrokerScriptProfile) {
   return profile.assistedSignupHandoff;
 }
 
-function findProfileCandidate(profile: BrokerScriptProfile, candidates: SignupCandidate[]) {
-  for (const hint of profile.onboardingEntryHints) {
-    const match = candidates
-      .map((candidate) => ({ candidate, score: scoreCandidateForHint(candidate, hint) }))
-      .filter((item) => item.score > 0)
-      .sort((a, b) => b.score - a.score)[0]?.candidate;
-    if (match) {
-      return {
-        ...match,
-        matchedBy: profile.id === genericProfile.id ? "generic" : "profile",
-        matchedHint: hint.id,
-      } satisfies MatchedSignupCandidate;
-    }
-  }
-  return undefined;
+function rankProfileCandidates(profile: BrokerScriptProfile, candidates: SignupCandidate[]) {
+  return profile.onboardingEntryHints
+    .flatMap((hint) =>
+      candidates
+        .map((candidate) => ({
+          ...candidate,
+          score: scoreCandidateForHint(candidate, hint),
+          matchedBy: profile.id === genericProfile.id ? "generic" as const : "profile" as const,
+          matchedHint: hint.id,
+        }))
+        .filter((candidate) => candidate.score > 0)
+    )
+    .sort((a, b) => b.score - a.score);
 }
 
 function scoreCandidateForHint(candidate: SignupCandidate, hint: OnboardingEntryHint) {

@@ -50,5 +50,6 @@ describe("artifact access", () => {
   it("returns content types for previewable artifacts", () => {
     expect(artifactContentType(artifact({ kind: "screenshot" }))).toBe("image/png");
     expect(artifactContentType(artifact({ kind: "html-snapshot" }))).toBe("text/html; charset=utf-8");
+    expect(artifactContentType(artifact({ kind: "console-log", uri: "/tmp/artifacts/run-1/live-probe-observation.json" }))).toBe("application/json; charset=utf-8");
   });
 });

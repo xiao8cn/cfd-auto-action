@@ -42,6 +42,7 @@ export type AssistedObservation = {
 };
 
 const sensitiveStages = new Set<FlowStage>(["kyc", "poa"]);
+const observedDeepStages = new Set<FlowStage>(["profile", "suitability", "kyc", "poa", "deposit-gate"]);
 
 export function createAssistedObservation(input: AssistedObservationInput): AssistedObservation {
   const createdAt = input.createdAt ?? new Date().toISOString();
@@ -52,8 +53,9 @@ export function createAssistedObservation(input: AssistedObservationInput): Assi
   });
   const stage = input.stage === "signup" && deepObservation.stage ? deepObservation.stage : input.stage;
   const sensitive = sensitiveStages.has(stage) || deepObservation.sensitive;
-  const detectedLabels = deepObservation.labels.length > 0
-    ? deepObservation.labels
+  const baseDetectedLabels = labelsForSelectedStage(input, stage, deepObservation.labels);
+  const detectedLabels = baseDetectedLabels.length > 0
+    ? baseDetectedLabels
     : businessLabelsFromPageText({
       bodyText: input.pageText ?? "",
       fieldHints: input.fieldHints,
@@ -89,6 +91,27 @@ export function createAssistedObservation(input: AssistedObservationInput): Assi
     createdAt,
     auditTrail: [`${createdAt}: ${input.operator || "local-operator"} captured ${stage} assisted observation.`],
   };
+}
+
+function labelsForSelectedStage(
+  input: AssistedObservationInput,
+  stage: FlowStage,
+  labels: string[],
+) {
+  const explicitDeepStage = input.stage !== "signup" && observedDeepStages.has(stage);
+  if (!explicitDeepStage) {
+    return labels;
+  }
+
+  return [
+    `deep-flow-stage:${stage}`,
+    `broker-stage:${input.brokerId}:${stage}`,
+    ...labels.filter((label) =>
+      !label.startsWith("deep-flow-stage:") &&
+      !label.startsWith("broker-stage:") &&
+      !label.startsWith("deep-flow-hint:")
+    ),
+  ];
 }
 
 function normalizeList(values?: string[]) {

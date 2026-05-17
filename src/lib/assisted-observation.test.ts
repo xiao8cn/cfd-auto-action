@@ -89,4 +89,31 @@ describe("assisted observations", () => {
       },
     });
   });
+
+  it("marks explicitly selected deep stages as observed even when URL text is sparse", () => {
+    const observation = createAssistedObservation({
+      humanTaskId: "task-4",
+      runId: "run-1",
+      brokerId: "plus500",
+      brokerName: "Plus500",
+      stage: "deposit-gate",
+      url: "https://app.plus500.com/account",
+      requiredFields: ["minimum deposit", "payment method availability"],
+      depositGateState: "after-poa",
+      createdAt: "2026-05-17T10:15:00.000Z",
+    });
+
+    expect(observation).toMatchObject({
+      stage: "deposit-gate",
+      sensitivity: "non-sensitive",
+      detectedLabels: expect.arrayContaining([
+        "deep-flow-stage:deposit-gate",
+        "broker-stage:plus500:deposit-gate",
+      ]),
+      snapshotJson: {
+        requiredFields: ["minimum deposit", "payment method availability"],
+        depositGateState: "after-poa",
+      },
+    });
+  });
 });

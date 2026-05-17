@@ -92,6 +92,22 @@ describe("live probe runner helpers", () => {
     expect(plan?.instructions).toContain("same browser session");
   });
 
+  it("includes broker-specific deep-flow observation guidance in signup handoff instructions", () => {
+    const profile = getBrokerScriptProfile("plus500");
+    const plan = buildSignupHandoffPlan({
+      profile,
+      runId: "run-plus500-guidance",
+      signupUrl: "https://app.plus500.com/register",
+      startedAt: "2026-05-17T10:00:00.000Z",
+    });
+
+    expect(plan?.instructions).toContain("Profile: personal details, phone, residential address, tax residency");
+    expect(plan?.instructions).toContain("Suit: CFD experience, financial knowledge, source of funds, risk acknowledgement");
+    expect(plan?.instructions).toContain("KYC: passport, national id, driver license, selfie or liveness check");
+    expect(plan?.instructions).toContain("Deposit: payment method availability, minimum deposit, verification-before-deposit state");
+    expect(plan?.instructions).toContain("Do not enter or store field values.");
+  });
+
   it("marks assisted signup handoff plans that must continue from a same-page button", () => {
     const profile = getBrokerScriptProfile("plus500");
     const plan = buildSignupHandoffPlan({

@@ -1,6 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { chromium, type BrowserContext, type Page } from "playwright";
+import { getAssistedObservationTemplate } from "@/lib/assisted-observation-template";
 import {
   getBrokerScriptProfile,
   rankSignupCandidatesForProfile,
@@ -522,8 +523,11 @@ export function buildSignupHandoffPlan({
       sensitive: false,
     },
     taskReason: "manual-review",
-    instructions:
-      "Continue from the discovered signup entry in the same browser session. Complete only authorized test-account steps and stop at defensive verification, email, MFA, KYC, POA, or liveness checkpoints.",
+    instructions: [
+      "Continue from the discovered signup entry in the same browser session.",
+      "Complete only authorized test-account steps and stop at defensive verification, email, MFA, KYC, POA, or liveness checkpoints.",
+      buildAssistedObservationGuidance(profile),
+    ].join(" "),
   };
 }
 
@@ -731,6 +735,35 @@ function instructionsForSignupPreflight(baseInstructions: string, preflight: Sig
     return `${baseInstructions} The signup URL failed during preflight; review the URL, captured context, and broker-specific profile before continuing.`;
   }
   return `${baseInstructions} Signup preflight reached the entry page; continue manually and stop at defensive verification, email, MFA, KYC, POA, or liveness checkpoints.`;
+}
+
+function buildAssistedObservationGuidance(profile: BrokerScriptProfile) {
+  const template = getAssistedObservationTemplate({
+    brokerId: profile.brokerId,
+    brokerName: profile.name,
+  });
+  const stages = template.stages
+    .filter((stage) => stage.stage !== "signup" && stage.stage !== "email-verification")
+    .map((stage) => {
+      const hints = stage.stage === "kyc" || stage.stage === "poa"
+        ? stage.documentHints
+        : stage.requiredFieldHints;
+      return `${stageTitle(stage.stage)}: ${hints.join(", ")}`;
+    });
+  return `Observation plan: ${stages.join(" | ")}. ${template.safetyNotes.join(" ")}`;
+}
+
+function stageTitle(stage: string) {
+  if (stage === "kyc" || stage === "poa") {
+    return stage.toUpperCase();
+  }
+  if (stage === "suitability") {
+    return "Suit";
+  }
+  if (stage === "deposit-gate") {
+    return "Deposit";
+  }
+  return stage.toUpperCase() === stage ? stage : stage[0].toUpperCase() + stage.slice(1);
 }
 
 function createHumanTask(

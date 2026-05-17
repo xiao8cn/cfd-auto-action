@@ -14,6 +14,7 @@ import type {
   BrokerSourceAttributes,
   BrokerTarget,
   BusinessDiff,
+  BusinessSnapshotJson,
   ChangeRecord,
   FlowStage,
   FlowStep,
@@ -52,6 +53,7 @@ import {
 import { deleteArtifactObject } from "@/lib/artifact-storage";
 import { applyChangeRecordDecision } from "@/lib/change-record";
 import { createBusinessDiffs } from "@/lib/business-diff";
+import { businessSnapshotFromLabels } from "@/lib/business-labels";
 import { createSnapshotForStep } from "@/lib/business-snapshot";
 import {
   createVisualDiffDecision,
@@ -3148,7 +3150,12 @@ async function persistBusinessAnalysisForRun(runId: string) {
   });
 }
 
-function snapshotContextForStep(step: FlowStep) {
+function snapshotContextForStep(step: FlowStep): BusinessSnapshotJson {
+  const fallback = fallbackSnapshotContextForStep(step);
+  return businessSnapshotFromLabels(step.detectedLabels, fallback);
+}
+
+function fallbackSnapshotContextForStep(step: FlowStep): BusinessSnapshotJson {
   if (step.stage === "signup") {
     return {
       requiredFields: ["email", "password", "country"],

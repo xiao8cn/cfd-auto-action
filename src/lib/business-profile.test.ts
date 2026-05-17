@@ -3,8 +3,12 @@ import { summarizeBusinessProfile } from "@/lib/business-profile";
 import type { StepBusinessSnapshot } from "@/lib/types";
 
 describe("business profile summary", () => {
-  it("summarizes latest KYC, POA, suitability, and deposit-gate requirements", () => {
+  it("summarizes latest signup, KYC, POA, suitability, and deposit-gate requirements", () => {
     const summaries = summarizeBusinessProfile([
+      snapshot("signup", "signup", "2026-05-16T02:00:00.000Z", {
+        requiredFields: ["email", "password", "country of residence"],
+        optionalFields: ["phone number"],
+      }),
       snapshot("kyc-old", "kyc", "2026-05-16T01:00:00.000Z", {
         documentsRequested: ["passport"],
       }),
@@ -24,6 +28,11 @@ describe("business profile summary", () => {
     ]);
 
     expect(summaries).toEqual([
+      expect.objectContaining({
+        stage: "signup",
+        requiredFields: ["email", "password", "country of residence"],
+        optionalFields: ["phone number"],
+      }),
       expect.objectContaining({
         stage: "suitability",
         suitabilityQuestions: ["risk tolerance", "trading experience"],

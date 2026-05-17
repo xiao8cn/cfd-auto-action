@@ -120,6 +120,37 @@ describe("live probe runner helpers", () => {
     });
   });
 
+  it("extracts business schema labels from reached signup pages without submitting forms", () => {
+    const preflight = classifySignupPreflight({
+      title: "Create profile",
+      bodyText: [
+        "Create an individual or professional account.",
+        "Enter your email address, password, country of residence, phone number optional.",
+        "Suitability questions include trading experience and risk tolerance.",
+        "You will later upload a passport, national ID, and proof of address.",
+        "Deposit is available after KYC verification. Not available in United States.",
+      ].join(" "),
+      currentUrl: "https://app.plus500.com/register",
+      fieldHints: ["Email address", "Password", "Country of residence", "Phone number optional"],
+    });
+
+    expect(preflight.labels).toEqual(expect.arrayContaining([
+      "required-field:email",
+      "required-field:password",
+      "required-field:country of residence",
+      "optional-field:phone number",
+      "account-type:individual",
+      "account-type:professional",
+      "suitability-question:trading experience",
+      "suitability-question:risk tolerance",
+      "document-requested:passport",
+      "document-requested:national id",
+      "document-requested:proof of address",
+      "deposit-gate:after-kyc",
+      "country-restriction:United States",
+    ]));
+  });
+
   it("classifies defensive signup preflight pages as human checkpoints", () => {
     expect(
       classifySignupPreflight({

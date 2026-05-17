@@ -1,6 +1,6 @@
 import type { BusinessSnapshotJson, FlowStage, StepBusinessSnapshot } from "@/lib/types";
 
-const profileSummaryStages: FlowStage[] = ["profile", "suitability", "kyc", "poa", "deposit-gate"];
+const profileSummaryStages: FlowStage[] = ["signup", "profile", "suitability", "kyc", "poa", "deposit-gate"];
 
 export type BusinessProfileStageSummary = BusinessSnapshotJson & {
   stage: FlowStage;

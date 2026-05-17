@@ -52,12 +52,13 @@ The core types are in `src/lib/types.ts`:
 
 ### Runner & Privacy
 
-`src/lib/runner.ts` provides `createMockRunnerEvents` and `materializeRunnerEvents`. The runner is **mock-only** — it generates synthetic events, not real Playwright browser sessions. `src/runner/mock-run.ts` is a standalone script to execute it outside the app.
+`src/lib/runner.ts` provides `createMockRunnerEvents` and `materializeRunnerEvents` for synthetic local runs. `src/lib/live-probe-runner.ts` provides the Playwright-assisted live probe path for authorized broker research, and `src/lib/runner-worker.ts` processes queued run items through the same store contract. Live probes pause at defensive verification, email, MFA, KYC, POA, and liveness checkpoints instead of bypassing them.
 
-`src/lib/privacy.ts` enforces the safety policy:
+`src/lib/privacy.ts` and the automation settings enforce the safety policy:
 - Stages `kyc`, `poa`, and `suitability` are always flagged as sensitive.
 - URL/label patterns matching identity/verification terms also trigger sensitivity.
-- Sensitive screenshots are **not persisted**; artifacts are created with `privacy: "skipped-sensitive"` and a `skippedReason`.
+- In this controlled test environment, raw KYC/POA screenshots may be persisted only under the `allow-raw-test-only` sensitive artifact policy for authorized test identities.
+- For stricter environments, switch sensitive artifact policy to `redacted-only` or `skip-raw`; artifacts are then recorded as skipped/redacted metadata with a `skippedReason`.
 
 ### BestBrokers Integration
 
@@ -87,10 +88,10 @@ Styling is entirely in `src/app/globals.css` using CSS custom properties. No Tai
 
 ### Docker
 
-`docker-compose.yml` provides Node 24 + Postgres 17. The app expects `DATABASE_URL` and `ARTIFACT_ROOT` environment variables. Port 3100 is exposed for the app, 5432 for Postgres.
+`docker-compose.yml` provides Node 24, Postgres 16, MinIO, an optional app container, and a worker container. The app expects `DATABASE_URL` plus artifact storage variables (`ARTIFACT_ROOT` for file storage, or `ARTIFACT_STORAGE_DRIVER=s3` with the MinIO/S3 settings). Port 3100 is exposed for the app, 5432 for Postgres, 9000 for MinIO API, and 9001 for the MinIO console.
 
 ## Important Constraints
 
 - Do not implement real CAPTCHA bypass, Cloudflare evasion, or automated KYC/POA document submission. Those are explicitly human-assisted checkpoints.
-- Do not persist raw screenshots or identity documents for sensitive stages.
+- Do not persist identity documents themselves. Raw sensitive screenshots are allowed only for authorized test identities in the controlled local test environment and must remain governed by `sensitiveArtifactPolicy`.
 - The app is internal/local; do not add public auth or exposure mechanisms.

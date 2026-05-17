@@ -127,6 +127,14 @@ export type BrokerProfileQuality = {
   summary: string;
 };
 
+export type BrokerDeepFlowCoverage = {
+  supportedStages: FlowStage[];
+  missingStages: FlowStage[];
+  stageCount: number;
+  brokerSpecificHintCount: number;
+  summary: string;
+};
+
 export type ProfileQualitySummary = {
   total: number;
   profileHit: number;
@@ -506,6 +514,7 @@ export type BrokerMatrixRow = BrokerTarget & {
   openHumanTasks: number;
   changeCount: number;
   profileQuality: BrokerProfileQuality;
+  deepFlowCoverage: BrokerDeepFlowCoverage;
 };
 
 export type MaterializedLiveProbe = {

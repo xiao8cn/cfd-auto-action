@@ -33,6 +33,7 @@ export default async function BrokersPage() {
               <tr>
                 <th>{t("table.broker")}</th>
                 <th>{t("table.stages")}</th>
+                <th>{t("table.deepFlow")}</th>
                 <th>{t("table.latestSummary")}</th>
                 <th>{t("metrics.changes")}</th>
               </tr>
@@ -51,6 +52,12 @@ export default async function BrokersPage() {
                         <StageDot key={stage} status={broker.stageStatuses[stage]} label={label} translatedStatus={t(`status.${broker.stageStatuses[stage]}`)} />
                       ))}
                     </div>
+                  </td>
+                  <td>
+                    <span className={`badge ${broker.deepFlowCoverage.missingStages.length === 0 ? "green" : "yellow"}`}>
+                      {broker.deepFlowCoverage.stageCount}/5
+                    </span>{" "}
+                    <span className="muted">{broker.deepFlowCoverage.summary}</span>
                   </td>
                   <td className="muted">{broker.latestRun?.summary ?? t("errors.runNotFound")}</td>
                   <td>

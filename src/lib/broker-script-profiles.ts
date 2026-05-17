@@ -28,6 +28,7 @@ export type DeepFlowStageHint = {
   textMatches: string[];
   fieldMatches: string[];
   sensitive: boolean;
+  brokerSpecific: boolean;
 };
 
 type DeepFlowStagePatch = {
@@ -76,6 +77,7 @@ const genericDeepFlowHints: DeepFlowStageHint[] = [
     textMatches: ["personal details", "date of birth", "country of residence", "complete your profile"],
     fieldMatches: ["first name", "last name", "date of birth", "country of residence"],
     sensitive: false,
+    brokerSpecific: false,
   },
   {
     id: "generic-suitability",
@@ -84,6 +86,7 @@ const genericDeepFlowHints: DeepFlowStageHint[] = [
     textMatches: ["trading experience", "risk tolerance", "source of funds", "employment status", "financial knowledge"],
     fieldMatches: ["trading experience", "risk tolerance", "source of funds", "employment status"],
     sensitive: false,
+    brokerSpecific: false,
   },
   {
     id: "generic-kyc",
@@ -92,6 +95,7 @@ const genericDeepFlowHints: DeepFlowStageHint[] = [
     textMatches: ["verify your identity", "passport", "national id", "identity document", "proof of identity"],
     fieldMatches: ["identity document type", "passport", "national id"],
     sensitive: true,
+    brokerSpecific: false,
   },
   {
     id: "generic-poa",
@@ -100,6 +104,7 @@ const genericDeepFlowHints: DeepFlowStageHint[] = [
     textMatches: ["proof of address", "address verification", "utility bill", "bank statement"],
     fieldMatches: ["proof of address", "utility bill", "bank statement"],
     sensitive: true,
+    brokerSpecific: false,
   },
   {
     id: "generic-deposit-gate",
@@ -108,6 +113,7 @@ const genericDeepFlowHints: DeepFlowStageHint[] = [
     textMatches: ["deposit", "fund your account", "make a payment", "after kyc", "after verification"],
     fieldMatches: ["deposit amount", "payment method"],
     sensitive: false,
+    brokerSpecific: false,
   },
 ];
 
@@ -375,6 +381,7 @@ function createCfdDeepFlowHints(brokerId: string, patches: DeepFlowStagePatch[] 
     textMatches: mergeUnique(hint.textMatches, patchesByStage.get(hint.stage)?.textMatches),
     fieldMatches: mergeUnique(hint.fieldMatches, patchesByStage.get(hint.stage)?.fieldMatches),
     sensitive: patchesByStage.get(hint.stage)?.sensitive ?? hint.sensitive,
+    brokerSpecific: patchesByStage.has(hint.stage),
   }));
 }
 

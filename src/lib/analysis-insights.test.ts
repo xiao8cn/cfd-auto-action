@@ -85,6 +85,13 @@ function broker(id: string, name: string, needsMaintenance: boolean): BrokerMatr
       needsMaintenance,
       summary: needsMaintenance ? "Needs review." : "Profile matched.",
     },
+    deepFlowCoverage: {
+      supportedStages: ["profile", "suitability", "kyc", "poa", "deposit-gate"],
+      missingStages: [],
+      stageCount: 5,
+      brokerSpecificHintCount: 5,
+      summary: "5/5 stages scripted with 5 broker-specific hints",
+    },
   };
 }
 

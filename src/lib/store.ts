@@ -51,6 +51,8 @@ import {
   type ArtifactRetentionCleanupResult,
 } from "@/lib/artifact-retention";
 import { deleteArtifactObject } from "@/lib/artifact-storage";
+import { createDeepFlowCoverage } from "@/lib/broker-deep-flow-coverage";
+import { getBrokerScriptProfile } from "@/lib/broker-script-profiles";
 import { applyChangeRecordDecision } from "@/lib/change-record";
 import { createBusinessDiffs } from "@/lib/business-diff";
 import { businessSnapshotFromLabels } from "@/lib/business-labels";
@@ -2861,6 +2863,7 @@ export async function getBrokerMatrix(): Promise<BrokerMatrixRow[]> {
           latestRunSteps: runSteps,
           openHumanTasks: taskList.filter((task) => task.brokerId === target.id && task.status === "open"),
         }),
+        deepFlowCoverage: createDeepFlowCoverage(getBrokerScriptProfile(target.id)),
       };
     });
   } catch (err) {

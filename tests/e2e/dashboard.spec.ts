@@ -261,3 +261,28 @@ test("email human task can be completed from attached inbox evidence", async ({ 
   expect(response.ok()).toBeTruthy();
   expect(submittedNotes).toBe("Authorized inbox evidence attached (1 item); operator confirmed email checkpoint.");
 });
+
+test("business change log filters latest business diffs", async ({ page, context, request }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+
+  await runAssistedMockFlow(request);
+  const diffResponse = await request.get("/api/business-diffs");
+  expect(diffResponse.ok()).toBeTruthy();
+  const diffPayload = await diffResponse.json();
+  expect(diffPayload.businessDiffs.length).toBeGreaterThan(0);
+  const diff = diffPayload.businessDiffs[0] as {
+    title: string;
+    severity: string;
+    decision: string;
+    stage: string;
+  };
+
+  await page.goto(`/business-diffs?severity=${diff.severity}&decision=${diff.decision}&stage=${diff.stage}`);
+
+  await expect(page.getByRole("heading", { name: "Business Change Log" })).toBeVisible();
+  await expect(page.getByLabel("Severity filter")).toHaveValue(diff.severity);
+  await expect(page.getByLabel("Decision filter")).toHaveValue(diff.decision);
+  await expect(page.getByLabel("Stage filter")).toHaveValue(diff.stage);
+  await expect(page.getByText(diff.title).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Open broker profile" }).first()).toBeVisible();
+});

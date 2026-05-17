@@ -622,6 +622,7 @@ export default async function Home() {
               <h3>{t("sections.businessDiffs")}</h3>
               <p>{t("sections.businessDiffsDesc")}</p>
             </div>
+            <a className="artifact-link" href="/business-diffs">{t("businessDiff.openFullLog")}</a>
           </div>
           <div className="change-list">
             {businessDiffs.map((diff) => (

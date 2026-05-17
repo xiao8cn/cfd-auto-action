@@ -36,7 +36,11 @@ export function SettingsPanel({
     try {
       const response = await fetch("/api/settings", {
         method: "PATCH",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          "x-otacation-operator": "local-operator",
+          "x-otacation-role": "admin",
+        },
         body: JSON.stringify({
           artifactRetentionDays: retentionDays,
           defaultRunMode: defaultRunMode === "live-probe" ? "live-probe" : "mock",

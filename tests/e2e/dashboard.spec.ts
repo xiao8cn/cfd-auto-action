@@ -124,6 +124,8 @@ test("manual batch creation sends the selected live-probe mode", async ({ page, 
   });
 
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByRole("button", { name: "Create manual batch" })).toBeEnabled();
   await page.getByRole("button", { name: "Live probe batch" }).click();
   await page.getByRole("button", { name: "Create manual batch" }).click();
 
@@ -148,6 +150,7 @@ test("manual batch creation sends selected broker ids only", async ({ page, cont
   });
 
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
   await expect(page.getByText("Broker selection", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Clear brokers" }).click();
   await page.getByLabel("Plus500").check();
@@ -228,6 +231,45 @@ test("settings save sends edited schedule expression", async ({ page, context })
   await page.getByRole("button", { name: "Save settings" }).click();
 
   await expect.poll(() => submittedScheduleCron).toBe("30 6 * * *");
+});
+
+test("settings save sends explicit security audit headers", async ({ page, context }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+  let submittedOperator: string | undefined;
+  let submittedRole: string | undefined;
+
+  await page.route("**/api/settings", async (route) => {
+    if (route.request().method() === "PATCH") {
+      const headers = route.request().headers();
+      submittedOperator = headers["x-otacation-operator"];
+      submittedRole = headers["x-otacation-role"];
+      const body = route.request().postDataJSON();
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          settings: {
+            artifactRetentionDays: body.artifactRetentionDays,
+            testPersonaRef: body.testPersonaRef,
+            credentialVaultRef: body.credentialVaultRef,
+            scheduleEnabled: body.scheduleEnabled,
+            scheduleCron: body.scheduleCron,
+            sensitiveArtifactPolicy: body.sensitiveArtifactPolicy,
+            defaultRunMode: body.defaultRunMode,
+          },
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await page.getByRole("button", { name: "Save settings" }).click();
+
+  await expect.poll(() => submittedOperator).toBe("local-operator");
+  await expect.poll(() => submittedRole).toBe("admin");
 });
 
 test("email human task can be completed from attached inbox evidence", async ({ page, context, request }) => {

@@ -40,6 +40,17 @@ export type LiveProbeObservation = {
   recommendations: string[];
 };
 
+export type SignupPreflightResult = {
+  status: "reached" | "blocked" | "navigation-failed";
+  url: string;
+  title: string;
+  blockedReason?: HumanTask["reason"];
+  humanTaskReason: HumanTask["reason"];
+  labels: string[];
+  notes: string;
+  navigationError?: string;
+};
+
 export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLiveProbe> {
   const startedAt = new Date().toISOString();
   const runId = `run-${target.id}-${Date.now()}`;
@@ -185,11 +196,36 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
       });
 
       if (handoffPlan) {
-        steps.push(handoffPlan.step);
-        const task = createHumanTask(target, runId, handoffPlan.taskReason, detection.signupUrl, handoffPlan.instructions);
+        const preflight = await runSignupPreflight(page, detection.signupUrl);
+        const signupStep: FlowStep = {
+          ...handoffPlan.step,
+          url: preflight.url,
+          status: preflight.status === "navigation-failed" ? "failed" : "paused",
+          endedAt: new Date().toISOString(),
+          detectedLabels: [...handoffPlan.step.detectedLabels, ...preflight.labels],
+          notes: `${handoffPlan.step.notes} ${preflight.notes}`,
+        };
+        steps.push(signupStep);
+        await capturePageArtifacts({
+          page,
+          runId,
+          runArtifactDir,
+          step: signupStep,
+          fileBaseName: "signup-preflight",
+          labels: signupStep.detectedLabels,
+          artifacts,
+        });
+
+        const task = createHumanTask(
+          target,
+          runId,
+          preflight.humanTaskReason,
+          preflight.url,
+          instructionsForSignupPreflight(handoffPlan.instructions, preflight),
+        );
         humanTasks.push(task);
         browserSessions.push(await createPersistedBrowserSession(context, task, {
-          handoffUrl: detection.signupUrl,
+          handoffUrl: preflight.url,
           pausedStage: "signup",
           createdAt: task.createdAt,
         }));
@@ -201,7 +237,9 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
             startedAt,
             status: "paused",
             environment: "local-dev",
-            summary: `Signup entry discovered for assisted continuation: ${detection.signupUrl}`,
+            summary: preflight.blockedReason
+              ? `Signup preflight paused at ${preflight.blockedReason}: ${preflight.url}`
+              : `Signup preflight ready for assisted continuation: ${preflight.url}`,
           },
           steps,
           artifacts,
@@ -294,6 +332,62 @@ async function createPersistedBrowserSession(
 ) {
   const session = createBrowserSessionForTask(task, options);
   return persistBrowserSessionFiles(session, await context.storageState());
+}
+
+async function runSignupPreflight(page: Page, signupUrl: string): Promise<SignupPreflightResult> {
+  let navigationError: string | undefined;
+  await page.goto(signupUrl, { waitUntil: "domcontentloaded", timeout: 35_000 })
+    .catch((err: unknown) => {
+      navigationError = err instanceof Error ? err.message : String(err);
+      return undefined;
+    });
+  await page.waitForLoadState("networkidle", { timeout: 6_000 }).catch(() => undefined);
+
+  return classifySignupPreflight({
+    title: await page.title().catch(() => ""),
+    bodyText: await page.locator("body").innerText({ timeout: 5_000 }).catch(() => ""),
+    currentUrl: page.url() || signupUrl,
+    navigationError,
+  });
+}
+
+export function classifySignupPreflight(input: {
+  title: string;
+  bodyText: string;
+  currentUrl: string;
+  navigationError?: string;
+}): SignupPreflightResult {
+  const blockedReason = input.navigationError
+    ? undefined
+    : detectDefensiveCheckpoint(`${input.title}\n${input.bodyText}`);
+  const status = input.navigationError
+    ? "navigation-failed"
+    : blockedReason
+      ? "blocked"
+      : "reached";
+  const humanTaskReason = blockedReason ?? "manual-review";
+  const labels = [
+    "signup-preflight",
+    `signup-preflight:${status}`,
+    input.title ? `title:${input.title.slice(0, 80)}` : "title:unknown",
+    ...(blockedReason ? [`defensive:${blockedReason}`] : []),
+    ...(input.navigationError ? ["navigation-error"] : []),
+  ];
+
+  return {
+    status,
+    url: input.currentUrl,
+    title: input.title,
+    blockedReason,
+    humanTaskReason,
+    labels,
+    notes: input.navigationError
+      ? `Signup preflight navigation failed without submitting forms: ${input.navigationError}`
+      : blockedReason
+        ? `Signup preflight reached a ${blockedReason} checkpoint. Human operator must continue without bypass services.`
+        : "Signup preflight reached the entry page without submitting forms. Human operator must continue from this browser session.",
+    navigationError: input.navigationError,
+  };
 }
 
 export async function detectOnboardingSignals(page: Page, profile = getBrokerScriptProfile("generic")): Promise<ProbeDetection> {
@@ -493,6 +587,66 @@ function recommendationsForObservation(input: {
     return ["No clickable signup candidates were visible; inspect page load, region gating, or script-blocked navigation."];
   }
   return ["Clickable candidates were found, but none matched signup hints; add broker-specific text or href patterns."];
+}
+
+async function capturePageArtifacts(input: {
+  page: Page;
+  runId: string;
+  runArtifactDir: string;
+  step: FlowStep;
+  fileBaseName: string;
+  labels: string[];
+  artifacts: Artifact[];
+}) {
+  await fs.mkdir(input.runArtifactDir, { recursive: true });
+  const screenshotPath = path.join(input.runArtifactDir, `${input.fileBaseName}.png`);
+  await input.page.screenshot({ path: screenshotPath, fullPage: false }).catch(() => undefined);
+  const storedScreenshotUri = await storeArtifactFile(screenshotPath, {
+    runId: input.runId,
+    fileName: `${input.fileBaseName}.png`,
+  }).catch(() => undefined);
+  if (storedScreenshotUri) {
+    input.artifacts.push(
+      createArtifactPolicy({
+        runId: input.runId,
+        stepId: input.step.id,
+        kind: "screenshot",
+        stage: input.step.stage,
+        url: input.step.url,
+        requestedUri: storedScreenshotUri,
+        labels: input.labels,
+      }),
+    );
+  }
+
+  const htmlPath = path.join(input.runArtifactDir, `${input.fileBaseName}.html`);
+  await fs.writeFile(htmlPath, await input.page.content(), "utf8").catch(() => undefined);
+  const storedHtmlUri = await storeArtifactFile(htmlPath, {
+    runId: input.runId,
+    fileName: `${input.fileBaseName}.html`,
+  }).catch(() => undefined);
+  if (storedHtmlUri) {
+    input.artifacts.push({
+      id: `artifact-${input.step.id}-${input.fileBaseName}-html-snapshot`,
+      runId: input.runId,
+      stepId: input.step.id,
+      kind: "html-snapshot",
+      privacy: "non-sensitive",
+      uri: storedHtmlUri,
+      createdAt: new Date().toISOString(),
+      retentionDays: 30,
+    });
+  }
+}
+
+function instructionsForSignupPreflight(baseInstructions: string, preflight: SignupPreflightResult) {
+  if (preflight.blockedReason) {
+    return `${baseInstructions} The signup preflight stopped at ${preflight.blockedReason}; complete only the authorized human checkpoint and do not use bypass or solving services.`;
+  }
+  if (preflight.status === "navigation-failed") {
+    return `${baseInstructions} The signup URL failed during preflight; review the URL, captured context, and broker-specific profile before continuing.`;
+  }
+  return `${baseInstructions} Signup preflight reached the entry page; continue manually and stop at defensive verification, email, MFA, KYC, POA, or liveness checkpoints.`;
 }
 
 function createHumanTask(

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getBrokerScriptProfile } from "@/lib/broker-script-profiles";
 import {
   buildSignupHandoffPlan,
+  classifySignupPreflight,
   createLiveProbeObservation,
   detectDefensiveCheckpoint,
   selectSignupCandidate,
@@ -73,6 +74,50 @@ describe("live probe runner helpers", () => {
     });
     expect(plan?.taskReason).toBe("manual-review");
     expect(plan?.instructions).toContain("same browser session");
+  });
+
+  it("classifies signup preflight pages without submitting forms", () => {
+    expect(
+      classifySignupPreflight({
+        title: "Create account",
+        bodyText: "Enter your email address and password to continue.",
+        currentUrl: "https://app.plus500.com/register",
+      }),
+    ).toMatchObject({
+      status: "reached",
+      humanTaskReason: "manual-review",
+      labels: expect.arrayContaining(["signup-preflight", "signup-preflight:reached"]),
+    });
+  });
+
+  it("classifies defensive signup preflight pages as human checkpoints", () => {
+    expect(
+      classifySignupPreflight({
+        title: "Security check",
+        bodyText: "Drag the slider to verify before continuing.",
+        currentUrl: "https://app.plus500.com/register",
+      }),
+    ).toMatchObject({
+      status: "blocked",
+      blockedReason: "slider",
+      humanTaskReason: "slider",
+      labels: expect.arrayContaining(["signup-preflight:blocked", "defensive:slider"]),
+    });
+  });
+
+  it("classifies signup preflight navigation failures as manual review", () => {
+    expect(
+      classifySignupPreflight({
+        title: "",
+        bodyText: "",
+        currentUrl: "https://app.plus500.com/register",
+        navigationError: "net::ERR_CONNECTION_RESET",
+      }),
+    ).toMatchObject({
+      status: "navigation-failed",
+      humanTaskReason: "manual-review",
+      labels: expect.arrayContaining(["signup-preflight:navigation-failed"]),
+    });
   });
 
   it("summarizes broker-specific live probe observations with maintenance guidance", () => {

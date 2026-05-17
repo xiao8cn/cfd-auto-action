@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
+import { readArtifactBytes, storeArtifactFile, storageConfigFromEnv, type ArtifactStorageConfig } from "@/lib/artifact-storage";
 import type { Artifact, AutomationRun, ChangeRecord, FlowStep } from "@/lib/types";
 
 export type ScreenshotDiffPlan = {
@@ -76,7 +77,8 @@ export async function createScreenshotDiffPlan(input: {
       continue;
     }
 
-    const comparison = await compareArtifacts(baseline.artifact, currentArtifact);
+    const storageConfig = storageConfigForArtifacts(input.artifactRoot, baseline.artifact, currentArtifact);
+    const comparison = await compareArtifacts(baseline.artifact, currentArtifact, storageConfig);
     if (!comparison) {
       continue;
     }
@@ -94,6 +96,7 @@ export async function createScreenshotDiffPlan(input: {
       currentArtifact,
       comparison,
       createdAt,
+      storageConfig,
     });
     artifacts.push(diffArtifact);
     changes.push({
@@ -118,10 +121,10 @@ function isComparableScreenshot(artifact: Artifact) {
   return artifact.kind === "screenshot" && artifact.privacy !== "skipped-sensitive" && Boolean(artifact.uri);
 }
 
-async function compareArtifacts(baseline: Artifact, current: Artifact) {
+async function compareArtifacts(baseline: Artifact, current: Artifact, storageConfig: ArtifactStorageConfig) {
   const [baselineBytes, currentBytes] = await Promise.all([
-    fs.readFile(baseline.uri!),
-    fs.readFile(current.uri!),
+    readArtifactBytes(baseline, storageConfig),
+    readArtifactBytes(current, storageConfig),
   ]).catch(() => []);
   if (!baselineBytes || !currentBytes) {
     return undefined;
@@ -147,6 +150,7 @@ async function createDiffArtifact(input: {
   currentArtifact: Artifact;
   comparison: Awaited<ReturnType<typeof compareArtifacts>>;
   createdAt: string;
+  storageConfig: ArtifactStorageConfig;
 }): Promise<Artifact> {
   const dir = path.join(input.artifactRoot, input.currentRun.id, "screenshot-diffs");
   await fs.mkdir(dir, { recursive: true });
@@ -156,6 +160,10 @@ async function createDiffArtifact(input: {
     : "non-sensitive";
 
   await fs.writeFile(uri, renderDiffHtml(input), "utf8");
+  const storedUri = await storeArtifactFile(uri, {
+    runId: input.currentRun.id,
+    fileName: `screenshot-diffs/${input.currentStep.stage}.html`,
+  }, input.storageConfig);
 
   return {
     id: `artifact-${input.currentStep.id}-visual-diff`,
@@ -163,7 +171,7 @@ async function createDiffArtifact(input: {
     stepId: input.currentStep.id,
     kind: "visual-diff",
     privacy,
-    uri,
+    uri: storedUri,
     createdAt: input.createdAt,
     retentionDays: 90,
   };
@@ -207,11 +215,11 @@ function renderDiffHtml(input: {
       <div class="grid">
         <section class="panel">
           <h2>Baseline</h2>
-          <img src="${escapeAttribute(pathToFileUrl(input.baselineArtifact.uri!))}" alt="Baseline screenshot" />
+          <img src="${escapeAttribute(`/api/artifacts/${input.baselineArtifact.id}`)}" alt="Baseline screenshot" />
         </section>
         <section class="panel">
           <h2>Current</h2>
-          <img src="${escapeAttribute(pathToFileUrl(input.currentArtifact.uri!))}" alt="Current screenshot" />
+          <img src="${escapeAttribute(`/api/artifacts/${input.currentArtifact.id}`)}" alt="Current screenshot" />
         </section>
       </div>
     </main>
@@ -223,8 +231,11 @@ function sha256(bytes: Buffer) {
   return crypto.createHash("sha256").update(bytes).digest("hex");
 }
 
-function pathToFileUrl(value: string) {
-  return `file://${path.resolve(value)}`;
+function storageConfigForArtifacts(artifactRoot: string, ...artifacts: Artifact[]): ArtifactStorageConfig {
+  if (artifacts.some((artifact) => artifact.uri?.startsWith("s3://"))) {
+    return storageConfigFromEnv();
+  }
+  return { driver: "file", root: path.resolve(artifactRoot) };
 }
 
 function escapeHtml(value: string) {

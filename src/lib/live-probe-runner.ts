@@ -9,6 +9,7 @@ import {
   type MatchedSignupCandidate,
   type SignupCandidate,
 } from "@/lib/broker-script-profiles";
+import { storeArtifactFile } from "@/lib/artifact-storage";
 import { createBrowserSessionForTask } from "@/lib/browser-session";
 import { persistBrowserSessionFiles } from "@/lib/browser-session-files";
 import { createArtifactPolicy } from "@/lib/privacy";
@@ -81,6 +82,10 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
     await fs.mkdir(runArtifactDir, { recursive: true });
     const screenshotPath = path.join(runArtifactDir, "official-site.png");
     await page.screenshot({ path: screenshotPath, fullPage: false });
+    const storedScreenshotUri = await storeArtifactFile(screenshotPath, {
+      runId,
+      fileName: "official-site.png",
+    });
     artifacts.push(
       createArtifactPolicy({
         runId,
@@ -88,20 +93,24 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
         kind: "screenshot",
         stage: "official-site",
         url: page.url(),
-        requestedUri: screenshotPath,
+        requestedUri: storedScreenshotUri,
         labels: detection.labels,
       }),
     );
 
     const htmlPath = path.join(runArtifactDir, "official-site.html");
     await fs.writeFile(htmlPath, await page.content(), "utf8");
+    const storedHtmlUri = await storeArtifactFile(htmlPath, {
+      runId,
+      fileName: "official-site.html",
+    });
     artifacts.push({
       id: `artifact-${siteStep.id}-html-snapshot`,
       runId,
       stepId: siteStep.id,
       kind: "html-snapshot",
       privacy: "non-sensitive",
-      uri: htmlPath,
+      uri: storedHtmlUri,
       createdAt: new Date().toISOString(),
       retentionDays: 30,
     });

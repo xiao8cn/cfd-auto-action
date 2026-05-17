@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import zlib from "node:zlib";
+import { storeArtifactFile } from "@/lib/artifact-storage";
 import { createArtifactPolicy } from "@/lib/privacy";
 import type { Artifact, FlowStep, ResumeCheckpoint } from "@/lib/types";
 
@@ -23,6 +24,10 @@ export async function createAssistedResumeArtifacts(input: {
 
     const uri = path.join(artifactDir, `${step.stage}.png`);
     await fs.writeFile(uri, createPlaceholderPng(`${input.checkpoint.brokerId}:${input.checkpoint.runId}:${step.stage}`));
+    const storedUri = await storeArtifactFile(uri, {
+      runId: step.runId,
+      fileName: `assisted-screenshots/${step.stage}.png`,
+    });
     const artifact = createArtifactPolicy({
       runId: step.runId,
       stepId: step.id,
@@ -30,7 +35,7 @@ export async function createAssistedResumeArtifacts(input: {
       stage: step.stage,
       url: step.url,
       labels: step.detectedLabels,
-      requestedUri: uri,
+      requestedUri: storedUri,
       sensitiveArtifactPolicy: "allow-raw-test-only",
     });
     artifacts.push({

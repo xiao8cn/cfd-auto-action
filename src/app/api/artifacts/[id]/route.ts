@@ -1,5 +1,5 @@
-import fs from "node:fs/promises";
-import { artifactContentType, resolveArtifactPath } from "@/lib/artifact-access";
+import { artifactContentType } from "@/lib/artifact-access";
+import { readArtifactBytes } from "@/lib/artifact-storage";
 import { getArtifactById } from "@/lib/store";
 import { NextResponse } from "next/server";
 
@@ -11,14 +11,12 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     return NextResponse.json({ error: "Artifact not found" }, { status: 404 });
   }
 
-  const resolvedPath = resolveArtifactPath(artifact);
-  if (!resolvedPath) {
-    return NextResponse.json({ error: "Artifact is not viewable" }, { status: 403 });
-  }
-
   try {
-    const body = await fs.readFile(resolvedPath);
-    return new NextResponse(body, {
+    const body = await readArtifactBytes(artifact);
+    if (!body) {
+      return NextResponse.json({ error: "Artifact is not viewable" }, { status: 403 });
+    }
+    return new NextResponse(new Uint8Array(body), {
       headers: {
         "content-type": artifactContentType(artifact),
         "cache-control": "private, max-age=60",

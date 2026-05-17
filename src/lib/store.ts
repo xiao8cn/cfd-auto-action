@@ -48,7 +48,7 @@ import {
   shouldExpireArtifact,
   type ArtifactRetentionCleanupResult,
 } from "@/lib/artifact-retention";
-import { resolveArtifactPath } from "@/lib/artifact-access";
+import { deleteArtifactObject } from "@/lib/artifact-storage";
 import { applyChangeRecordDecision } from "@/lib/change-record";
 import { createBusinessDiffs } from "@/lib/business-diff";
 import { createSnapshotForStep } from "@/lib/business-snapshot";
@@ -1369,19 +1369,9 @@ export async function cleanupExpiredArtifacts(
       }
 
       result.expired += 1;
-      const resolvedPath = resolveArtifactPath(artifact);
-      if (resolvedPath) {
-        try {
-          await fs.unlink(resolvedPath);
-          result.filesDeleted += 1;
-        } catch (err) {
-          const code = typeof err === "object" && err && "code" in err ? String(err.code) : "";
-          if (code === "ENOENT") {
-            result.filesMissing += 1;
-          } else {
-            throw err;
-          }
-        }
+      const deleteResult = await deleteArtifactObject(artifact);
+      if (deleteResult === "deleted") {
+        result.filesDeleted += 1;
       } else {
         result.filesMissing += 1;
       }

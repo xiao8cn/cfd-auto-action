@@ -20,7 +20,7 @@ Open `http://127.0.0.1:3100`.
 The local runtime is designed for internal/test use:
 
 - `postgres`: primary application database.
-- `minio`: local S3-compatible artifact storage placeholder for later object-store migration.
+- `minio`: local S3-compatible artifact storage for screenshots, HTML snapshots, and visual-diff artifacts when `ARTIFACT_STORAGE_DRIVER=s3`.
 - `app`: optional containerized Next.js app service. During active development, running `npm run dev` on the host is usually faster.
 
 Verification commands:
@@ -31,6 +31,22 @@ npm run lint
 npm run build
 npx playwright test
 ```
+
+## Artifact storage
+
+Artifact storage supports two drivers:
+
+- `ARTIFACT_STORAGE_DRIVER=file` stores artifact files under `ARTIFACT_ROOT` and records local file paths in Postgres. This is the default for host-based development.
+- `ARTIFACT_STORAGE_DRIVER=s3` uploads generated artifacts to a MinIO/S3-compatible bucket and records `s3://bucket/key` URIs. The artifact API reads those objects back through server-side credentials, so browser pages still use `/api/artifacts/:id`.
+
+Local MinIO runs with Docker Compose:
+
+```bash
+docker compose up -d postgres minio minio-init
+ARTIFACT_STORAGE_DRIVER=s3 npm run dev
+```
+
+The Compose stack creates the `otacation-artifacts` bucket through `minio-init`. The MinIO console is available at `http://127.0.0.1:9001` with the local-only credentials from `.env.example`.
 
 ## BestBrokers source refresh
 

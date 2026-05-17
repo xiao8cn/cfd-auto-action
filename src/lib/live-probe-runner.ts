@@ -15,6 +15,7 @@ import { storeArtifactFile } from "@/lib/artifact-storage";
 import { businessLabelsFromPageText } from "@/lib/business-labels";
 import { createBrowserSessionForTask } from "@/lib/browser-session";
 import { persistBrowserSessionFiles } from "@/lib/browser-session-files";
+import { pageControlMetadataFromElements, pageFieldHintsFromControlMetadata } from "@/lib/page-field-hints";
 import { createArtifactPolicy } from "@/lib/privacy";
 import type { Artifact, BrowserSession, BrokerTarget, HumanTask, MaterializedLiveProbe, FlowStep } from "@/lib/types";
 
@@ -399,40 +400,9 @@ export function classifySignupPreflight(input: {
 
 async function extractFieldHints(page: Page): Promise<string[]> {
   return page
-    .locator("input, select, textarea")
-    .evaluateAll((elements) => {
-      const seen = new Set<string>();
-      const hints: string[] = [];
-
-      for (const element of elements) {
-        const control = element as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
-        const type = "type" in control ? control.type : "";
-        if (/^(hidden|submit|button|reset)$/i.test(type)) {
-          continue;
-        }
-
-        const explicitLabel = control.id
-          ? Array.from(document.querySelectorAll("label")).find((label) => label.htmlFor === control.id)?.textContent
-          : "";
-        const wrapperLabel = control.closest("label")?.textContent ?? "";
-        const candidate = [
-          explicitLabel,
-          wrapperLabel,
-          control.getAttribute("aria-label"),
-          control.getAttribute("placeholder"),
-          control.getAttribute("name"),
-          control.id,
-        ].find((value) => value && value.trim().length > 1);
-
-        const hint = candidate?.replace(/\s+/g, " ").trim();
-        if (hint && !seen.has(hint.toLowerCase())) {
-          seen.add(hint.toLowerCase());
-          hints.push(hint);
-        }
-      }
-
-      return hints.slice(0, 40);
-    })
+    .locator("input, select, textarea, button, [role=radio], [role=checkbox], [role=option]")
+    .evaluateAll(pageControlMetadataFromElements)
+    .then((metadata) => pageFieldHintsFromControlMetadata(metadata))
     .catch(() => []);
 }
 

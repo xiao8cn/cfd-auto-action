@@ -22,6 +22,7 @@ import type { Artifact, BrowserSession, BrokerTarget, HumanTask, MaterializedLiv
 type ProbeDetection = {
   blockedReason?: HumanTask["reason"];
   signupUrl?: string;
+  signupCandidate?: SignupCandidate;
   samePageHandoff?: boolean;
   labels: string[];
   observation: LiveProbeObservation;
@@ -203,6 +204,7 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
       if (handoffPlan) {
         const preflight = await runSignupPreflight(page, detection.signupUrl, {
           businessLabelScope: detection.samePageHandoff ? "field-hints-only" : "body-and-field-hints",
+          samePageSignupText: detection.samePageHandoff ? detection.signupCandidate?.text : undefined,
         });
         const signupStep: FlowStep = {
           ...handoffPlan.step,
@@ -354,15 +356,22 @@ async function createPersistedBrowserSession(
 async function runSignupPreflight(
   page: Page,
   signupUrl: string,
-  options: { businessLabelScope?: SignupPreflightBusinessLabelScope } = {},
+  options: {
+    businessLabelScope?: SignupPreflightBusinessLabelScope;
+    samePageSignupText?: string;
+  } = {},
 ): Promise<SignupPreflightResult> {
   let navigationError: string | undefined;
+  const preflightLabels: string[] = [];
   await page.goto(signupUrl, { waitUntil: "domcontentloaded", timeout: 35_000 })
     .catch((err: unknown) => {
       navigationError = err instanceof Error ? err.message : String(err);
       return undefined;
     });
   await page.waitForLoadState("networkidle", { timeout: 6_000 }).catch(() => undefined);
+  if (!navigationError && options.samePageSignupText) {
+    preflightLabels.push(...await attemptSamePageSignupClick(page, options.samePageSignupText));
+  }
 
   return classifySignupPreflight({
     title: await page.title().catch(() => ""),
@@ -371,6 +380,7 @@ async function runSignupPreflight(
     fieldHints: await extractFieldHints(page),
     navigationError,
     businessLabelScope: options.businessLabelScope,
+    preflightLabels,
   });
 }
 
@@ -383,6 +393,7 @@ export function classifySignupPreflight(input: {
   fieldHints?: string[];
   navigationError?: string;
   businessLabelScope?: SignupPreflightBusinessLabelScope;
+  preflightLabels?: string[];
 }): SignupPreflightResult {
   const blockedReason = input.navigationError
     ? undefined
@@ -397,6 +408,7 @@ export function classifySignupPreflight(input: {
     "signup-preflight",
     `signup-preflight:${status}`,
     input.title ? `title:${input.title.slice(0, 80)}` : "title:unknown",
+    ...(input.preflightLabels ?? []),
     ...(blockedReason ? [`defensive:${blockedReason}`] : []),
     ...(input.navigationError ? ["navigation-error"] : []),
     ...businessLabelsFromPageText({
@@ -419,6 +431,26 @@ export function classifySignupPreflight(input: {
         : "Signup preflight reached the entry page without submitting forms. Human operator must continue from this browser session.",
     navigationError: input.navigationError,
   };
+}
+
+async function attemptSamePageSignupClick(page: Page, text: string) {
+  const cleanText = text.trim();
+  if (!cleanText) {
+    return ["signup-preflight:same-page-click-skipped"];
+  }
+
+  try {
+    await page
+      .locator("a, button, [role=button]")
+      .filter({ hasText: cleanText })
+      .first()
+      .click({ timeout: 5_000 });
+    await page.waitForLoadState("domcontentloaded", { timeout: 5_000 }).catch(() => undefined);
+    await page.waitForLoadState("networkidle", { timeout: 6_000 }).catch(() => undefined);
+    return ["signup-preflight:same-page-click-attempted"];
+  } catch {
+    return ["signup-preflight:same-page-click-failed"];
+  }
 }
 
 async function extractFieldHints(page: Page): Promise<string[]> {
@@ -455,10 +487,11 @@ export async function detectOnboardingSignals(page: Page, profile = getBrokerScr
 
   const signupCandidate = rankSignupCandidatesForProfile(profile, candidates)[0];
   const signupUrl = resolveSignupCandidateUrl(signupCandidate, currentUrl);
-  const samePageHandoff = Boolean(signupCandidate && signupCandidate.href !== signupUrl);
+  const samePageHandoff = shouldAttemptSamePageSignupClick(signupCandidate, signupUrl, currentUrl);
   const observation = createLiveProbeObservation(observationBase);
   return {
     signupUrl,
+    signupCandidate,
     samePageHandoff,
     labels: signupCandidate
       ? [
@@ -472,6 +505,18 @@ export async function detectOnboardingSignals(page: Page, profile = getBrokerScr
       : [...labels, "signup-entry-missing", ...labelsForObservation(observation)],
     observation,
   };
+}
+
+export function shouldAttemptSamePageSignupClick(
+  candidate: SignupCandidate | undefined,
+  signupUrl: string | undefined,
+  currentUrl: string,
+) {
+  if (!candidate || !signupUrl || signupUrl !== currentUrl) {
+    return false;
+  }
+  const href = candidate.href.trim();
+  return !href || href === "#" || /^javascript:/i.test(href);
 }
 
 export function selectSignupCandidate(candidates: SignupCandidate[], profile = getBrokerScriptProfile("generic")) {

@@ -8,6 +8,7 @@ import {
   detectDefensiveCheckpoint,
   resolveSignupCandidateUrl,
   selectSignupCandidate,
+  shouldAttemptSamePageSignupClick,
 } from "@/lib/live-probe-runner";
 
 describe("live probe runner helpers", () => {
@@ -72,6 +73,24 @@ describe("live probe runner helpers", () => {
       { text: "Start Trading", href: "#" },
       "https://www.plus500.com/",
     )).toBe("https://www.plus500.com/");
+  });
+
+  it("attempts a safe same-page signup click only for button-like candidates", () => {
+    expect(shouldAttemptSamePageSignupClick(
+      { text: "Register Now", href: "" },
+      "https://www.avatrade.com/",
+      "https://www.avatrade.com/",
+    )).toBe(true);
+    expect(shouldAttemptSamePageSignupClick(
+      { text: "Register Now", href: "#" },
+      "https://www.avatrade.com/",
+      "https://www.avatrade.com/",
+    )).toBe(true);
+    expect(shouldAttemptSamePageSignupClick(
+      { text: "Register", href: "https://my.avatrade.com/register" },
+      "https://my.avatrade.com/register",
+      "https://www.avatrade.com/",
+    )).toBe(false);
   });
 
   it("builds an assisted signup handoff plan for priority broker profiles", () => {
@@ -201,6 +220,7 @@ describe("live probe runner helpers", () => {
       currentUrl: "https://www.avatrade.com/",
       fieldHints: [],
       businessLabelScope: "field-hints-only",
+      preflightLabels: ["signup-preflight:same-page-click-attempted"],
     });
 
     expect(preflight).toMatchObject({
@@ -210,6 +230,7 @@ describe("live probe runner helpers", () => {
     expect(preflight.labels).toEqual(expect.arrayContaining([
       "signup-preflight",
       "signup-preflight:reached",
+      "signup-preflight:same-page-click-attempted",
       "title:Regulated broker | Forex & CFD trading | AvaTrade",
     ]));
     expect(preflight.labels).not.toEqual(expect.arrayContaining([

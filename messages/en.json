@@ -249,6 +249,7 @@
     "nextDueAt": "next due",
     "executions": "Recent worker executions",
     "noExecutions": "No worker executions yet",
+    "recoveredStale": "recovered stale",
     "retryNow": "Retry now",
     "requeue": "Requeue",
     "cancelItem": "Cancel"

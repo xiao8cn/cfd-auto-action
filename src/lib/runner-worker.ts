@@ -11,6 +11,7 @@ export type RunnerWorkerSummary = {
   paused: number;
   failed: number;
   running: number;
+  recoveredStale?: number;
 };
 
 export type RunnerWorkerHealth = {
@@ -23,6 +24,24 @@ export type RunnerWorkerHealth = {
   paused: number;
   failedExhausted: number;
   nextDueAt?: string;
+};
+
+export type StaleRunningRecoveryPlan = {
+  itemId: string;
+  attempts: number;
+  retryable: boolean;
+  nextRunAt?: string;
+  recoveredAt: string;
+  lastError: string;
+  payload: {
+    staleRecovery: {
+      recoveredAt: string;
+      staleForMs: number;
+      retryable: boolean;
+      nextRunAt?: string;
+      attempts: number;
+    };
+  };
 };
 
 const defaultMaxAttempts = 3;
@@ -100,6 +119,72 @@ export function computeFailureRetryState({
   return {
     retryable: true,
     nextRunAt: new Date(now.getTime() + backoffMs).toISOString(),
+  };
+}
+
+export function selectStaleRunningQueueItems({
+  items,
+  now = new Date(),
+  staleRunningMs = defaultStaleRunningMs,
+  limit,
+}: {
+  items: RunQueueItem[];
+  now?: Date;
+  staleRunningMs?: number;
+  limit?: number;
+}): RunQueueItem[] {
+  const nowTime = now.getTime();
+  const staleItems = items
+    .filter((item) => item.status === "running")
+    .filter((item) => nowTime - new Date(item.updatedAt).getTime() >= staleRunningMs)
+    .sort((left, right) =>
+      new Date(left.updatedAt).getTime() - new Date(right.updatedAt).getTime()
+    );
+
+  return typeof limit === "number" ? staleItems.slice(0, limit) : staleItems;
+}
+
+export function createStaleRunningRecoveryPlan({
+  item,
+  now = new Date(),
+  staleRunningMs = defaultStaleRunningMs,
+  maxAttempts = defaultMaxAttempts,
+}: {
+  item: RunQueueItem;
+  now?: Date;
+  staleRunningMs?: number;
+  maxAttempts?: number;
+}): StaleRunningRecoveryPlan | undefined {
+  const staleForMs = now.getTime() - new Date(item.updatedAt).getTime();
+  if (item.status !== "running" || staleForMs < staleRunningMs) {
+    return undefined;
+  }
+
+  const attempts = Math.max(1, item.attempts);
+  const retryState = computeFailureRetryState({
+    attemptsAfterFailure: attempts,
+    now,
+    maxAttempts,
+  });
+  const recoveredAt = now.toISOString();
+  const lastError = `Recovered stale running queue item after ${Math.floor(staleForMs / 60000)} minutes without worker completion`;
+
+  return {
+    itemId: item.id,
+    attempts: item.attempts,
+    retryable: retryState.retryable,
+    nextRunAt: retryState.nextRunAt,
+    recoveredAt,
+    lastError,
+    payload: {
+      staleRecovery: {
+        recoveredAt,
+        staleForMs,
+        retryable: retryState.retryable,
+        nextRunAt: retryState.nextRunAt,
+        attempts: item.attempts,
+      },
+    },
   };
 }
 

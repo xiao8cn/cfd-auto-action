@@ -63,8 +63,10 @@ import { createProfileQuality, summarizeProfileQuality } from "@/lib/profile-qua
 import { createAutomationReport, type AutomationReport } from "@/lib/reporting";
 import {
   buildRunnerWorkerHealth,
+  createStaleRunningRecoveryPlan,
   computeFailureRetryState,
   selectDueQueueItems,
+  selectStaleRunningQueueItems,
   summarizeRunnerWorkerRun,
   type RunnerWorkerHealth,
   type RunnerWorkerResult,
@@ -1009,14 +1011,17 @@ export async function runDueQueueItems({
   now = new Date(),
   triggerType = "api",
   operator = "local-worker",
+  recoverStaleRunning = true,
 }: {
   limit?: number;
   now?: Date;
   triggerType?: RunnerWorkerExecutionTrigger;
   operator?: string;
+  recoverStaleRunning?: boolean;
 } = {}): Promise<{
   processedAt: string;
   selected: RunQueueItem[];
+  recoveredStale: RunQueueItem[];
   results: RunnerWorkerResult[];
   summary: RunnerWorkerSummary;
   execution: RunnerWorkerExecution;
@@ -1044,9 +1049,12 @@ export async function runDueQueueItems({
         ${sql.array([])},
         ${sql.json(emptySummary)},
         ${operator},
-        ${sql.json({ triggerType, operator })}
+        ${sql.json({ triggerType, operator, recoverStaleRunning })}
       )
     `;
+    const recoveredStale = recoverStaleRunning
+      ? await recoverStaleRunningQueueItems({ now, operator })
+      : [];
     const rows = await sql`
       select *
       from run_queue_items
@@ -1064,7 +1072,10 @@ export async function runDueQueueItems({
     for (const item of selected) {
       results.push(await startRunQueueItem(item.id));
     }
-    const summary = summarizeRunnerWorkerRun(results);
+    const summary = {
+      ...summarizeRunnerWorkerRun(results),
+      recoveredStale: recoveredStale.length,
+    };
     const executionRows = await sql`
       update runner_worker_executions
       set
@@ -1072,7 +1083,11 @@ export async function runDueQueueItems({
         ended_at = now(),
         selected_queue_item_ids = ${sql.array(selected.map((item) => item.id))},
         summary_json = ${sql.json(summary)},
-        payload = payload || ${sql.json({ selectedQueueItemIds: selected.map((item) => item.id), summary })}
+        payload = payload || ${sql.json({
+          selectedQueueItemIds: selected.map((item) => item.id),
+          recoveredStaleQueueItemIds: recoveredStale.map((item) => item.id),
+          summary,
+        })}
       where id = ${executionId}
       returning *
     `;
@@ -1080,6 +1095,7 @@ export async function runDueQueueItems({
     return {
       processedAt: now.toISOString(),
       selected,
+      recoveredStale,
       results,
       summary,
       execution: dbRowToRunnerWorkerExecution(executionRows[0]),
@@ -1096,6 +1112,70 @@ export async function runDueQueueItems({
       where id = ${executionId}
     `.catch(() => undefined);
     throw new Error(`runDueQueueItems failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+export async function recoverStaleRunningQueueItems({
+  limit = 20,
+  now = new Date(),
+  operator = "local-worker",
+}: {
+  limit?: number;
+  now?: Date;
+  operator?: string;
+} = {}): Promise<RunQueueItem[]> {
+  const sql = await getSeededDb();
+  try {
+    await ensureSchema(sql);
+    const rows = await sql`
+      select *
+      from run_queue_items
+      where status = 'running'
+      order by updated_at
+    `;
+    const staleItems = selectStaleRunningQueueItems({
+      items: rows.map(dbRowToRunQueueItem),
+      now,
+      staleRunningMs: runnerWorkerStaleMs,
+      limit,
+    });
+    const recovered: RunQueueItem[] = [];
+
+    for (const item of staleItems) {
+      const plan = createStaleRunningRecoveryPlan({
+        item,
+        now,
+        staleRunningMs: runnerWorkerStaleMs,
+        maxAttempts: runnerWorkerMaxAttempts,
+      });
+      if (!plan) {
+        continue;
+      }
+
+      const updatedRows = await sql`
+        update run_queue_items
+        set
+          status = 'failed',
+          next_run_at = ${plan.nextRunAt ?? null},
+          last_error = ${plan.lastError},
+          updated_at = ${plan.recoveredAt},
+          payload = payload || ${sql.json({
+            ...plan.payload,
+            operator,
+          })}
+        where id = ${item.id} and status = 'running'
+        returning *
+      `;
+      if (updatedRows.length > 0) {
+        const recoveredItem = dbRowToRunQueueItem(updatedRows[0]);
+        recovered.push(recoveredItem);
+        await refreshBatchStatus(recoveredItem.batchId);
+      }
+    }
+
+    return recovered;
+  } catch (err) {
+    throw new Error(`recoverStaleRunningQueueItems failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 

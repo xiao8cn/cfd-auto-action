@@ -107,6 +107,9 @@ export function BatchRunsPanel({
             </span>
             <span className="mono">
               {execution.summary.processed}/{execution.summary.completed}/{execution.summary.paused}/{execution.summary.failed}
+              {typeof execution.summary.recoveredStale === "number"
+                ? ` · ${t("worker.recoveredStale")}: ${execution.summary.recoveredStale}`
+                : ""}
             </span>
           </div>
         ))}

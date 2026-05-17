@@ -14,6 +14,7 @@ export async function POST(request: Request) {
       limit: input.limit ?? 3,
       triggerType: "api",
       operator: "local-operator",
+      recoverStaleRunning: true,
     });
     return NextResponse.json(result);
   } catch (err) {

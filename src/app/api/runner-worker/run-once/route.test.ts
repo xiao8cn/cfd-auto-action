@@ -36,6 +36,7 @@ describe("runner worker run-once API", () => {
       limit: 1,
       triggerType: "api",
       operator: "local-operator",
+      recoverStaleRunning: true,
     });
   });
 });

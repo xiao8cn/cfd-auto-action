@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   buildRunnerWorkerHealth,
+  createStaleRunningRecoveryPlan,
   computeFailureRetryState,
   selectDueQueueItems,
+  selectStaleRunningQueueItems,
   summarizeRunnerWorkerRun,
 } from "@/lib/runner-worker";
 import type { RunQueueItem } from "@/lib/types";
@@ -66,6 +68,56 @@ describe("runner worker", () => {
       now,
       maxAttempts: 3,
     })).toEqual({
+      retryable: false,
+      nextRunAt: undefined,
+    });
+  });
+
+  it("selects stale running items by age, oldest first", () => {
+    expect(selectStaleRunningQueueItems({
+      items: [
+        item({ id: "queued", status: "queued", updatedAt: "2026-05-16T08:00:00.000Z" }),
+        item({ id: "fresh-running", status: "running", updatedAt: "2026-05-16T09:50:00.000Z" }),
+        item({ id: "stale-newer", status: "running", updatedAt: "2026-05-16T09:00:00.000Z" }),
+        item({ id: "stale-older", status: "running", updatedAt: "2026-05-16T08:30:00.000Z" }),
+      ],
+      now,
+      staleRunningMs: 45 * 60 * 1000,
+    }).map((queueItem) => queueItem.id)).toEqual(["stale-older", "stale-newer"]);
+  });
+
+  it("creates stale running recovery plans without incrementing attempts", () => {
+    expect(createStaleRunningRecoveryPlan({
+      item: item({
+        id: "retryable",
+        status: "running",
+        attempts: 2,
+        updatedAt: "2026-05-16T09:00:00.000Z",
+      }),
+      now,
+      maxAttempts: 3,
+      staleRunningMs: 45 * 60 * 1000,
+    })).toMatchObject({
+      itemId: "retryable",
+      attempts: 2,
+      retryable: true,
+      nextRunAt: "2026-05-16T10:10:00.000Z",
+      recoveredAt: "2026-05-16T10:00:00.000Z",
+    });
+
+    expect(createStaleRunningRecoveryPlan({
+      item: item({
+        id: "exhausted",
+        status: "running",
+        attempts: 3,
+        updatedAt: "2026-05-16T09:00:00.000Z",
+      }),
+      now,
+      maxAttempts: 3,
+      staleRunningMs: 45 * 60 * 1000,
+    })).toMatchObject({
+      itemId: "exhausted",
+      attempts: 3,
       retryable: false,
       nextRunAt: undefined,
     });

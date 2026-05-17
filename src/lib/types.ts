@@ -411,6 +411,7 @@ export type RunnerWorkerExecution = {
     paused: number;
     failed: number;
     running: number;
+    recoveredStale?: number;
   };
   error?: string;
   operator: string;

@@ -6,6 +6,7 @@
     "matrix": "Broker Matrix",
     "batches": "Batch Runs",
     "report": "Report",
+    "analysis": "Analysis",
     "tasks": "Human Tasks",
     "changes": "Change Log",
     "settings": "Settings"
@@ -37,6 +38,7 @@
     "browserSessions": "Browser Sessions",
     "profileQuality": "Profile Match Quality",
     "operationalReport": "Operational Report",
+    "analysisInsights": "Analysis Insights",
     "screenshotDiffs": "Screenshot Diffs",
     "runDetail": "Run Detail",
     "brokerBusinessProfile": "Broker Business Profile",
@@ -46,9 +48,22 @@
     "latestRunDesc": "Timeline and privacy handling for the most recent run.",
     "humanTasksDesc": "Verification checkpoints that require authorized operator action.",
     "operationalReportDesc": "Business-facing run coverage, blockers, KYC/POA changes, and screenshot diff highlights for review.",
+    "analysisInsightsDesc": "Prioritized broker and flow-stage risks for product and business review.",
     "changeLogDesc": "BestBrokers ranking deltas and broker onboarding changes.",
     "businessDiffsDesc": "Business-facing KYC, POA, deposit gate, and onboarding requirement changes.",
     "screenshotDiffsDesc": "Baseline visual comparisons for official site, signup, KYC, POA, and other captured stages."
+  },
+  "analysis": {
+    "priorityItems": "Priority items",
+    "riskyBrokers": "Risky brokers",
+    "riskyStages": "Risky stages",
+    "global": "Global",
+    "score": "Score",
+    "openBusinessDiffs": "Open business changes",
+    "openHumanTasks": "Open human tasks",
+    "reasons": "Reasons",
+    "open": "open",
+    "noPriorityItems": "No priority analysis items"
   },
   "screenshotDiff": {
     "empty": "No screenshot diffs yet",
@@ -137,6 +152,7 @@
     "skipped": "skipped"
   },
   "stages": {
+    "source-monitor": "Source",
     "official-site": "Site",
     "signup": "Signup",
     "email-verification": "Email",

@@ -379,6 +379,22 @@ tr:last-child td {
   gap: 5px;
 }
 
+.analysis-stage-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.stage-chip {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+  background: #0d131b;
+  padding: 6px 9px;
+  font-size: 12px;
+}
+
 .stage-dot {
   width: 22px;
   height: 22px;

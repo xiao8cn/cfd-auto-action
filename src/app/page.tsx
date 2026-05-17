@@ -7,6 +7,7 @@ import { HumanTaskActions } from "@/components/human-task-actions";
 import { ResumeCheckpointActions } from "@/components/resume-checkpoint-actions";
 import { SettingsPanel } from "@/components/settings-panel";
 import { TargetAuditActions } from "@/components/target-audit-actions";
+import { createAnalysisInsights } from "@/lib/analysis-insights";
 import { summarizeProfileQuality } from "@/lib/profile-quality";
 import { getAutomationReport, getAutomationSettings, getBrokerMatrix, getOperationalSummary, getRunDetail, getRunnerWorkerHealth, listBrowserSessions, listBusinessDiffs, listChanges, listHumanTasks, listResumeCheckpoints, listRunBatches, listRunnerWorkerExecutions, listRuns, listSchedulerExecutions } from "@/lib/store";
 import type { FlowStage, StepStatus } from "@/lib/types";
@@ -85,6 +86,12 @@ export default async function Home() {
     listSchedulerExecutions(5),
   ]);
   const profileQualitySummary = summarizeProfileQuality(matrix.map((broker) => broker.profileQuality));
+  const analysisInsights = createAnalysisInsights({
+    generatedAt: report.generatedAt,
+    matrix,
+    businessDiffs,
+    humanTasks,
+  });
   const latestDetail = runs[0] ? await getRunDetail(runs[0].id) : undefined;
   const sessionsByTaskId = new Map(browserSessions.map((session) => [session.humanTaskId, session]));
 
@@ -115,6 +122,9 @@ export default async function Home() {
           </a>
           <a className="nav-item" href="#report">
             <FileText size={16} /> {t("nav.report")}
+          </a>
+          <a className="nav-item" href="#analysis">
+            <BarChart3 size={16} /> {t("nav.analysis")}
           </a>
           <a className="nav-item" href="#tasks">
             <CirclePause size={16} /> {t("nav.tasks")}
@@ -200,6 +210,64 @@ export default async function Home() {
                   </p>
                 ) : null}
               </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="section" id="analysis">
+          <div className="section-header">
+            <div>
+              <h3>{t("sections.analysisInsights")}</h3>
+              <p>{t("sections.analysisInsightsDesc")}</p>
+            </div>
+            <span className="badge blue">{analysisInsights.generatedAt}</span>
+          </div>
+          <div className="quality-summary" aria-label="Analysis summary">
+            <Metric icon={<AlertTriangle size={15} />} label={t("analysis.priorityItems")} value={analysisInsights.priorityQueue.length} />
+            <Metric icon={<Globe2 size={15} />} label={t("analysis.riskyBrokers")} value={analysisInsights.brokerRisks.length} />
+            <Metric icon={<ListChecks size={15} />} label={t("analysis.riskyStages")} value={analysisInsights.stageRisks.length} />
+          </div>
+          <div className="change-list">
+            {analysisInsights.priorityQueue.slice(0, 6).map((item) => (
+              <article className="change" key={`${item.brokerId}-${item.title}`}>
+                <h4>
+                  {item.brokerName ?? t("analysis.global")} <span className={`badge ${item.severity === "high" ? "red" : item.severity === "medium" ? "yellow" : "blue"}`}>{t(`severity.${item.severity}`)}</span>
+                  {item.stage ? <span className="badge blue">{t(`stages.${item.stage}`)}</span> : null}
+                </h4>
+                <p><strong>{item.title}</strong>: {item.summary}</p>
+              </article>
+            ))}
+            {analysisInsights.priorityQueue.length === 0 ? <p className="muted">{t("analysis.noPriorityItems")}</p> : null}
+          </div>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>{t("table.broker")}</th>
+                  <th>{t("analysis.score")}</th>
+                  <th>{t("analysis.openBusinessDiffs")}</th>
+                  <th>{t("analysis.openHumanTasks")}</th>
+                  <th>{t("analysis.reasons")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {analysisInsights.brokerRisks.map((risk) => (
+                  <tr key={risk.brokerId}>
+                    <td>{risk.brokerName}</td>
+                    <td><span className={`badge ${risk.score >= 7 ? "red" : risk.score >= 3 ? "yellow" : "blue"}`}>{risk.score}</span></td>
+                    <td>{risk.openBusinessDiffs}</td>
+                    <td>{risk.openHumanTasks}</td>
+                    <td className="muted">{risk.reasons.join(", ")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="analysis-stage-grid" aria-label="Stage risk summary">
+            {analysisInsights.stageRisks.map((stage) => (
+              <span className="stage-chip" key={stage.stage}>
+                {t(`stages.${stage.stage}`)} · H{stage.high}/M{stage.medium}/L{stage.low} · {t("analysis.open")} {stage.open}
+              </span>
             ))}
           </div>
         </section>

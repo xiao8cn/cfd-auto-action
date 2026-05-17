@@ -6,6 +6,7 @@
     "matrix": "券商矩阵",
     "batches": "批量运行",
     "report": "报告",
+    "analysis": "分析",
     "tasks": "人工任务",
     "changes": "变更日志",
     "settings": "设置"
@@ -37,6 +38,7 @@
     "browserSessions": "浏览器会话",
     "profileQuality": "脚本命中质量",
     "operationalReport": "运营报告",
+    "analysisInsights": "分析洞察",
     "screenshotDiffs": "截图差异对比",
     "runDetail": "运行详情",
     "brokerBusinessProfile": "券商业务画像",
@@ -46,9 +48,22 @@
     "latestRunDesc": "最近运行的 timeline 和隐私处理。",
     "humanTasksDesc": "需要授权操作员处理的验证检查点。",
     "operationalReportDesc": "面向业务复盘的运行覆盖、阻塞项、KYC/POA 变化和截图差异摘要。",
+    "analysisInsightsDesc": "给产品和业务负责人看的券商与流程阶段风险优先级。",
     "changeLogDesc": "BestBrokers 排名变化和券商开户变化。",
     "businessDiffsDesc": "面向业务的 KYC、POA、入金门槛和开户链接要求变化。",
     "screenshotDiffsDesc": "官网、注册、KYC、POA 等已截图阶段的 baseline 视觉对比。"
+  },
+  "analysis": {
+    "priorityItems": "优先项",
+    "riskyBrokers": "风险券商",
+    "riskyStages": "风险阶段",
+    "global": "全局",
+    "score": "分数",
+    "openBusinessDiffs": "待处理业务变更",
+    "openHumanTasks": "待处理人工任务",
+    "reasons": "原因",
+    "open": "待处理",
+    "noPriorityItems": "暂无优先分析项"
   },
   "screenshotDiff": {
     "empty": "暂无截图差异",
@@ -137,6 +152,7 @@
     "skipped": "已跳过"
   },
   "stages": {
+    "source-monitor": "源监控",
     "official-site": "官网",
     "signup": "注册",
     "email-verification": "邮箱验证",

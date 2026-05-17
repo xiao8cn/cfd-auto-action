@@ -5,6 +5,7 @@ import type {
   BrokerMatrixRow,
   BusinessDiff,
   ChangeRecord,
+  FlowStep,
   HumanTask,
   HumanTaskWithEvidence,
   ProfileQualitySummary,
@@ -291,7 +292,69 @@ describe("automation reporting", () => {
     expect(report.markdown).toContain("Plus500: email (open, inbox evidence available)");
     expect(report.markdown).toContain("Plus500: email (open, inbox evidence missing)");
   });
+
+  it("summarizes assisted signup preflight outcomes", () => {
+    const report = createAutomationReport({
+      generatedAt,
+      summary: {
+        targetCount: 2,
+        sourceStatus: "live",
+        sourceCapturedAt: generatedAt,
+        targets: 2,
+        enabledTargets: 2,
+        runs: 2,
+        pausedRuns: 2,
+        openHumanTasks: 2,
+        changes: 0,
+      },
+      matrix: [],
+      profileQuality: {
+        total: 2,
+        profileHit: 2,
+        genericFallback: 0,
+        manualReview: 0,
+        defensivePause: 0,
+        notRun: 0,
+        maintenanceNeeded: 0,
+      },
+      businessDiffs: [],
+      changes: [],
+      flowSteps: [
+        flowStep("step-1", ["signup-preflight", "signup-preflight:reached"]),
+        flowStep("step-2", ["signup-preflight", "signup-preflight:blocked", "defensive:slider"]),
+        flowStep("step-3", ["signup-preflight", "signup-preflight:navigation-failed", "navigation-error"]),
+      ],
+      humanTasks: [],
+    });
+
+    expect(report.signupPreflight).toEqual({
+      total: 3,
+      reached: 1,
+      blocked: 1,
+      navigationFailed: 1,
+      manualReview: 2,
+      defensiveCheckpoints: {
+        slider: 1,
+      },
+    });
+    expect(report.markdown).toContain("## Signup Preflight");
+    expect(report.markdown).toContain("Blocked: 1");
+  });
 });
+
+function flowStep(id: string, detectedLabels: string[]): FlowStep {
+  return {
+    id,
+    runId: `run-${id}`,
+    stage: "signup",
+    url: "https://broker.test/signup",
+    status: "paused",
+    startedAt: generatedAt,
+    detectedLabels,
+    notes: "",
+    sensitive: false,
+  };
+}
 
 function humanTaskWithEvidence(
   id: string,

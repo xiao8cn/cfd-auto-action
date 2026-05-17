@@ -32,6 +32,16 @@ vi.mock("@/lib/store", () => ({
       emailBlockersWithEvidence: 1,
       emailBlockersMissingEvidence: 0,
     },
+    signupPreflight: {
+      total: 2,
+      reached: 1,
+      blocked: 1,
+      navigationFailed: 0,
+      manualReview: 1,
+      defensiveCheckpoints: {
+        slider: 1,
+      },
+    },
     blockers: [],
     highlights: ["Plus500: KYC document requirement changed"],
     markdown: "# Broker Automation Operational Report\n\n- Plus500: KYC document requirement changed",
@@ -75,5 +85,6 @@ describe("summary report API", () => {
     expect(body).toContain("screenshot_diffs.sensitive_raw,1");
     expect(body).toContain("visual_review.needs_follow_up,1");
     expect(body).toContain("inbox_evidence.email_blockers_with_evidence,1");
+    expect(body).toContain("signup_preflight.blocked,1");
   });
 });

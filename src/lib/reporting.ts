@@ -4,6 +4,7 @@ import type {
   BusinessDiff,
   ChangeRecord,
   ChangeSeverity,
+  FlowStep,
   HumanTask,
   HumanTaskWithEvidence,
   ProfileQualitySummary,
@@ -69,6 +70,14 @@ export type AutomationReport = {
     emailBlockersWithEvidence: number;
     emailBlockersMissingEvidence: number;
   };
+  signupPreflight: {
+    total: number;
+    reached: number;
+    blocked: number;
+    navigationFailed: number;
+    manualReview: number;
+    defensiveCheckpoints: Record<string, number>;
+  };
   blockers: AutomationReportBlocker[];
   highlights: string[];
   markdown: string;
@@ -84,6 +93,7 @@ export function createAutomationReport({
   visualDiffArtifacts = [],
   visualDiffDecisions = [],
   humanTasks,
+  flowSteps = [],
 }: {
   generatedAt?: string;
   summary: OperationalSummaryInput;
@@ -94,6 +104,7 @@ export function createAutomationReport({
   visualDiffArtifacts?: Artifact[];
   visualDiffDecisions?: VisualDiffDecision[];
   humanTasks: Array<HumanTask | HumanTaskWithEvidence>;
+  flowSteps?: FlowStep[];
 }): AutomationReport {
   const screenshotChanges = changes.filter((change) => change.changedArea.startsWith("Screenshot diff:"));
   const artifactById = new Map(visualDiffArtifacts.map((artifact) => [artifact.id, artifact]));
@@ -117,6 +128,7 @@ export function createAutomationReport({
     new: visualDiffDecisions.filter((decision) => decision.decision === "new").length,
   };
   const inboxEvidence = summarizeInboxEvidence(humanTasks);
+  const signupPreflight = summarizeSignupPreflight(flowSteps);
   const blockers = humanTasks
     .filter((task) => task.status === "open" || task.status === "in-progress")
     .map((task) => ({
@@ -135,6 +147,7 @@ export function createAutomationReport({
     screenshotChanges,
     blockers,
     profileQuality,
+    signupPreflight,
   });
   const reportWithoutMarkdown = {
     generatedAt,
@@ -154,6 +167,7 @@ export function createAutomationReport({
     screenshotDiffs,
     visualReview,
     inboxEvidence,
+    signupPreflight,
     blockers,
     highlights,
   };
@@ -190,12 +204,14 @@ function buildHighlights({
   screenshotChanges,
   blockers,
   profileQuality,
+  signupPreflight,
 }: {
   matrix: BrokerMatrixRow[];
   businessDiffs: BusinessDiff[];
   screenshotChanges: ChangeRecord[];
   blockers: AutomationReportBlocker[];
   profileQuality: ProfileQualitySummary;
+  signupPreflight: AutomationReport["signupPreflight"];
 }): string[] {
   const highlights: string[] = [];
   const highBusinessDiff = businessDiffs.find((diff) => diff.severity === "high");
@@ -221,7 +237,40 @@ function buildHighlights({
     highlights.push(`${profileQuality.maintenanceNeeded} broker profiles need maintenance${affected.length > 0 ? `: ${affected.join(", ")}` : ""}`);
   }
 
+  if (signupPreflight.blocked > 0 || signupPreflight.navigationFailed > 0) {
+    highlights.push(`Signup preflight needs review: ${signupPreflight.blocked} blocked, ${signupPreflight.navigationFailed} navigation failed`);
+  }
+
   return highlights.length > 0 ? highlights : ["No critical business-facing changes are open."];
+}
+
+function summarizeSignupPreflight(flowSteps: FlowStep[]): AutomationReport["signupPreflight"] {
+  const preflightSteps = flowSteps.filter((step) => step.detectedLabels.includes("signup-preflight"));
+  const defensiveCheckpoints: Record<string, number> = {};
+
+  for (const step of preflightSteps) {
+    const defensive = step.detectedLabels
+      .find((label) => label.startsWith("defensive:"))
+      ?.slice("defensive:".length);
+    if (defensive) {
+      defensiveCheckpoints[defensive] = (defensiveCheckpoints[defensive] ?? 0) + 1;
+    }
+  }
+
+  return {
+    total: preflightSteps.length,
+    reached: countLabel(preflightSteps, "signup-preflight:reached"),
+    blocked: countLabel(preflightSteps, "signup-preflight:blocked"),
+    navigationFailed: countLabel(preflightSteps, "signup-preflight:navigation-failed"),
+    manualReview: preflightSteps.filter((step) =>
+      step.detectedLabels.includes("signup-preflight:reached") || step.detectedLabels.includes("signup-preflight:navigation-failed")
+    ).length,
+    defensiveCheckpoints,
+  };
+}
+
+function countLabel(steps: FlowStep[], label: string) {
+  return steps.filter((step) => step.detectedLabels.includes(label)).length;
 }
 
 function summarizeInboxEvidence(humanTasks: Array<HumanTask | HumanTaskWithEvidence>) {
@@ -285,6 +334,11 @@ export function renderReportCsv(report: AutomationReport): string {
     ["inbox_evidence.email_blockers", report.inboxEvidence.emailBlockers],
     ["inbox_evidence.email_blockers_with_evidence", report.inboxEvidence.emailBlockersWithEvidence],
     ["inbox_evidence.email_blockers_missing_evidence", report.inboxEvidence.emailBlockersMissingEvidence],
+    ["signup_preflight.total", report.signupPreflight.total],
+    ["signup_preflight.reached", report.signupPreflight.reached],
+    ["signup_preflight.blocked", report.signupPreflight.blocked],
+    ["signup_preflight.navigation_failed", report.signupPreflight.navigationFailed],
+    ["signup_preflight.manual_review", report.signupPreflight.manualReview],
     ["blockers.total", report.blockers.length],
   ];
 
@@ -339,6 +393,14 @@ function renderMarkdown(report: Omit<AutomationReport, "markdown">): string {
     `- Total evidence items: ${report.inboxEvidence.total}`,
     `- Email blockers with inbox evidence: ${report.inboxEvidence.emailBlockersWithEvidence}/${report.inboxEvidence.emailBlockers}`,
     `- Email blockers missing evidence: ${report.inboxEvidence.emailBlockersMissingEvidence}`,
+    "",
+    "## Signup Preflight",
+    "",
+    `- Total: ${report.signupPreflight.total}`,
+    `- Reached: ${report.signupPreflight.reached}`,
+    `- Blocked: ${report.signupPreflight.blocked}`,
+    `- Navigation failed: ${report.signupPreflight.navigationFailed}`,
+    `- Manual review: ${report.signupPreflight.manualReview}`,
     "",
     "## Blockers",
     "",

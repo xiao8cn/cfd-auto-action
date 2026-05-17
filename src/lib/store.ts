@@ -2828,7 +2828,7 @@ export async function getAutomationReport(): Promise<AutomationReport> {
   try {
     const sql = await getSeededDb();
     await ensureSchema(sql);
-    const [summary, matrix, businessDiffs, changes, humanTasks, visualDiffRows, visualDecisionRows] = await Promise.all([
+    const [summary, matrix, businessDiffs, changes, humanTasks, visualDiffRows, visualDecisionRows, signupStepRows] = await Promise.all([
       getOperationalSummary(),
       getBrokerMatrix(),
       listBusinessDiffs(),
@@ -2836,6 +2836,7 @@ export async function getAutomationReport(): Promise<AutomationReport> {
       listHumanTasks(),
       sql`select * from artifacts where kind = 'visual-diff' order by created_at desc`,
       sql`select * from visual_diff_decisions order by created_at desc`,
+      sql`select * from flow_steps where stage = 'signup' order by started_at desc`,
     ]);
 
     return createAutomationReport({
@@ -2847,6 +2848,7 @@ export async function getAutomationReport(): Promise<AutomationReport> {
       visualDiffArtifacts: visualDiffRows.map(dbRowToArtifact),
       visualDiffDecisions: visualDecisionRows.map(dbRowToVisualDiffDecision),
       humanTasks,
+      flowSteps: signupStepRows.map(dbRowToStep),
     });
   } catch (err) {
     throw new Error(`getAutomationReport failed: ${err instanceof Error ? err.message : String(err)}`);

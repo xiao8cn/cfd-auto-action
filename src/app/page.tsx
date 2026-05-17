@@ -189,6 +189,9 @@ export default async function Home() {
             <Metric icon={<Check size={15} />} label={t("report.acceptedBaselines")} value={report.visualReview.accepted} />
             <Metric icon={<AlertTriangle size={15} />} label={t("report.followUpBaselines")} value={report.visualReview.needsFollowUp} />
             <Metric icon={<Check size={15} />} label={t("report.inboxEvidenceCoverage")} value={`${report.inboxEvidence.emailBlockersWithEvidence}/${report.inboxEvidence.emailBlockers}`} />
+            <Metric icon={<Play size={15} />} label={t("report.signupPreflightReached")} value={report.signupPreflight.reached} />
+            <Metric icon={<CirclePause size={15} />} label={t("report.signupPreflightBlocked")} value={report.signupPreflight.blocked} />
+            <Metric icon={<AlertTriangle size={15} />} label={t("report.signupPreflightFailed")} value={report.signupPreflight.navigationFailed} />
             <Metric icon={<CirclePause size={15} />} label={t("report.blockers")} value={report.blockers.length} />
             <Metric icon={<Settings size={15} />} label={t("report.profileMaintenance")} value={report.profileQuality.maintenanceNeeded} />
           </div>

@@ -244,6 +244,19 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
         if (suitabilityObservationStep) {
           steps.push(suitabilityObservationStep);
         }
+        for (const stage of ["kyc", "poa", "deposit-gate"] as const) {
+          const checkpointStep = createSignupCheckpointObservationStep({
+            preflight,
+            profile: scriptProfile,
+            stage,
+            runId,
+            startedAt: new Date().toISOString(),
+            sequence: steps.length + 1,
+          });
+          if (checkpointStep) {
+            steps.push(checkpointStep);
+          }
+        }
 
         const task = createHumanTask(
           target,
@@ -620,6 +633,11 @@ export function detectDefensiveCheckpoint(content: string): HumanTask["reason"] 
     return "liveness";
   }
   if (
+    /\b(deposit|funding|payment)\b.{0,80}\b(locked|disabled|unavailable)\b.{0,80}\buntil\b.{0,80}\b(kyc|identity verification|verification|verify your identity|proof of address)\b/.test(lowerText)
+  ) {
+    return undefined;
+  }
+  if (
     /proof of identity|identity verification|verify your identity/.test(lowerText)
     || /\b(upload|submit|provide|verify)\b.{0,100}\b(passport|national id|identity document|driver'?s license)\b/.test(lowerText)
     || /\b(passport|national id|identity document|driver'?s license)\b.{0,100}\b(upload|submit|provide|verify)\b/.test(lowerText)
@@ -781,6 +799,51 @@ export function createSignupSuitabilityObservationStep({
   };
 }
 
+export function createSignupCheckpointObservationStep({
+  preflight,
+  profile,
+  stage,
+  runId,
+  startedAt,
+  sequence,
+}: {
+  preflight: SignupPreflightResult;
+  profile: BrokerScriptProfile;
+  stage: "kyc" | "poa" | "deposit-gate";
+  runId: string;
+  startedAt: string;
+  sequence: number;
+}): FlowStep | undefined {
+  const stageHint = profile.deepFlowHints.find((hint) => hint.stage === stage);
+  if (!hasCheckpointContext(preflight, stage, stageHint)) {
+    return undefined;
+  }
+
+  const sensitive = stage === "kyc" || stage === "poa";
+  const detectedLabels = [
+    `deep-flow-stage:${stage}`,
+    `broker-stage:${profile.brokerId}:${stage}`,
+    ...(stageHint ? [`deep-flow-hint:${stageHint.id}`] : []),
+    `${stage}${sensitive ? "-checkpoint" : ""}-observed:signup-preflight`,
+    ...preflight.labels.filter((label) => !label.startsWith("signup-preflight")),
+  ];
+
+  return {
+    id: `${runId}-step-${sequence}`,
+    runId,
+    stage,
+    url: preflight.url,
+    status: sensitive ? "paused" : "passed",
+    startedAt,
+    endedAt: startedAt,
+    detectedLabels: [...new Set(detectedLabels)],
+    notes: sensitive
+      ? `${stage.toUpperCase()} checkpoint requirements observed from signup preflight. Runner stopped for authorized human handling; no values were entered and no form was submitted.`
+      : "Deposit gate state observed from signup preflight. No payment or funding action was attempted.",
+    sensitive,
+  };
+}
+
 function hasProfileFormSignals(labels: string[]) {
   const profileFieldCount = labels.filter((label) => {
     const field = label.replace(/^(required-field|optional-field):/, "");
@@ -805,6 +868,26 @@ function hasSuitabilityContext(preflight: SignupPreflightResult, hint: BrokerScr
     return true;
   }
   return /\b(questionnaire|appropriateness|suitability|assessment)\b/i.test(preflight.title);
+}
+
+function hasCheckpointContext(
+  preflight: SignupPreflightResult,
+  stage: "kyc" | "poa" | "deposit-gate",
+  hint: BrokerScriptProfile["deepFlowHints"][number] | undefined,
+) {
+  if (stage === "kyc" || stage === "poa") {
+    return preflight.status === "blocked" && preflight.blockedReason === stage;
+  }
+
+  if (preflight.status !== "reached" || !preflight.labels.some((label) => label.startsWith("deposit-gate:"))) {
+    return false;
+  }
+  const normalizedUrl = preflight.url.toLowerCase();
+  const matchesProfileUrlHint = hint?.urlIncludes.some((urlPart) => {
+    const normalizedHint = urlPart.toLowerCase();
+    return /deposit|funding|payment/.test(normalizedHint) && normalizedUrl.includes(normalizedHint);
+  });
+  return Boolean(matchesProfileUrlHint) || /\b(deposit|funding|payment)\b/i.test(preflight.title);
 }
 
 const profileFieldSignals = new Set([

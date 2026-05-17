@@ -3,6 +3,7 @@ import { getBrokerScriptProfile } from "@/lib/broker-script-profiles";
 import {
   buildSignupHandoffPlan,
   classifySignupPreflight,
+  createSignupCheckpointObservationStep,
   createSignupProfileObservationStep,
   createSignupSuitabilityObservationStep,
   createLiveProbeObservation,
@@ -346,6 +347,119 @@ describe("live probe runner helpers", () => {
       runId: "run-plus500-1",
       startedAt: "2026-05-17T10:00:00.000Z",
       sequence: 5,
+    })).toBeUndefined();
+  });
+
+  it("creates a sensitive KYC observation step from a real identity checkpoint", () => {
+    const preflight = classifySignupPreflight({
+      title: "Verify your identity",
+      bodyText: "Upload a passport or national ID to verify your identity before continuing.",
+      currentUrl: "https://portal.fpmarkets.com/verification/identity",
+    });
+
+    const step = createSignupCheckpointObservationStep({
+      preflight,
+      profile: getBrokerScriptProfile("fp-markets"),
+      stage: "kyc",
+      runId: "run-fp-markets-kyc",
+      startedAt: "2026-05-17T10:00:00.000Z",
+      sequence: 6,
+    });
+
+    expect(step).toMatchObject({
+      id: "run-fp-markets-kyc-step-6",
+      stage: "kyc",
+      status: "paused",
+      sensitive: true,
+      detectedLabels: expect.arrayContaining([
+        "deep-flow-stage:kyc",
+        "broker-stage:fp-markets:kyc",
+        "deep-flow-hint:fp-markets-kyc",
+        "kyc-checkpoint-observed:signup-preflight",
+        "document-requested:passport",
+        "document-requested:national id",
+      ]),
+    });
+  });
+
+  it("creates a sensitive POA observation step from a real address checkpoint", () => {
+    const preflight = classifySignupPreflight({
+      title: "Address verification",
+      bodyText: "Upload a utility bill or bank statement as proof of address.",
+      currentUrl: "https://hub.fusionmarkets.com/verification/address",
+    });
+
+    const step = createSignupCheckpointObservationStep({
+      preflight,
+      profile: getBrokerScriptProfile("fusion-markets"),
+      stage: "poa",
+      runId: "run-fusion-poa",
+      startedAt: "2026-05-17T10:00:00.000Z",
+      sequence: 6,
+    });
+
+    expect(step).toMatchObject({
+      id: "run-fusion-poa-step-6",
+      stage: "poa",
+      status: "paused",
+      sensitive: true,
+      detectedLabels: expect.arrayContaining([
+        "deep-flow-stage:poa",
+        "broker-stage:fusion-markets:poa",
+        "deep-flow-hint:fusion-markets-poa",
+        "poa-checkpoint-observed:signup-preflight",
+        "document-requested:proof of address",
+        "document-requested:utility bill",
+        "document-requested:bank statement",
+      ]),
+    });
+  });
+
+  it("creates a deposit-gate observation step from explicit deposit lock state", () => {
+    const preflight = classifySignupPreflight({
+      title: "Deposit",
+      bodyText: "Deposit is locked until proof of address verification is complete.",
+      currentUrl: "https://portal.fpmarkets.com/funding/deposit",
+    });
+
+    const step = createSignupCheckpointObservationStep({
+      preflight,
+      profile: getBrokerScriptProfile("fp-markets"),
+      stage: "deposit-gate",
+      runId: "run-fp-markets-deposit",
+      startedAt: "2026-05-17T10:00:00.000Z",
+      sequence: 6,
+    });
+
+    expect(step).toMatchObject({
+      id: "run-fp-markets-deposit-step-6",
+      stage: "deposit-gate",
+      status: "passed",
+      sensitive: false,
+      detectedLabels: expect.arrayContaining([
+        "deep-flow-stage:deposit-gate",
+        "broker-stage:fp-markets:deposit-gate",
+        "deep-flow-hint:fp-markets-deposit-gate",
+        "deposit-gate-observed:signup-preflight",
+        "deposit-gate:after-poa",
+      ]),
+    });
+  });
+
+  it("does not create a KYC checkpoint from signup identity document examples", () => {
+    const preflight = classifySignupPreflight({
+      title: "Forex Broker and CFD Provider",
+      bodyText: "Register an individual account. Accepted identity document examples include passport.",
+      currentUrl: "https://portal.fpmarkets.com/sc-EN/register",
+    });
+
+    expect(createSignupCheckpointObservationStep({
+      preflight,
+      profile: getBrokerScriptProfile("fp-markets"),
+      stage: "kyc",
+      runId: "run-fp-markets-register",
+      startedAt: "2026-05-17T10:00:00.000Z",
+      sequence: 6,
     })).toBeUndefined();
   });
 

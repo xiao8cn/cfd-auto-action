@@ -93,6 +93,20 @@ describe("broker script profiles", () => {
     );
   });
 
+  it.each([
+    ["plus500", "plus500-kyc", "identity verification"],
+    ["etoro", "etoro-kyc", "proof of identity"],
+    ["avatrade", "avatrade-suitability", "appropriateness questionnaire"],
+    ["fp-markets", "fp-markets-deposit-gate", "funding"],
+    ["fusion-markets", "fusion-markets-poa", "hub address verification"],
+  ])("%s exposes maintainable broker-specific deep-flow hint ids", (brokerId, expectedHintId, expectedBrokerTerm) => {
+    const profile = getBrokerScriptProfile(brokerId);
+    const hint = profile.deepFlowHints.find((item) => item.id === expectedHintId);
+
+    expect(hint).toBeDefined();
+    expect(`${hint?.urlIncludes.join(" ")} ${hint?.textMatches.join(" ")} ${hint?.fieldMatches.join(" ")}`).toContain(expectedBrokerTerm);
+  });
+
   it.each(cfdBrokerProfiles.map(([brokerId]) => brokerId))("%s starts real assisted flow handoff at signup", (brokerId) => {
     const profile = getBrokerScriptProfile(brokerId);
 

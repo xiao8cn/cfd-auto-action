@@ -75,4 +75,54 @@ describe("broker deep flow observation", () => {
       labels: expect.arrayContaining(["deposit-gate:after-poa"]),
     });
   });
+
+  it.each([
+    {
+      brokerId: "etoro",
+      url: "https://www.etoro.com/app/verification",
+      bodyText: "Verify your identity by uploading a passport or government identity document.",
+      expectedStage: "kyc",
+      expectedHint: "etoro-kyc",
+      expectedLabels: ["document-requested:passport", "document-requested:government identity document"],
+    },
+    {
+      brokerId: "avatrade",
+      url: "https://my.avatrade.com/account/appropriateness",
+      bodyText: "Complete the appropriateness questionnaire with trading experience and financial knowledge.",
+      expectedStage: "suitability",
+      expectedHint: "avatrade-suitability",
+      expectedLabels: ["suitability-question:trading experience"],
+    },
+    {
+      brokerId: "fp-markets",
+      url: "https://portal.fpmarkets.com/funding/deposit",
+      bodyText: "Deposit is locked until identity verification and proof of address approval are complete.",
+      expectedStage: "deposit-gate",
+      expectedHint: "fp-markets-deposit-gate",
+      expectedLabels: ["deposit-gate:after-poa"],
+    },
+    {
+      brokerId: "fusion-markets",
+      url: "https://hub.fusionmarkets.com/verification/address",
+      bodyText: "Upload a utility bill or bank statement as proof of address.",
+      expectedStage: "poa",
+      expectedHint: "fusion-markets-poa",
+      expectedLabels: ["document-requested:proof of address", "document-requested:utility bill"],
+    },
+  ])("classifies $brokerId with broker-specific deep-flow hints", ({ brokerId, url, bodyText, expectedStage, expectedHint, expectedLabels }) => {
+    const observation = classifyBrokerDeepFlowObservation(getBrokerScriptProfile(brokerId), {
+      url,
+      bodyText,
+    });
+
+    expect(observation).toMatchObject({
+      stage: expectedStage,
+      matchedHintId: expectedHint,
+      labels: expect.arrayContaining([
+        `broker-stage:${brokerId}:${expectedStage}`,
+        `deep-flow-hint:${expectedHint}`,
+        ...expectedLabels,
+      ]),
+    });
+  });
 });

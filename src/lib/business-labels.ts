@@ -206,7 +206,16 @@ function classifyDepositGate(text: string) {
   if (/\bafter\b.{0,80}\bproof of address\b|\bproof of address\b.{0,80}\bbefore\b.{0,30}\bdeposit\b/.test(text)) {
     return "after-poa";
   }
+  if (/\b(deposit|funding|payment)\b.{0,80}\b(locked|disabled|unavailable)\b.{0,80}\buntil\b.{0,80}\bproof of address\b/.test(text)) {
+    return "after-poa";
+  }
+  if (/\b(locked|disabled|unavailable)\b.{0,80}\buntil\b.{0,80}\bproof of address\b/.test(text)) {
+    return "after-poa";
+  }
   if (/\bafter\b.{0,80}\b(kyc|verification|verify your identity)\b|\b(kyc|verification|verify your identity)\b.{0,80}\bbefore\b.{0,30}\bdeposit\b/.test(text)) {
+    return "after-kyc";
+  }
+  if (/\b(deposit|funding|payment)\b.{0,80}\b(locked|disabled|unavailable)\b.{0,80}\buntil\b.{0,80}\b(kyc|identity verification|verification|verify your identity)\b/.test(text)) {
     return "after-kyc";
   }
   if (/\bbefore\b.{0,80}\b(kyc|verification|verify your identity)\b|\bdeposit\b.{0,80}\bbefore\b.{0,30}\b(kyc|verification)\b/.test(text)) {

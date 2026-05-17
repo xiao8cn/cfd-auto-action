@@ -30,6 +30,14 @@ export type DeepFlowStageHint = {
   sensitive: boolean;
 };
 
+type DeepFlowStagePatch = {
+  stage: DeepFlowStageHint["stage"];
+  urlIncludes?: string[];
+  textMatches?: string[];
+  fieldMatches?: string[];
+  sensitive?: boolean;
+};
+
 export type BrokerScriptProfile = {
   id: string;
   brokerId: string;
@@ -120,6 +128,44 @@ const genericProfile: BrokerScriptProfile = {
     "Pause when defensive verification or identity collection appears.",
     "Let an authorized operator complete the checkpoint in the same browser session.",
     "Record only status, required fields, redacted metadata, and analyst notes on sensitive stages.",
+  ],
+};
+
+const priorityDeepFlowPatches: Record<string, DeepFlowStagePatch[]> = {
+  plus500: [
+    { stage: "profile", urlIncludes: ["app.plus500.com/account/profile"], textMatches: ["personal details", "residential address", "tax residency"] },
+    { stage: "suitability", urlIncludes: ["app.plus500.com/account/questionnaire"], textMatches: ["cfd experience", "financial knowledge", "risk acknowledgement"] },
+    { stage: "kyc", urlIncludes: ["app.plus500.com/account/verify/identity"], textMatches: ["identity verification", "verify your identity"] },
+    { stage: "poa", urlIncludes: ["app.plus500.com/account/verify/address"], textMatches: ["proof of address", "address verification"] },
+    { stage: "deposit-gate", urlIncludes: ["app.plus500.com/deposit"], textMatches: ["deposit locked until verification", "verification-before-deposit state"] },
+  ],
+  etoro: [
+    { stage: "profile", urlIncludes: ["etoro.com/app/onboarding", "etoro.com/app/complete-profile"], textMatches: ["complete your profile", "personal details"] },
+    { stage: "suitability", urlIncludes: ["etoro.com/app/appropriateness", "etoro.com/app/questionnaire"], textMatches: ["appropriateness", "trading knowledge", "investment experience"] },
+    { stage: "kyc", urlIncludes: ["etoro.com/app/verification"], textMatches: ["proof of identity", "identity verification", "government identity document"] },
+    { stage: "poa", urlIncludes: ["etoro.com/app/verification/address"], textMatches: ["proof of address", "address verification"] },
+    { stage: "deposit-gate", urlIncludes: ["etoro.com/app/deposit", "etoro.com/app/cashier"], textMatches: ["deposit", "cashier", "verify your account to deposit"] },
+  ],
+  avatrade: [
+    { stage: "profile", urlIncludes: ["my.avatrade.com/account/profile"], textMatches: ["personal details", "account profile"] },
+    { stage: "suitability", urlIncludes: ["my.avatrade.com/account/appropriateness"], textMatches: ["appropriateness questionnaire", "financial knowledge", "trading experience"] },
+    { stage: "kyc", urlIncludes: ["my.avatrade.com/account/verification", "my.avatrade.com/upload-documents"], textMatches: ["account verification", "proof of identity"] },
+    { stage: "poa", urlIncludes: ["my.avatrade.com/account/address-verification"], textMatches: ["proof of address", "utility bill"] },
+    { stage: "deposit-gate", urlIncludes: ["my.avatrade.com/deposit"], textMatches: ["deposit", "verification required"] },
+  ],
+  "fp-markets": [
+    { stage: "profile", urlIncludes: ["portal.fpmarkets.com/profile", "portal.fpmarkets.com/register"], textMatches: ["personal information", "account details"] },
+    { stage: "suitability", urlIncludes: ["portal.fpmarkets.com/questionnaire"], textMatches: ["trading experience", "financial situation"] },
+    { stage: "kyc", urlIncludes: ["portal.fpmarkets.com/verification/identity"], textMatches: ["identity verification", "proof of identity"] },
+    { stage: "poa", urlIncludes: ["portal.fpmarkets.com/verification/address"], textMatches: ["proof of address", "address verification"] },
+    { stage: "deposit-gate", urlIncludes: ["portal.fpmarkets.com/funding", "portal.fpmarkets.com/funding/deposit"], textMatches: ["funding", "deposit locked until identity verification"] },
+  ],
+  "fusion-markets": [
+    { stage: "profile", urlIncludes: ["hub.fusionmarkets.com/profile", "hub.fusionmarkets.com/register"], textMatches: ["personal details", "account details"] },
+    { stage: "suitability", urlIncludes: ["hub.fusionmarkets.com/questionnaire"], textMatches: ["trading experience", "risk profile"] },
+    { stage: "kyc", urlIncludes: ["hub.fusionmarkets.com/verification/identity"], textMatches: ["proof of identity", "identity verification"] },
+    { stage: "poa", urlIncludes: ["hub.fusionmarkets.com/verification/address"], textMatches: ["hub address verification", "proof of address"] },
+    { stage: "deposit-gate", urlIncludes: ["hub.fusionmarkets.com/deposits", "hub.fusionmarkets.com/funding"], textMatches: ["deposit", "funding", "verification required"] },
   ],
 };
 
@@ -309,7 +355,7 @@ function createCfdProfile(
     name: `${brokerName} CFD onboarding profile`,
     signupCandidates,
     onboardingEntryHints: signupCandidates,
-    deepFlowHints: hint.deepFlowHints ?? createCfdDeepFlowHints(brokerId),
+    deepFlowHints: hint.deepFlowHints ?? createCfdDeepFlowHints(brokerId, priorityDeepFlowPatches[brokerId]),
     assistedSignupHandoff: hint.assistedSignupHandoff ?? true,
     operatorGuidance: (hint.assistedSignupHandoff ?? true)
       ? [
@@ -320,10 +366,18 @@ function createCfdProfile(
   };
 }
 
-function createCfdDeepFlowHints(brokerId: string): DeepFlowStageHint[] {
+function createCfdDeepFlowHints(brokerId: string, patches: DeepFlowStagePatch[] = []): DeepFlowStageHint[] {
+  const patchesByStage = new Map(patches.map((patch) => [patch.stage, patch]));
   return genericDeepFlowHints.map((hint) => ({
     ...hint,
     id: `${brokerId}-${hint.stage}`,
-    urlIncludes: [...hint.urlIncludes, brokerId],
+    urlIncludes: mergeUnique(hint.urlIncludes, [brokerId], patchesByStage.get(hint.stage)?.urlIncludes),
+    textMatches: mergeUnique(hint.textMatches, patchesByStage.get(hint.stage)?.textMatches),
+    fieldMatches: mergeUnique(hint.fieldMatches, patchesByStage.get(hint.stage)?.fieldMatches),
+    sensitive: patchesByStage.get(hint.stage)?.sensitive ?? hint.sensitive,
   }));
+}
+
+function mergeUnique(...lists: Array<string[] | undefined>) {
+  return [...new Set(lists.flatMap((list) => list ?? []))];
 }

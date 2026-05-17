@@ -1,3 +1,4 @@
+import { getBrokerScriptProfile, type BrokerScriptProfile, type DeepFlowStageHint } from "@/lib/broker-script-profiles";
 import type { FlowStage, HumanTaskReason } from "@/lib/types";
 
 export type AssistedObservationStageTemplate = {
@@ -118,19 +119,59 @@ export function getAssistedObservationTemplate(input: {
   brokerName?: string;
   reason?: HumanTaskReason;
 }): AssistedObservationTemplate {
-  const template = brokerTemplates.get(input.brokerId.toLowerCase()) ?? {
+  const profile = getBrokerScriptProfile(input.brokerId);
+  const template = brokerTemplates.get(input.brokerId.toLowerCase()) ?? (profile.brokerId !== "generic"
+    ? createTemplateFromProfile(profile, input.brokerName)
+    : {
     brokerId: input.brokerId,
     brokerName: input.brokerName ?? input.brokerId,
     profileId: "generic-onboarding-v1",
     stages: genericStages,
     safetyNotes,
-  };
+  });
 
   return {
     ...template,
     reason: input.reason,
     stages: filterStagesForReason(template.stages, input.reason),
   };
+}
+
+function createTemplateFromProfile(
+  profile: BrokerScriptProfile,
+  brokerName?: string,
+): Omit<AssistedObservationTemplate, "reason"> {
+  return {
+    brokerId: profile.brokerId,
+    brokerName: brokerName ?? profile.name.replace(/\s+CFD onboarding profile$/, ""),
+    profileId: profile.id,
+    stages: genericStages.map((stage) => mergeStageFromDeepFlowHint(stage, profile.deepFlowHints)),
+    safetyNotes,
+  };
+}
+
+function mergeStageFromDeepFlowHint(
+  stageTemplate: AssistedObservationStageTemplate,
+  hints: DeepFlowStageHint[],
+): AssistedObservationStageTemplate {
+  const hint = hints.find((item) => item.stage === stageTemplate.stage);
+  if (!hint) {
+    return stageTemplate;
+  }
+
+  return {
+    ...stageTemplate,
+    requiredFieldHints: mergeUnique(stageTemplate.requiredFieldHints, hint.fieldMatches),
+    documentHints: mergeUnique(stageTemplate.documentHints, documentHintsFromDeepFlowHint(hint)),
+    blockerHints: mergeUnique(stageTemplate.blockerHints, hint.textMatches, hint.urlIncludes),
+  };
+}
+
+function documentHintsFromDeepFlowHint(hint: DeepFlowStageHint) {
+  const candidates = [...hint.textMatches, ...hint.fieldMatches];
+  return candidates.filter((value) =>
+    /passport|national id|driver|proof of identity|identity document|government identity document|proof of address|utility bill|bank statement/i.test(value)
+  );
 }
 
 function filterStagesForReason(stages: AssistedObservationStageTemplate[], reason?: HumanTaskReason) {
@@ -178,4 +219,8 @@ function mergeStage(
     blockerHints: patch.blockerHints ?? base.blockerHints,
     operatorGuidance: [...base.operatorGuidance, ...(patch.operatorGuidance ?? [])],
   };
+}
+
+function mergeUnique(...lists: string[][]) {
+  return [...new Set(lists.flat())];
 }

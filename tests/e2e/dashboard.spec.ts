@@ -159,6 +159,65 @@ test("assisted repeated runs produce screenshot diff history", async ({ page, co
   await expect(page.getByText("Accepted").first()).toBeVisible();
 });
 
+test("assisted observation updates observed deep-flow evidence", async ({ page, context, request }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+
+  const startResponse = await request.post("/api/runs", {
+    data: { brokerId: "plus500" },
+  });
+  expect(startResponse.ok()).toBeTruthy();
+  const startPayload = await startResponse.json();
+  const materialized = startPayload.runs[0];
+  const taskId = materialized.humanTasks[0].id as string;
+
+  const observationResponse = await request.post(`/api/human-tasks/${taskId}/assisted-observation`, {
+    data: {
+      operator: "e2e-operator",
+      stage: "signup",
+      url: "https://app.plus500.com/account/questionnaire",
+      pageText: "CFD experience financial knowledge source of funds risk acknowledgement",
+      fieldHints: ["CFD experience", "Financial knowledge", "Source of funds", "Risk acknowledgement"],
+      operatorNotes: "E2E captured non-sensitive suitability schema.",
+    },
+  });
+  expect(observationResponse.ok()).toBeTruthy();
+
+  const profileResponse = await request.get("/api/brokers/plus500/business-profile");
+  expect(profileResponse.ok()).toBeTruthy();
+  const profilePayload = await profileResponse.json();
+  expect(profilePayload.deepFlowEvidence).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        stage: "suitability",
+        labels: expect.arrayContaining([
+          "deep-flow-stage:suitability",
+          "broker-stage:plus500:suitability",
+        ]),
+      }),
+    ]),
+  );
+
+  await page.goto("/brokers/plus500");
+  await expect(page.getByRole("heading", { name: "Observed Deep Flow Evidence" })).toBeVisible();
+  await expect(page.getByText("broker-stage:plus500:suitability").first()).toBeVisible();
+
+  await page.goto("/brokers");
+  const plus500Row = page.getByRole("row").filter({ hasText: "Plus500" }).first();
+  await expect(plus500Row.getByText("1/5").first()).toBeVisible();
+  await expect(plus500Row.getByText("1/5 stages observed from runs")).toBeVisible();
+});
+
+test("broker profile shows the assisted deep-flow observation plan", async ({ page, context }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+
+  await page.goto("/brokers/plus500");
+
+  await expect(page.getByRole("heading", { name: "Assisted Observation Plan" })).toBeVisible();
+  await expect(page.getByText("CFD experience").first()).toBeVisible();
+  await expect(page.getByText("verification-before-deposit state").first()).toBeVisible();
+  await expect(page.getByText("Do not enter or store field values.").first()).toBeVisible();
+});
+
 test("manual batch creation sends the selected live-probe mode", async ({ page, context }) => {
   await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
   let submittedMode: string | undefined;

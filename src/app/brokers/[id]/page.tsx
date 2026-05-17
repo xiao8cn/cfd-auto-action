@@ -1,5 +1,6 @@
 import { BusinessDiffActions } from "@/components/business-diff-actions";
 import { VisualDiffActions } from "@/components/visual-diff-actions";
+import { getAssistedObservationTemplate } from "@/lib/assisted-observation-template";
 import { summarizeBusinessProfile, type BusinessProfileStageSummary } from "@/lib/business-profile";
 import { getBrokerBusinessProfile } from "@/lib/store";
 import { getTranslations } from "next-intl/server";
@@ -15,6 +16,10 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
     notFound();
   }
   const businessSummary = summarizeBusinessProfile(profile.businessSnapshots);
+  const observationTemplate = getAssistedObservationTemplate({
+    brokerId: profile.broker.id,
+    brokerName: profile.broker.name,
+  });
   const summaryLabels = {
     requiredFields: t("businessProfile.requiredFields"),
     documentsRequested: t("businessProfile.documentsRequested"),
@@ -22,6 +27,12 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
     suitabilityQuestions: t("businessProfile.suitabilityQuestions"),
     countryRestrictions: t("businessProfile.countryRestrictions"),
     depositGateState: t("businessProfile.depositGateState"),
+  };
+  const observationPlanLabels = {
+    fieldHints: t("businessProfile.fieldHints"),
+    documentHints: t("businessProfile.documentHints"),
+    blockerHints: t("businessProfile.blockerHints"),
+    operatorGuidance: t("businessProfile.operatorGuidance"),
   };
 
   return (
@@ -42,6 +53,37 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
         <Metric label={t("sections.screenshotDiffs")} value={profile.visualDiffs.length} />
         <Metric label={t("sections.deepFlowEvidence")} value={profile.deepFlowEvidence.length} />
         <Metric label={t("metrics.humanTasks")} value={profile.openHumanTasks.length} />
+      </section>
+
+      <section className="section">
+        <div className="section-header">
+          <div>
+            <h3>{t("sections.assistedObservationPlan")}</h3>
+            <p>{t("businessProfile.assistedObservationPlanDesc")}</p>
+          </div>
+          <span className="badge blue">{observationTemplate.stages.length}</span>
+        </div>
+        <div className="change-list">
+          {observationTemplate.stages.map((stage) => (
+            <article className="change" key={stage.stage}>
+              <h4>
+                {t(`stages.${stage.stage}`)} <span className="badge">{stage.title}</span>
+              </h4>
+              <ObservationPlanRows
+                requiredFieldHints={stage.requiredFieldHints}
+                documentHints={stage.documentHints}
+                blockerHints={stage.blockerHints}
+                operatorGuidance={stage.operatorGuidance}
+                labels={observationPlanLabels}
+              />
+            </article>
+          ))}
+        </div>
+        <div className="inline-actions">
+          {observationTemplate.safetyNotes.map((note) => (
+            <span className="badge" key={note}>{note}</span>
+          ))}
+        </div>
       </section>
 
       <section className="section">
@@ -158,6 +200,34 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
         </div>
       </section>
     </main>
+  );
+}
+
+function ObservationPlanRows({
+  requiredFieldHints,
+  documentHints,
+  blockerHints,
+  operatorGuidance,
+  labels,
+}: {
+  requiredFieldHints: string[];
+  documentHints: string[];
+  blockerHints: string[];
+  operatorGuidance: string[];
+  labels: {
+    fieldHints: string;
+    documentHints: string;
+    blockerHints: string;
+    operatorGuidance: string;
+  };
+}) {
+  return (
+    <div className="evidence-list">
+      <SummaryRow label={labels.fieldHints} values={requiredFieldHints} />
+      <SummaryRow label={labels.documentHints} values={documentHints} />
+      <SummaryRow label={labels.blockerHints} values={blockerHints} />
+      <SummaryRow label={labels.operatorGuidance} values={operatorGuidance} />
+    </div>
   );
 }
 

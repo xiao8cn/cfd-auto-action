@@ -36,6 +36,7 @@
     "businessDiffs": "业务变更日志",
     "businessSnapshots": "业务快照",
     "deepFlowEvidence": "已观测深度流程证据",
+    "assistedObservationPlan": "人工观察计划",
     "browserSessions": "浏览器会话",
     "profileQuality": "脚本命中质量",
     "operationalReport": "运营报告",
@@ -127,7 +128,12 @@
     "accountTypes": "账户类型",
     "suitabilityQuestions": "适当性问题",
     "countryRestrictions": "国家限制",
-    "depositGateState": "入金门槛"
+    "depositGateState": "入金门槛",
+    "assistedObservationPlanDesc": "针对该券商的非绕过式观察清单，用于记录真实资料、适当性、KYC、POA 和入金门槛结构。",
+    "fieldHints": "字段提示",
+    "documentHints": "文件提示",
+    "blockerHints": "阻塞提示",
+    "operatorGuidance": "操作员指引"
   },
   "table": {
     "rank": "排名",

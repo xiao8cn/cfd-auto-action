@@ -36,6 +36,7 @@
     "businessDiffs": "Business Change Log",
     "businessSnapshots": "Business Snapshots",
     "deepFlowEvidence": "Observed Deep Flow Evidence",
+    "assistedObservationPlan": "Assisted Observation Plan",
     "browserSessions": "Browser Sessions",
     "profileQuality": "Profile Match Quality",
     "operationalReport": "Operational Report",
@@ -127,7 +128,12 @@
     "accountTypes": "Account types",
     "suitabilityQuestions": "Suitability questions",
     "countryRestrictions": "Country restrictions",
-    "depositGateState": "Deposit gate"
+    "depositGateState": "Deposit gate",
+    "assistedObservationPlanDesc": "Broker-specific non-bypass checklist for recording real profile, suitability, KYC, POA, and deposit gate observations.",
+    "fieldHints": "Field hints",
+    "documentHints": "Document hints",
+    "blockerHints": "Blocker hints",
+    "operatorGuidance": "Operator guidance"
   },
   "table": {
     "rank": "Rank",

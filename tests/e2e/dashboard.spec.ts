@@ -34,16 +34,29 @@ test("dashboard exposes BestBrokers source and broker automation matrix", async 
   await page.goto("/");
 
   await expect(page.getByRole("heading", { name: "Broker KYC Flow Automation Results Portal" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "BestBrokers Monitor" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Broker Matrix" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Profile Match Quality" })).toBeVisible();
   await expect(page.getByText("Generic fallback", { exact: true })).toBeVisible();
-  await expect(page.getByText(/Needs maintenance:\s*\d+/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Operational Report" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Analysis Insights" })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Report" })).toHaveAttribute("href", "/reports");
+  await expect(page.getByRole("main").getByRole("link", { name: "Broker Matrix" })).toHaveAttribute("href", "/brokers");
+});
+
+test("source, broker, report, and batch pages expose their primary controls", async ({ page, context }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+
+  await page.goto("/source");
+  await expect(page.getByRole("columnheader", { name: "CFD licenses/regulators" })).toBeVisible();
+
+  await page.goto("/brokers");
+  await expect(page.getByRole("heading", { name: "Broker Matrix" })).toBeVisible();
+  await expect(page.getByText(/Needs maintenance:\s*\d+/)).toBeVisible();
+
+  await page.goto("/reports");
   await expect(page.getByRole("link", { name: "Open Markdown" })).toHaveAttribute("href", "/api/reports/summary?format=markdown");
   await expect(page.getByRole("link", { name: "Open CSV" })).toHaveAttribute("href", "/api/reports/summary?format=csv");
-  await expect(page.getByRole("columnheader", { name: "CFD licenses/regulators" })).toBeVisible();
-  await expect(page.getByText("Safety policy")).toBeVisible();
+
+  await page.goto("/batches");
   await expect(page.getByRole("heading", { name: "Batch Runs" })).toBeVisible();
   await expect(page.getByText("Batch mode", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Mock batch" })).toBeVisible();
@@ -52,6 +65,44 @@ test("dashboard exposes BestBrokers source and broker automation matrix", async 
   await expect(page.getByText("Stale running", { exact: true })).toBeVisible();
   await expect(page.getByText("Recent worker executions", { exact: true })).toBeVisible();
   await expect(page.getByText("Failed exhausted", { exact: true })).toBeVisible();
+});
+
+test("sidebar uses route links instead of dashboard anchors", async ({ page, context }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+  await page.goto("/");
+
+  const nav = page.getByRole("navigation", { name: "Primary navigation" });
+  await expect(nav.getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/");
+  await expect(nav.getByRole("link", { name: "BestBrokers Monitor" })).toHaveAttribute("href", "/source");
+  await expect(nav.getByRole("link", { name: "Broker Matrix" })).toHaveAttribute("href", "/brokers");
+  await expect(nav.getByRole("link", { name: "Batch Runs" })).toHaveAttribute("href", "/batches");
+  await expect(nav.getByRole("link", { name: "Report" })).toHaveAttribute("href", "/reports");
+  await expect(nav.getByRole("link", { name: "Analysis" })).toHaveAttribute("href", "/analysis");
+  await expect(nav.getByRole("link", { name: "Human Tasks" })).toHaveAttribute("href", "/tasks");
+  await expect(nav.getByRole("link", { name: "Change Log" })).toHaveAttribute("href", "/changes");
+  await expect(nav.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+
+  const hrefs = await nav.locator("a").evaluateAll((links) => links.map((link) => link.getAttribute("href") ?? ""));
+  expect(hrefs.filter((href) => href.startsWith("#"))).toEqual([]);
+});
+
+test("primary dashboard sections are available as standalone routes", async ({ page, context }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+
+  const routeHeadings = [
+    ["/source", "BestBrokers Monitor"],
+    ["/brokers", "Broker Matrix"],
+    ["/batches", "Batch Runs"],
+    ["/reports", "Operational Report"],
+    ["/analysis", "Analysis Insights"],
+    ["/tasks", "Human Task Queue"],
+    ["/settings", "Settings"],
+  ] as const;
+
+  for (const [route, heading] of routeHeadings) {
+    await page.goto(route);
+    await expect(page.getByRole("heading", { name: heading })).toBeVisible();
+  }
 });
 
 test("assisted repeated runs produce screenshot diff history", async ({ page, context, request }) => {
@@ -123,7 +174,7 @@ test("manual batch creation sends the selected live-probe mode", async ({ page, 
     await route.continue();
   });
 
-  await page.goto("/");
+  await page.goto("/batches");
   await page.waitForLoadState("networkidle");
   await expect(page.getByRole("button", { name: "Create manual batch" })).toBeEnabled();
   await page.getByRole("button", { name: "Live probe batch" }).click();
@@ -149,7 +200,7 @@ test("manual batch creation sends selected broker ids only", async ({ page, cont
     await route.continue();
   });
 
-  await page.goto("/");
+  await page.goto("/batches");
   await page.waitForLoadState("networkidle");
   await expect(page.getByText("Broker selection", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Clear brokers" }).click();
@@ -193,7 +244,7 @@ test("settings save sends selected default run mode", async ({ page, context }) 
     await route.continue();
   });
 
-  await page.goto("/");
+  await page.goto("/settings");
   await page.waitForLoadState("networkidle");
   const defaultRunMode = page.getByLabel("Default run mode");
   await defaultRunMode.selectOption("live-probe");
@@ -232,7 +283,7 @@ test("settings save sends edited schedule expression", async ({ page, context })
     await route.continue();
   });
 
-  await page.goto("/");
+  await page.goto("/settings");
   await page.waitForLoadState("networkidle");
   const scheduleExpression = page.getByLabel("Schedule expression");
   await scheduleExpression.fill("30 6 * * *");
@@ -272,7 +323,7 @@ test("settings save sends explicit security audit headers", async ({ page, conte
     await route.continue();
   });
 
-  await page.goto("/");
+  await page.goto("/settings");
   await page.waitForLoadState("networkidle");
   await page.getByRole("button", { name: "Save settings" }).click();
 
@@ -307,7 +358,7 @@ test("email human task can be completed from attached inbox evidence", async ({ 
     submittedNotes = route.request().postDataJSON().notes;
     await route.continue();
   });
-  await page.goto("/");
+  await page.goto("/tasks");
   const taskCard = page.locator("article.task").filter({ hasText: subject });
   await expect(taskCard).toBeVisible();
 

@@ -5,6 +5,7 @@ import {
   classifySignupPreflight,
   createLiveProbeObservation,
   detectDefensiveCheckpoint,
+  resolveSignupCandidateUrl,
   selectSignupCandidate,
 } from "@/lib/live-probe-runner";
 
@@ -55,6 +56,21 @@ describe("live probe runner helpers", () => {
     );
 
     expect(candidate?.href).toBe("https://app.plus500.com/register");
+  });
+
+  it("uses the current page as assisted handoff when signup is a button-only candidate", () => {
+    expect(resolveSignupCandidateUrl(
+      { text: "Start Trading", href: "" },
+      "https://www.plus500.com/",
+    )).toBe("https://www.plus500.com/");
+    expect(resolveSignupCandidateUrl(
+      { text: "Start Trading", href: "javascript:void(0)" },
+      "https://www.plus500.com/",
+    )).toBe("https://www.plus500.com/");
+    expect(resolveSignupCandidateUrl(
+      { text: "Start Trading", href: "#" },
+      "https://www.plus500.com/",
+    )).toBe("https://www.plus500.com/");
   });
 
   it("builds an assisted signup handoff plan for priority broker profiles", () => {
@@ -163,6 +179,26 @@ describe("live probe runner helpers", () => {
       selectedMatchBy: "generic",
     });
     expect(observation.recommendations.join(" ")).toContain("broker-specific onboarding hint");
+  });
+
+  it("summarizes button-only signup candidates as same-page assisted handoff", () => {
+    const profile = getBrokerScriptProfile("plus500");
+    const observation = createLiveProbeObservation({
+      profile,
+      title: "Plus500 CFD Trading",
+      currentUrl: "https://www.plus500.com/",
+      allCandidates: [
+        { text: "Start Trading", href: "javascript:void(0)" },
+      ],
+    });
+
+    expect(observation).toMatchObject({
+      confidence: "high",
+      maintenanceStatus: "profile-ok",
+      selectedSignupUrl: "https://www.plus500.com/",
+      selectedMatchBy: "profile",
+    });
+    expect(observation.recommendations.join(" ")).toContain("same page");
   });
 
   it.each([

@@ -415,11 +415,19 @@ export async function detectOnboardingSignals(page: Page, profile = getBrokerScr
   }
 
   const signupCandidate = rankSignupCandidatesForProfile(profile, candidates)[0];
+  const signupUrl = resolveSignupCandidateUrl(signupCandidate, currentUrl);
   const observation = createLiveProbeObservation(observationBase);
   return {
-    signupUrl: signupCandidate?.href,
+    signupUrl,
     labels: signupCandidate
-      ? [...labels, "signup-entry-detected", `signup-match:${signupCandidate.matchedBy}`, `signup-hint:${signupCandidate.matchedHint ?? "unknown"}`, ...labelsForObservation(observation)]
+      ? [
+          ...labels,
+          "signup-entry-detected",
+          ...(signupCandidate.href === signupUrl ? [] : ["signup-entry:same-page-handoff"]),
+          `signup-match:${signupCandidate.matchedBy}`,
+          `signup-hint:${signupCandidate.matchedHint ?? "unknown"}`,
+          ...labelsForObservation(observation),
+        ]
       : [...labels, "signup-entry-missing", ...labelsForObservation(observation)],
     observation,
   };
@@ -461,6 +469,21 @@ export function buildSignupHandoffPlan({
     instructions:
       "Continue from the discovered signup entry in the same browser session. Complete only authorized test-account steps and stop at defensive verification, email, MFA, KYC, POA, or liveness checkpoints.",
   };
+}
+
+export function resolveSignupCandidateUrl(
+  candidate: SignupCandidate | undefined,
+  currentUrl: string,
+): string | undefined {
+  if (!candidate) {
+    return undefined;
+  }
+
+  const href = candidate.href.trim();
+  if (!href || href === "#" || /^javascript:/i.test(href)) {
+    return currentUrl || undefined;
+  }
+  return href;
 }
 
 export function detectDefensiveCheckpoint(content: string): HumanTask["reason"] | undefined {
@@ -546,7 +569,7 @@ export function createLiveProbeObservation(input: {
     confidence,
     maintenanceStatus,
     selectedSignupText: selected?.text,
-    selectedSignupUrl: selected?.href,
+    selectedSignupUrl: resolveSignupCandidateUrl(selected, input.currentUrl),
     selectedMatchBy: selected?.matchedBy,
     selectedMatchedHint: selected?.matchedHint,
     topCandidates,
@@ -575,7 +598,12 @@ function recommendationsForObservation(input: {
     return [`Paused at ${input.blockedReason}; continue only through authorized human assistance.`];
   }
   if (input.selected?.matchedBy === "profile") {
-    return ["Broker-specific signup profile is healthy."];
+    const samePage = !input.selected.href || input.selected.href === "#" || /^javascript:/i.test(input.selected.href);
+    return [
+      samePage
+        ? "Broker-specific signup profile is healthy; continue from the same page because the entry is button-driven."
+        : "Broker-specific signup profile is healthy.",
+    ];
   }
   if (input.selected?.matchedBy === "generic") {
     return [

@@ -1,24 +1,31 @@
 "use client";
 
 import type { RunnerWorkerHealth } from "@/lib/runner-worker";
-import type { RunBatch, RunQueueGovernanceAction, RunQueueItem, RunnerWorkerExecution } from "@/lib/types";
-import { Play, Plus } from "lucide-react";
+import type { RunBatch, RunMode, RunQueueGovernanceAction, RunQueueItem, RunnerWorkerExecution } from "@/lib/types";
+import { Play, Plus, Radar } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+
+type BatchRunMode = Extract<RunMode, "mock" | "live-probe">;
 
 export function BatchRunsPanel({
   brokerIds,
   batches,
   workerHealth,
   workerExecutions,
+  defaultRunMode,
 }: {
   brokerIds: string[];
   batches: Array<{ batch: RunBatch; queueItems: RunQueueItem[] }>;
   workerHealth: RunnerWorkerHealth;
   workerExecutions: RunnerWorkerExecution[];
+  defaultRunMode: RunMode;
 }) {
   const t = useTranslations();
   const [busy, setBusy] = useState<string | null>(null);
+  const [batchMode, setBatchMode] = useState<BatchRunMode>(
+    defaultRunMode === "live-probe" ? "live-probe" : "mock",
+  );
 
   async function createBatch() {
     setBusy("create");
@@ -28,7 +35,7 @@ export function BatchRunsPanel({
       body: JSON.stringify({
         name: `Manual CFD batch ${new Date().toLocaleString()}`,
         brokerIds,
-        mode: "mock",
+        mode: batchMode,
         createdBy: "local-operator",
       }),
     });
@@ -78,6 +85,25 @@ export function BatchRunsPanel({
           <Plus size={16} />
           {t("batches.create")}
         </button>
+        <span className="inline-actions" aria-label={t("batches.modeLabel")}>
+          <span className="muted microcopy">{t("batches.modeLabel")}</span>
+          <button
+            className={`button compact ${batchMode === "mock" ? "primary" : "secondary"}`}
+            onClick={() => setBatchMode("mock")}
+            disabled={busy !== null}
+          >
+            <Play size={14} />
+            {t("batches.modeMock")}
+          </button>
+          <button
+            className={`button compact ${batchMode === "live-probe" ? "primary" : "secondary"}`}
+            onClick={() => setBatchMode("live-probe")}
+            disabled={busy !== null}
+          >
+            <Radar size={14} />
+            {t("batches.modeLiveProbe")}
+          </button>
+        </span>
         <button className="button secondary" onClick={runWorkerOnce} disabled={busy !== null}>
           <Play size={16} />
           {t("batches.runWorkerOnce")}

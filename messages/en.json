@@ -231,7 +231,10 @@
     "startBatch": "Start batch",
     "startItem": "Start queue item",
     "openRun": "Open run",
-    "runWorkerOnce": "Run due queue"
+    "runWorkerOnce": "Run due queue",
+    "modeLabel": "Batch mode",
+    "modeMock": "Mock batch",
+    "modeLiveProbe": "Live probe batch"
   },
   "batchTrigger": {
     "manual": "manual",

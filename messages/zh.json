@@ -231,7 +231,10 @@
     "startBatch": "启动批次",
     "startItem": "启动队列项",
     "openRun": "打开运行",
-    "runWorkerOnce": "运行待处理队列"
+    "runWorkerOnce": "运行待处理队列",
+    "modeLabel": "批次模式",
+    "modeMock": "Mock 批次",
+    "modeLiveProbe": "Live probe 批次"
   },
   "batchTrigger": {
     "manual": "手动",

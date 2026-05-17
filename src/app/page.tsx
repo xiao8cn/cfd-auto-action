@@ -342,6 +342,7 @@ export default async function Home() {
             batches={batches}
             workerHealth={workerHealth}
             workerExecutions={workerExecutions}
+            defaultRunMode={settings.defaultRunMode}
           />
         </section>
 

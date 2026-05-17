@@ -45,6 +45,9 @@ test("dashboard exposes BestBrokers source and broker automation matrix", async 
   await expect(page.getByRole("columnheader", { name: "CFD licenses/regulators" })).toBeVisible();
   await expect(page.getByText("Safety policy")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Batch Runs" })).toBeVisible();
+  await expect(page.getByText("Batch mode", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Mock batch" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Live probe batch" })).toBeVisible();
   await expect(page.getByText("Due", { exact: true })).toBeVisible();
   await expect(page.getByText("Stale running", { exact: true })).toBeVisible();
   await expect(page.getByText("Recent worker executions", { exact: true })).toBeVisible();
@@ -92,4 +95,28 @@ test("assisted repeated runs produce screenshot diff history", async ({ page, co
   await expect(page.getByRole("heading", { name: "Screenshot Diffs" })).toBeVisible();
   await expect(page.getByText(/Baseline:/).first()).toBeVisible();
   await expect(page.getByText("Accepted").first()).toBeVisible();
+});
+
+test("manual batch creation sends the selected live-probe mode", async ({ page, context }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+  let submittedMode: string | undefined;
+
+  await page.route("**/api/run-batches", async (route) => {
+    if (route.request().method() === "POST") {
+      submittedMode = route.request().postDataJSON().mode;
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({ batch: { id: "batch-test" }, queueItems: [] }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/");
+  await page.getByRole("button", { name: "Live probe batch" }).click();
+  await page.getByRole("button", { name: "Create manual batch" }).click();
+
+  await expect.poll(() => submittedMode).toBe("live-probe");
 });

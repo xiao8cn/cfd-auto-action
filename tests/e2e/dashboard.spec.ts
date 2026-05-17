@@ -146,3 +146,40 @@ test("manual batch creation sends selected broker ids only", async ({ page, cont
 
   await expect.poll(() => submittedBrokerIds).toEqual(["plus500"]);
 });
+
+test("settings save sends selected default run mode", async ({ page, context }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+  let submittedDefaultRunMode: string | undefined;
+
+  await page.route("**/api/settings", async (route) => {
+    if (route.request().method() === "PATCH") {
+      const body = route.request().postDataJSON();
+      submittedDefaultRunMode = body.defaultRunMode;
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify({
+          settings: {
+            artifactRetentionDays: body.artifactRetentionDays,
+            testPersonaRef: body.testPersonaRef,
+            credentialVaultRef: body.credentialVaultRef,
+            scheduleEnabled: body.scheduleEnabled,
+            sensitiveArtifactPolicy: body.sensitiveArtifactPolicy,
+            defaultRunMode: body.defaultRunMode,
+          },
+        }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  const defaultRunMode = page.getByLabel("Default run mode");
+  await defaultRunMode.selectOption("live-probe");
+  await expect(defaultRunMode).toHaveValue("live-probe");
+  await page.getByRole("button", { name: "Save settings" }).click();
+
+  await expect.poll(() => submittedDefaultRunMode).toBe("live-probe");
+});

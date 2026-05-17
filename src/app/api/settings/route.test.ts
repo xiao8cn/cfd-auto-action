@@ -22,6 +22,7 @@ describe("settings API security audit", () => {
       },
       body: JSON.stringify({
         sensitiveArtifactPolicy: "redacted-only",
+        defaultRunMode: "live-probe",
         updatedBy: "ignored-body-operator",
       }),
     }));
@@ -39,6 +40,7 @@ describe("settings API security audit", () => {
     });
     expect(store.updateAutomationSettings).toHaveBeenCalledWith({
       sensitiveArtifactPolicy: "redacted-only",
+      defaultRunMode: "live-probe",
       updatedBy: "analyst-admin",
     });
   });

@@ -16,6 +16,9 @@ export function SettingsPanel({
   securityAuditEvents: SecurityAuditEvent[];
 }) {
   const t = useTranslations();
+  const [defaultRunMode, setDefaultRunMode] = useState<Extract<AutomationSettings["defaultRunMode"], "mock" | "live-probe">>(
+    settings.defaultRunMode === "live-probe" ? "live-probe" : "mock",
+  );
   const [retentionDays, setRetentionDays] = useState(settings.artifactRetentionDays);
   const [testPersonaRef, setTestPersonaRef] = useState(settings.testPersonaRef);
   const [credentialVaultRef, setCredentialVaultRef] = useState(settings.credentialVaultRef);
@@ -35,6 +38,7 @@ export function SettingsPanel({
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           artifactRetentionDays: retentionDays,
+          defaultRunMode: defaultRunMode === "live-probe" ? "live-probe" : "mock",
           testPersonaRef,
           credentialVaultRef,
           scheduleEnabled,
@@ -49,6 +53,7 @@ export function SettingsPanel({
       }
 
       setRetentionDays(payload.settings.artifactRetentionDays);
+      setDefaultRunMode(payload.settings.defaultRunMode === "live-probe" ? "live-probe" : "mock");
       setTestPersonaRef(payload.settings.testPersonaRef);
       setCredentialVaultRef(payload.settings.credentialVaultRef);
       setScheduleEnabled(payload.settings.scheduleEnabled);
@@ -116,10 +121,17 @@ export function SettingsPanel({
         <span>{t("settings.sourceUrl")}</span>
         <strong className="mono">{settings.sourceUrl}</strong>
       </div>
-      <div className="settings-field">
+      <label className="settings-field">
         <span>{t("settings.defaultRunMode")}</span>
-        <strong>{settings.defaultRunMode}</strong>
-      </div>
+        <select
+          className="compact-input"
+          value={defaultRunMode}
+          onChange={(event) => setDefaultRunMode(event.target.value === "live-probe" ? "live-probe" : "mock")}
+        >
+          <option value="mock">{t("runMode.mock")}</option>
+          <option value="live-probe">{t("runMode.live-probe")}</option>
+        </select>
+      </label>
       <label className="settings-field">
         <span>{t("settings.retention")}</span>
         <input

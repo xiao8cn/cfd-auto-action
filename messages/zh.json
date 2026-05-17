@@ -337,6 +337,10 @@
     "redacted-only": "仅保留脱敏元数据",
     "allow-raw-test-only": "允许 KYC/POA 测试原始产物"
   },
+  "runMode": {
+    "mock": "Mock",
+    "live-probe": "Live probe"
+  },
   "hero": {
     "eyebrow": "BestBrokers CFD Brokers 数据源 > CFD 持牌券商自动化目标",
     "title": "券商 KYC 流程自动化结果门户",

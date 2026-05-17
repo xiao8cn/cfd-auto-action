@@ -337,6 +337,10 @@
     "redacted-only": "Redacted metadata only",
     "allow-raw-test-only": "Allow raw KYC/POA test artifacts"
   },
+  "runMode": {
+    "mock": "Mock",
+    "live-probe": "Live probe"
+  },
   "hero": {
     "eyebrow": "BestBrokers CFD Brokers source > licensed CFD broker automation targets",
     "title": "Broker KYC Flow Automation Results Portal",

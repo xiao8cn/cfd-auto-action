@@ -100,6 +100,7 @@
     "signupPreflightReached": "Signup reached",
     "signupPreflightBlocked": "Signup blocked",
     "signupPreflightFailed": "Signup failed",
+    "signupPreflightSamePage": "Same-page handoff",
     "inboxEvidenceStatus": "Inbox evidence",
     "blockers": "Blockers",
     "profileMaintenance": "Profile maintenance",

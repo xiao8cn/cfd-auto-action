@@ -323,22 +323,26 @@ describe("automation reporting", () => {
         flowStep("step-1", ["signup-preflight", "signup-preflight:reached"]),
         flowStep("step-2", ["signup-preflight", "signup-preflight:blocked", "defensive:slider"]),
         flowStep("step-3", ["signup-preflight", "signup-preflight:navigation-failed", "navigation-error"]),
+        flowStep("step-4", ["signup-preflight", "signup-preflight:reached", "signup-entry:same-page-handoff"]),
       ],
       humanTasks: [],
     });
 
     expect(report.signupPreflight).toEqual({
-      total: 3,
-      reached: 1,
+      total: 4,
+      reached: 2,
       blocked: 1,
       navigationFailed: 1,
-      manualReview: 2,
+      manualReview: 3,
+      samePageHandoff: 1,
       defensiveCheckpoints: {
         slider: 1,
       },
     });
     expect(report.markdown).toContain("## Signup Preflight");
     expect(report.markdown).toContain("Blocked: 1");
+    expect(report.markdown).toContain("Same-page handoff: 1");
+    expect(report.highlights.join(" ")).toContain("same-page signup handoff");
   });
 });
 

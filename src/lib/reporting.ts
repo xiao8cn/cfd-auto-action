@@ -76,6 +76,7 @@ export type AutomationReport = {
     blocked: number;
     navigationFailed: number;
     manualReview: number;
+    samePageHandoff: number;
     defensiveCheckpoints: Record<string, number>;
   };
   blockers: AutomationReportBlocker[];
@@ -241,6 +242,10 @@ function buildHighlights({
     highlights.push(`Signup preflight needs review: ${signupPreflight.blocked} blocked, ${signupPreflight.navigationFailed} navigation failed`);
   }
 
+  if (signupPreflight.samePageHandoff > 0) {
+    highlights.push(`${signupPreflight.samePageHandoff} same-page signup handoff requires operator confirmation`);
+  }
+
   return highlights.length > 0 ? highlights : ["No critical business-facing changes are open."];
 }
 
@@ -265,6 +270,7 @@ function summarizeSignupPreflight(flowSteps: FlowStep[]): AutomationReport["sign
     manualReview: preflightSteps.filter((step) =>
       step.detectedLabels.includes("signup-preflight:reached") || step.detectedLabels.includes("signup-preflight:navigation-failed")
     ).length,
+    samePageHandoff: countLabel(preflightSteps, "signup-entry:same-page-handoff"),
     defensiveCheckpoints,
   };
 }
@@ -339,6 +345,7 @@ export function renderReportCsv(report: AutomationReport): string {
     ["signup_preflight.blocked", report.signupPreflight.blocked],
     ["signup_preflight.navigation_failed", report.signupPreflight.navigationFailed],
     ["signup_preflight.manual_review", report.signupPreflight.manualReview],
+    ["signup_preflight.same_page_handoff", report.signupPreflight.samePageHandoff],
     ["blockers.total", report.blockers.length],
   ];
 
@@ -401,6 +408,7 @@ function renderMarkdown(report: Omit<AutomationReport, "markdown">): string {
     `- Blocked: ${report.signupPreflight.blocked}`,
     `- Navigation failed: ${report.signupPreflight.navigationFailed}`,
     `- Manual review: ${report.signupPreflight.manualReview}`,
+    `- Same-page handoff: ${report.signupPreflight.samePageHandoff}`,
     "",
     "## Blockers",
     "",

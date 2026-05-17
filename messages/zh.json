@@ -100,6 +100,7 @@
     "signupPreflightReached": "注册页到达",
     "signupPreflightBlocked": "注册页阻塞",
     "signupPreflightFailed": "注册页失败",
+    "signupPreflightSamePage": "同页交接",
     "inboxEvidenceStatus": "邮箱证据状态",
     "blockers": "阻塞项",
     "profileMaintenance": "脚本维护",

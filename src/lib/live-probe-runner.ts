@@ -19,6 +19,7 @@ import type { Artifact, BrowserSession, BrokerTarget, HumanTask, MaterializedLiv
 type ProbeDetection = {
   blockedReason?: HumanTask["reason"];
   signupUrl?: string;
+  samePageHandoff?: boolean;
   labels: string[];
   observation: LiveProbeObservation;
 };
@@ -193,6 +194,7 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
         runId,
         signupUrl: detection.signupUrl,
         startedAt: new Date().toISOString(),
+        samePageHandoff: detection.samePageHandoff,
       });
 
       if (handoffPlan) {
@@ -416,14 +418,16 @@ export async function detectOnboardingSignals(page: Page, profile = getBrokerScr
 
   const signupCandidate = rankSignupCandidatesForProfile(profile, candidates)[0];
   const signupUrl = resolveSignupCandidateUrl(signupCandidate, currentUrl);
+  const samePageHandoff = Boolean(signupCandidate && signupCandidate.href !== signupUrl);
   const observation = createLiveProbeObservation(observationBase);
   return {
     signupUrl,
+    samePageHandoff,
     labels: signupCandidate
       ? [
           ...labels,
           "signup-entry-detected",
-          ...(signupCandidate.href === signupUrl ? [] : ["signup-entry:same-page-handoff"]),
+          ...(samePageHandoff ? ["signup-entry:same-page-handoff"] : []),
           `signup-match:${signupCandidate.matchedBy}`,
           `signup-hint:${signupCandidate.matchedHint ?? "unknown"}`,
           ...labelsForObservation(observation),
@@ -443,14 +447,21 @@ export function buildSignupHandoffPlan({
   runId,
   signupUrl,
   startedAt,
+  samePageHandoff = false,
 }: {
   profile: BrokerScriptProfile;
   runId: string;
   signupUrl: string;
   startedAt: string;
+  samePageHandoff?: boolean;
 }): { step: FlowStep; taskReason: HumanTask["reason"]; instructions: string } | undefined {
   if (!shouldHandoffAtSignup(profile)) {
     return undefined;
+  }
+
+  const detectedLabels = ["signup-entry", "assisted-signup-handoff", `script-profile:${profile.id}`];
+  if (samePageHandoff) {
+    detectedLabels.push("signup-entry:same-page-handoff");
   }
 
   return {
@@ -461,8 +472,10 @@ export function buildSignupHandoffPlan({
       url: signupUrl,
       status: "paused",
       startedAt,
-      detectedLabels: ["signup-entry", "assisted-signup-handoff", `script-profile:${profile.id}`],
-      notes: "Signup entry was discovered. Operator must continue in the same browser session; no account details are submitted automatically.",
+      detectedLabels,
+      notes: samePageHandoff
+        ? "Signup entry was discovered as a same page button. Operator must continue in the same browser session; no account details are submitted automatically."
+        : "Signup entry was discovered. Operator must continue in the same browser session; no account details are submitted automatically.",
       sensitive: false,
     },
     taskReason: "manual-review",

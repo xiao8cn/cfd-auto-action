@@ -92,6 +92,20 @@ describe("live probe runner helpers", () => {
     expect(plan?.instructions).toContain("same browser session");
   });
 
+  it("marks assisted signup handoff plans that must continue from a same-page button", () => {
+    const profile = getBrokerScriptProfile("plus500");
+    const plan = buildSignupHandoffPlan({
+      profile,
+      runId: "run-plus500-button",
+      signupUrl: "https://www.plus500.com/",
+      startedAt: "2026-05-17T10:00:00.000Z",
+      samePageHandoff: true,
+    });
+
+    expect(plan?.step.detectedLabels).toContain("signup-entry:same-page-handoff");
+    expect(plan?.step.notes).toContain("same page");
+  });
+
   it("classifies signup preflight pages without submitting forms", () => {
     expect(
       classifySignupPreflight({

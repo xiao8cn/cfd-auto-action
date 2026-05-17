@@ -38,6 +38,7 @@ vi.mock("@/lib/store", () => ({
       blocked: 1,
       navigationFailed: 0,
       manualReview: 1,
+      samePageHandoff: 1,
       defensiveCheckpoints: {
         slider: 1,
       },
@@ -86,5 +87,6 @@ describe("summary report API", () => {
     expect(body).toContain("visual_review.needs_follow_up,1");
     expect(body).toContain("inbox_evidence.email_blockers_with_evidence,1");
     expect(body).toContain("signup_preflight.blocked,1");
+    expect(body).toContain("signup_preflight.same_page_handoff,1");
   });
 });

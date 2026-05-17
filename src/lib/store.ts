@@ -13,6 +13,7 @@ import type {
   BrokerMatrixRow,
   BrokerSourceAttributes,
   BrokerTarget,
+  BrokerDeepFlowEvidence,
   BusinessDiff,
   BusinessSnapshotJson,
   ChangeRecord,
@@ -52,6 +53,7 @@ import {
 } from "@/lib/artifact-retention";
 import { deleteArtifactObject } from "@/lib/artifact-storage";
 import { createDeepFlowCoverage } from "@/lib/broker-deep-flow-coverage";
+import { summarizeObservedDeepFlowEvidence } from "@/lib/broker-deep-flow-evidence";
 import { getBrokerScriptProfile } from "@/lib/broker-script-profiles";
 import { applyChangeRecordDecision } from "@/lib/change-record";
 import { createBusinessDiffs } from "@/lib/business-diff";
@@ -2306,6 +2308,7 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
   businessSnapshots: StepBusinessSnapshot[];
   businessDiffs: BusinessDiff[];
   visualDiffs: VisualDiffSummary[];
+  deepFlowEvidence: BrokerDeepFlowEvidence[];
   openHumanTasks: HumanTask[];
 } | undefined> {
   const sql = getDb();
@@ -2324,7 +2327,7 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
     const runs = runRows.map(dbRowToRun);
     const latestRun = runs[0];
     const baselineRun = runs.find((run) => run.id !== latestRun?.id && run.status === "completed");
-    const [snapshotRows, diffRows, taskRows, artifactRows, changeRows, decisionRows] = await Promise.all([
+    const [snapshotRows, diffRows, taskRows, artifactRows, changeRows, decisionRows, stepRows] = await Promise.all([
       latestRun
         ? sql`select * from step_business_snapshots where run_id = ${latestRun.id} order by created_at`
         : Promise.resolve([]),
@@ -2335,6 +2338,9 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
         : Promise.resolve([]),
       sql`select * from change_records where broker_id = ${id} and changed_area like 'Screenshot diff:%' order by created_at desc`,
       sql`select * from visual_diff_decisions where broker_id = ${id} order by created_at desc`,
+      runs.length > 0
+        ? sql`select * from flow_steps where run_id in ${sql(runs.map((run) => run.id))} order by started_at desc`
+        : Promise.resolve([]),
     ]);
     const visualDiffs = createVisualDiffSummaries(
       artifactRows.map(dbRowToArtifact),
@@ -2349,6 +2355,7 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
       businessSnapshots: snapshotRows.map(dbRowToBusinessSnapshot),
       businessDiffs: diffRows.map(dbRowToBusinessDiff),
       visualDiffs,
+      deepFlowEvidence: summarizeObservedDeepFlowEvidence(id, stepRows.map(dbRowToStep)),
       openHumanTasks: taskRows.map(dbRowToHumanTask),
     };
   } catch (err) {

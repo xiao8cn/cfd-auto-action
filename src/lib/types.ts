@@ -139,6 +139,17 @@ export type BrokerDeepFlowCoverage = {
   observedSummary: string;
 };
 
+export type BrokerDeepFlowEvidence = {
+  stage: FlowStage;
+  stepId: string;
+  runId: string;
+  url: string;
+  status: StepStatus;
+  observedAt: string;
+  sensitive: boolean;
+  labels: string[];
+};
+
 export type ProfileQualitySummary = {
   total: number;
   profileHit: number;

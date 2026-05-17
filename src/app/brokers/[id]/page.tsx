@@ -40,6 +40,7 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
         <Metric label={t("sections.businessSnapshots")} value={profile.businessSnapshots.length} />
         <Metric label={t("sections.businessDiffs")} value={profile.businessDiffs.length} />
         <Metric label={t("sections.screenshotDiffs")} value={profile.visualDiffs.length} />
+        <Metric label={t("sections.deepFlowEvidence")} value={profile.deepFlowEvidence.length} />
         <Metric label={t("metrics.humanTasks")} value={profile.openHumanTasks.length} />
       </section>
 
@@ -61,6 +62,30 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
             </article>
           ))}
           {businessSummary.length === 0 ? <p className="muted">{t("businessProfile.noCurrentRequirements")}</p> : null}
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-header">
+          <h3>{t("sections.deepFlowEvidence")}</h3>
+          <span className="badge blue">{profile.deepFlowEvidence.length}</span>
+        </div>
+        <div className="change-list">
+          {profile.deepFlowEvidence.map((evidence) => (
+            <article className="change" key={`${evidence.stage}-${evidence.stepId}`}>
+              <h4>
+                {t(`stages.${evidence.stage}`)} <span className={`badge ${evidence.sensitive ? "red" : "green"}`}>{evidence.status}</span>
+              </h4>
+              <p className="mono">{evidence.url}</p>
+              <p className="muted">{evidence.observedAt} · {evidence.runId}</p>
+              <div className="inline-actions">
+                {evidence.labels.map((label) => (
+                  <span className="badge" key={label}>{label}</span>
+                ))}
+              </div>
+            </article>
+          ))}
+          {profile.deepFlowEvidence.length === 0 ? <p className="muted">No observed deep-flow evidence yet.</p> : null}
         </div>
       </section>
 

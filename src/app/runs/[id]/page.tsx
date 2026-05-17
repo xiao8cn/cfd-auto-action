@@ -44,6 +44,13 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
               <div>
                 <h4>{step.url}</h4>
                 <p>{step.notes}</p>
+                {deepFlowLabels(step.detectedLabels).length > 0 ? (
+                  <div className="inline-actions">
+                    {deepFlowLabels(step.detectedLabels).map((label) => (
+                      <span className="badge blue" key={label}>{label}</span>
+                    ))}
+                  </div>
+                ) : null}
               </div>
               <span className={`badge ${step.sensitive ? "red" : "green"}`}>
                 {step.sensitive ? t("privacy.sensitive") : t("privacy.capturable")}
@@ -218,6 +225,14 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
         </div>
       </section>
     </main>
+  );
+}
+
+function deepFlowLabels(labels: string[]) {
+  return labels.filter((label) =>
+    label.startsWith("broker-stage:")
+    || label.startsWith("deep-flow-stage:")
+    || label.startsWith("deep-flow-hint:")
   );
 }
 

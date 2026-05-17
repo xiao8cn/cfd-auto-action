@@ -1,6 +1,6 @@
 "use client";
 
-import type { BrowserSessionStatus } from "@/lib/types";
+import type { BrowserSessionObservationDraft, BrowserSessionStatus } from "@/lib/types";
 import { ExternalLink, Save, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -16,6 +16,7 @@ export function BrowserSessionOpenActions({
   const [busy, setBusy] = useState(false);
   const [takeoverId, setTakeoverId] = useState<string | undefined>();
   const [message, setMessage] = useState<string | undefined>();
+  const [observationDraft, setObservationDraft] = useState<BrowserSessionObservationDraft | undefined>();
 
   async function prepareHandoff() {
     setBusy(true);
@@ -73,8 +74,11 @@ export function BrowserSessionOpenActions({
       }
 
       setTakeoverId(undefined);
+      setObservationDraft(payload.closeResult?.observationDraft);
       setMessage(payload.closeResult?.auditMessage ?? t("browserSessions.closed"));
-      window.location.reload();
+      if (!payload.closeResult?.observationDraft) {
+        window.location.reload();
+      }
     } finally {
       setBusy(false);
     }
@@ -107,6 +111,25 @@ export function BrowserSessionOpenActions({
         </span>
       ) : null}
       {message ? <span className="muted microcopy">{message}</span> : null}
+      {observationDraft ? (
+        <div className="template-box">
+          <strong>Observation draft</strong>
+          <p className="mono">{observationDraft.currentUrl}</p>
+          {observationDraft.suggestedStage ? <span className="badge blue">{observationDraft.suggestedStage}</span> : null}
+          {observationDraft.fieldHints.length > 0 ? (
+            <p>
+              <strong>Field hints</strong>: {observationDraft.fieldHints.join(", ")}
+            </p>
+          ) : null}
+          {observationDraft.detectedLabels.length > 0 ? (
+            <div className="inline-actions">
+              {observationDraft.detectedLabels.map((label) => (
+                <span className="badge" key={label}>{label}</span>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   );
 }

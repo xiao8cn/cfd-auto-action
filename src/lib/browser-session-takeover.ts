@@ -1,8 +1,12 @@
 import fs from "node:fs/promises";
 import type { Browser, BrowserContext, Page } from "playwright";
+import { businessLabelsFromPageText, businessSnapshotFromLabels } from "@/lib/business-labels";
+import { classifyBrokerDeepFlowObservation } from "@/lib/broker-deep-flow";
+import { getBrokerScriptProfile } from "@/lib/broker-script-profiles";
 import type {
   BrowserSession,
   BrowserSessionCloseResult,
+  BrowserSessionObservationDraft,
   BrowserSessionOpenResult,
   BrowserSessionTakeoverStatusResult,
 } from "@/lib/types";
@@ -126,6 +130,9 @@ export async function closeBrowserSessionTakeover(
   }
 
   const currentUrl = takeover.page.url();
+  const observationDraft = session
+    ? await createTakeoverObservationDraft(takeover.page, session)
+    : undefined;
   let storageStateSaved = false;
   if (session && options.saveStorageState !== false) {
     await takeover.context.storageState({ path: session.storageStatePath });
@@ -142,9 +149,41 @@ export async function closeBrowserSessionTakeover(
     status: "operator-active",
     currentUrl,
     storageStateSaved,
+    observationDraft,
     auditMessage: storageStateSaved
       ? `Playwright takeover ${takeoverId} closed by ${operator} at ${currentUrl}; storage state saved for resume.`
       : `Playwright takeover ${takeoverId} closed by ${operator} at ${currentUrl}; storage state was not updated.`,
+  };
+}
+
+export async function createTakeoverObservationDraft(
+  page: Page,
+  session: Pick<BrowserSession, "brokerId" | "brokerName">,
+): Promise<BrowserSessionObservationDraft> {
+  const currentUrl = page.url();
+  const title = await page.title().catch(() => "");
+  const bodyText = await page.locator("body").innerText({ timeout: 3_000 }).catch(() => "");
+  const fieldHints = await extractFieldHints(page);
+  const profile = getBrokerScriptProfile(session.brokerId);
+  const deepObservation = classifyBrokerDeepFlowObservation(profile, {
+    url: currentUrl,
+    bodyText,
+    fieldHints,
+  });
+  const labels = deepObservation.labels.length > 0
+    ? deepObservation.labels
+    : businessLabelsFromPageText({ bodyText, fieldHints });
+
+  return {
+    brokerId: session.brokerId,
+    brokerName: session.brokerName,
+    currentUrl,
+    title: title || undefined,
+    suggestedStage: deepObservation.stage,
+    sensitivity: deepObservation.sensitive ? "redacted" : "non-sensitive",
+    fieldHints,
+    detectedLabels: labels,
+    snapshotJson: businessSnapshotFromLabels(labels),
   };
 }
 
@@ -164,6 +203,49 @@ function assertBrowserSessionOpenable(session: BrowserSession, now = new Date())
       409,
     );
   }
+}
+
+async function extractFieldHints(page: Page): Promise<string[]> {
+  return page
+    .locator("input, select, textarea")
+    .evaluateAll((elements) => {
+      if (elements.every((element) => typeof element === "string")) {
+        return elements as string[];
+      }
+
+      const seen = new Set<string>();
+      const hints: string[] = [];
+
+      for (const element of elements) {
+        const control = element as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+        const type = "type" in control ? control.type : "";
+        if (/^(hidden|submit|button|reset)$/i.test(type)) {
+          continue;
+        }
+
+        const explicitLabel = control.id
+          ? Array.from(document.querySelectorAll("label")).find((label) => label.htmlFor === control.id)?.textContent
+          : "";
+        const wrapperLabel = control.closest("label")?.textContent ?? "";
+        const candidate = [
+          explicitLabel,
+          wrapperLabel,
+          control.getAttribute("aria-label"),
+          control.getAttribute("placeholder"),
+          control.getAttribute("name"),
+          control.id,
+        ].find((value) => value && value.trim().length > 1);
+
+        const hint = candidate?.replace(/\s+/g, " ").trim();
+        if (hint && !seen.has(hint.toLowerCase())) {
+          seen.add(hint.toLowerCase());
+          hints.push(hint);
+        }
+      }
+
+      return hints.slice(0, 40);
+    })
+    .catch(() => []);
 }
 
 export function isBrowserSessionExpired(session: BrowserSession, now = new Date()) {

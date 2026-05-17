@@ -370,12 +370,25 @@ export type BrowserSessionTakeoverStatusResult = {
   currentUrl?: string;
 };
 
+export type BrowserSessionObservationDraft = {
+  brokerId: string;
+  brokerName: string;
+  currentUrl: string;
+  title?: string;
+  suggestedStage?: FlowStage;
+  sensitivity: BusinessSnapshotSensitivity;
+  fieldHints: string[];
+  detectedLabels: string[];
+  snapshotJson: BusinessSnapshotJson;
+};
+
 export type BrowserSessionCloseResult = {
   takeoverId: string;
   closed: boolean;
   status: BrowserSessionStatus;
   currentUrl?: string;
   storageStateSaved: boolean;
+  observationDraft?: BrowserSessionObservationDraft;
   auditMessage: string;
 };
 

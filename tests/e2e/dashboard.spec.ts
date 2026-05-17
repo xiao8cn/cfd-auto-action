@@ -234,6 +234,64 @@ test("human task observation template exposes POA and deposit gate stages", asyn
   await expect(plus500Task.getByRole("button", { name: "Deposit" })).toBeVisible();
 });
 
+test("closing a browser takeover shows the extracted observation draft", async ({ page, context, request }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+
+  const startResponse = await request.post("/api/runs", {
+    data: { brokerId: "plus500" },
+  });
+  expect(startResponse.ok()).toBeTruthy();
+
+  await page.route("**/api/browser-sessions/*/open", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        openResult: {
+          takeoverId: "takeover-e2e",
+          currentUrl: "https://app.plus500.com/account/questionnaire",
+        },
+      }),
+    });
+  });
+  await page.route("**/api/browser-sessions/*/takeovers/takeover-e2e", async (route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue();
+      return;
+    }
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        closeResult: {
+          closed: true,
+          auditMessage: "Closed",
+          observationDraft: {
+            currentUrl: "https://app.plus500.com/account/questionnaire",
+            suggestedStage: "suitability",
+            fieldHints: ["CFD experience", "Financial knowledge"],
+            detectedLabels: ["deep-flow-stage:suitability", "broker-stage:plus500:suitability"],
+          },
+        },
+      }),
+    });
+  });
+
+  await page.goto("/tasks");
+  const plus500Task = page.locator("article.task").filter({ hasText: "Plus500" }).first();
+  await plus500Task.getByRole("button", { name: "Open browser" }).click();
+  await plus500Task.getByRole("button", { name: "Close + save" }).click();
+
+  await expect(plus500Task.getByText("Observation draft")).toBeVisible();
+  await expect(plus500Task.getByText("https://app.plus500.com/account/questionnaire")).toBeVisible();
+  await expect(plus500Task.getByText("deep-flow-stage:suitability")).toBeVisible();
+  await expect(plus500Task.getByText("CFD experience")).toBeVisible();
+});
+
 test("manual batch creation sends the selected live-probe mode", async ({ page, context }) => {
   await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
   let submittedMode: string | undefined;

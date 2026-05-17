@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   BrowserSessionLifecycleError,
   closeBrowserSessionTakeover,
+  createTakeoverObservationDraft,
   getBrowserSessionTakeoverStatus,
   prepareBrowserSessionOpen,
 } from "@/lib/browser-session-takeover";
@@ -137,5 +138,48 @@ describe("browser session takeover", () => {
       storageStateSaved: false,
       auditMessage: expect.stringContaining("not active"),
     });
+  });
+
+  it("creates a non-sensitive assisted observation draft from the current takeover page", async () => {
+    const session = {
+      brokerId: "plus500",
+      brokerName: "Plus500",
+    } as BrowserSession;
+    const page = {
+      url: () => "https://app.plus500.com/account/questionnaire",
+      title: async () => "Appropriateness questionnaire",
+      locator: (selector: string) => {
+        if (selector === "body") {
+          return {
+            innerText: async () => "CFD experience financial knowledge source of funds risk acknowledgement",
+          };
+        }
+
+        return {
+          evaluateAll: async () => ["CFD experience", "Financial knowledge", "Source of funds"],
+        };
+      },
+    };
+
+    await expect(createTakeoverObservationDraft(page as never, session)).resolves.toMatchObject({
+      brokerId: "plus500",
+      brokerName: "Plus500",
+      currentUrl: "https://app.plus500.com/account/questionnaire",
+      suggestedStage: "suitability",
+      sensitivity: "non-sensitive",
+      fieldHints: ["CFD experience", "Financial knowledge", "Source of funds"],
+      detectedLabels: expect.arrayContaining([
+        "deep-flow-stage:suitability",
+        "broker-stage:plus500:suitability",
+        "suitability-question:source of funds",
+      ]),
+      snapshotJson: {
+        requiredFields: expect.arrayContaining(["cfd experience", "financial knowledge", "source of funds"]),
+        suitabilityQuestions: expect.arrayContaining(["source of funds"]),
+      },
+    });
+
+    const draft = await createTakeoverObservationDraft(page as never, session);
+    expect(JSON.stringify(draft)).not.toContain("risk acknowledgement");
   });
 });

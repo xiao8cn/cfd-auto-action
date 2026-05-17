@@ -155,7 +155,7 @@ function normalizeFieldHint(value: string) {
   if (isTechnicalOrConsentControl(normalized)) {
     return undefined;
   }
-  if (/\bemail\b/.test(normalized)) {
+  if (/\be-?mail\b/.test(normalized)) {
     return "email";
   }
   if (/\bpassword\b/.test(normalized)) {
@@ -187,6 +187,8 @@ function isTechnicalOrConsentControl(value: string) {
     || /\brecaptcha\b|\bg-recaptcha\b|\bhcaptcha\b|\bcaptcha\b/.test(value)
     || /\blanguage\s*selection\b|\blanguageselection\b/.test(value)
     || /\bkeep me logged in\b|\bremember me\b/.test(value)
+    || /\bterms and conditions\b|\bi confirm i am over 18\b|\bprivacy policy\b/.test(value)
+    || /\btoggle confidential visibility\b|\bshow password\b|\bhide password\b/.test(value)
     || /^checkbox label$/.test(value)
     || /\bperformance and functionality\b/.test(value)
     || /\btargeting\b/.test(value);

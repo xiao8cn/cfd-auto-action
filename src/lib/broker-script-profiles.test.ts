@@ -57,6 +57,22 @@ describe("broker script profiles", () => {
     });
   });
 
+  it("prefers Fusion Markets hub signup over product account information pages", () => {
+    const candidate = selectSignupCandidateForProfile(getBrokerScriptProfile("fusion-markets"), [
+      { text: "Products and Accounts", href: "https://fusionmarkets.com/Trading/Products-and-accounts" },
+      { text: "Zero Account", href: "https://fusionmarkets.com/Trading/Zero-Trading-Account" },
+      { text: "Create an account", href: "https://hub.fusionmarkets.com/auth/sign-up" },
+      { text: "Start Trading", href: "https://hub.fusionmarkets.com/auth/sign-up" },
+      { text: "GET A LIVE ACCOUNT", href: "https://hub.fusionmarkets.com/auth/sign-up" },
+    ]);
+
+    expect(candidate).toMatchObject({
+      href: "https://hub.fusionmarkets.com/auth/sign-up",
+      matchedBy: "profile",
+      matchedHint: "fusion-markets-hub-signup",
+    });
+  });
+
   it("falls back to the generic onboarding profile for unknown brokers", () => {
     const profile = getBrokerScriptProfile("unknown-broker");
 

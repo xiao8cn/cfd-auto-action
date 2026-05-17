@@ -87,6 +87,28 @@ describe("business label snapshots", () => {
     ]));
   });
 
+  it("normalizes real Fusion signup fields and drops consent or password visibility controls", () => {
+    const labels = businessLabelsFromPageText({
+      bodyText: "Sign Up for Fusion Markets",
+      fieldHints: [
+        "E-mail",
+        "Password",
+        "I confirm I am over 18 years and accept the Terms and Conditions",
+        "Toggle confidential visibility",
+      ],
+    });
+
+    expect(labels).toEqual(expect.arrayContaining([
+      "required-field:email",
+      "required-field:password",
+    ]));
+    expect(labels).not.toEqual(expect.arrayContaining([
+      "required-field:e-mail",
+      "required-field:i confirm i am over 18 years and accept the terms and conditions",
+      "required-field:toggle confidential visibility",
+    ]));
+  });
+
   it("derives business questions and documents from form field hints when page text is sparse", () => {
     const labels = businessLabelsFromPageText({
       bodyText: "Complete your profile to continue.",

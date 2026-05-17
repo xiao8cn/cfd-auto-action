@@ -221,15 +221,15 @@ const profiles: BrokerScriptProfile[] = [
   createCfdProfile("fusion-markets", "Fusion Markets", {
     candidates: [
       {
-        id: "fusion-markets-open-live-account",
-        textMatches: ["open live account", "open account", "start trading"],
-        hrefIncludes: ["fusionmarkets.com", "register", "live-account", "open-live-account"],
+        id: "fusion-markets-hub-signup",
+        textMatches: ["get a live account", "create an account", "start trading"],
+        hrefIncludes: ["hub.fusionmarkets.com/auth/sign-up", "sign-up"],
         stage: "signup",
       },
       {
         id: "fusion-markets-client-portal-register",
         textMatches: ["register", "create account", "client portal"],
-        hrefIncludes: ["fusionmarkets.com", "account", "portal", "register"],
+        hrefIncludes: ["hub.fusionmarkets.com", "sign-up", "register"],
         stage: "signup",
       },
     ],

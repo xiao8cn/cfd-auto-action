@@ -212,10 +212,16 @@
     "due": "Due",
     "delayed": "Delayed",
     "running": "Running",
+    "staleRunning": "Stale running",
     "paused": "Paused",
     "failedExhausted": "Failed exhausted",
     "maxAttempts": "max attempts",
-    "nextDueAt": "next due"
+    "nextDueAt": "next due",
+    "executions": "Recent worker executions",
+    "noExecutions": "No worker executions yet",
+    "retryNow": "Retry now",
+    "requeue": "Requeue",
+    "cancelItem": "Cancel"
   },
   "resume": {
     "run": "Resume run"

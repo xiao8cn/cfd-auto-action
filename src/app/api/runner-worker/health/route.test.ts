@@ -7,6 +7,7 @@ vi.mock("@/lib/store", () => ({
     due: 2,
     delayed: 1,
     running: 0,
+    staleRunning: 0,
     paused: 1,
     failedExhausted: 1,
     nextDueAt: "2026-05-17T10:05:00.000Z",
@@ -24,6 +25,7 @@ describe("runner worker health API", () => {
     expect(body.worker).toMatchObject({
       due: 2,
       delayed: 1,
+      staleRunning: 0,
       failedExhausted: 1,
       maxAttempts: 3,
     });

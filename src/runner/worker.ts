@@ -6,7 +6,11 @@ const limit = Number(process.env.RUNNER_WORKER_LIMIT ?? 3);
 const once = process.env.RUNNER_WORKER_ONCE === "1";
 
 async function runIteration() {
-  const result = await runDueQueueItems({ limit });
+  const result = await runDueQueueItems({
+    limit,
+    triggerType: once ? "worker-once" : "worker-loop",
+    operator: "local-worker",
+  });
   const health = await getRunnerWorkerHealth();
   console.log(JSON.stringify({
     processedAt: result.processedAt,

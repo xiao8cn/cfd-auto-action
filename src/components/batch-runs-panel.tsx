@@ -1,7 +1,7 @@
 "use client";
 
 import type { RunnerWorkerHealth } from "@/lib/runner-worker";
-import type { RunBatch, RunQueueItem } from "@/lib/types";
+import type { RunBatch, RunQueueGovernanceAction, RunQueueItem, RunnerWorkerExecution } from "@/lib/types";
 import { Play, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -10,10 +10,12 @@ export function BatchRunsPanel({
   brokerIds,
   batches,
   workerHealth,
+  workerExecutions,
 }: {
   brokerIds: string[];
   batches: Array<{ batch: RunBatch; queueItems: RunQueueItem[] }>;
   workerHealth: RunnerWorkerHealth;
+  workerExecutions: RunnerWorkerExecution[];
 }) {
   const t = useTranslations();
   const [busy, setBusy] = useState<string | null>(null);
@@ -36,6 +38,20 @@ export function BatchRunsPanel({
   async function startItem(id: string) {
     setBusy(id);
     await fetch(`/api/run-queue/${id}/start`, { method: "POST" });
+    window.location.reload();
+  }
+
+  async function governItem(id: string, action: RunQueueGovernanceAction) {
+    setBusy(`${action}:${id}`);
+    await fetch(`/api/run-queue/${id}`, {
+      method: "PATCH",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action,
+        operator: "local-operator",
+        notes: `${action} from batch runs panel`,
+      }),
+    });
     window.location.reload();
   }
 
@@ -71,6 +87,7 @@ export function BatchRunsPanel({
         <WorkerMetric label={t("worker.due")} value={workerHealth.due} />
         <WorkerMetric label={t("worker.delayed")} value={workerHealth.delayed} />
         <WorkerMetric label={t("worker.running")} value={workerHealth.running} />
+        <WorkerMetric label={t("worker.staleRunning")} value={workerHealth.staleRunning} />
         <WorkerMetric label={t("worker.paused")} value={workerHealth.paused} />
         <WorkerMetric label={t("worker.failedExhausted")} value={workerHealth.failedExhausted} />
       </div>
@@ -78,6 +95,22 @@ export function BatchRunsPanel({
         {t("worker.maxAttempts")}: {workerHealth.maxAttempts}
         {workerHealth.nextDueAt ? ` · ${t("worker.nextDueAt")}: ${workerHealth.nextDueAt}` : ""}
       </p>
+      <div className="queue-list" aria-label="Recent worker executions">
+        <strong>{t("worker.executions")}</strong>
+        {workerExecutions.length === 0 ? <span className="muted">{t("worker.noExecutions")}</span> : null}
+        {workerExecutions.slice(0, 3).map((execution) => (
+          <div className="queue-item" key={execution.id}>
+            <span>
+              <span className="badge blue">{execution.triggerType}</span>{" "}
+              <strong>{execution.status}</strong>{" "}
+              <span className="muted">{execution.startedAt}</span>
+            </span>
+            <span className="mono">
+              {execution.summary.processed}/{execution.summary.completed}/{execution.summary.paused}/{execution.summary.failed}
+            </span>
+          </div>
+        ))}
+      </div>
       <div className="batch-list">
         {batches.length === 0 ? <p className="muted">{t("batches.empty")}</p> : null}
         {batches.slice(0, 4).map(({ batch, queueItems }) => (
@@ -110,6 +143,7 @@ export function BatchRunsPanel({
                   ) : item.runId ? (
                     <a className="artifact-link" href={`/runs/${item.runId}`}>{t("batches.openRun")}</a>
                   ) : null}
+                  <QueueGovernanceControls item={item} busy={busy !== null} onAction={governItem} />
                 </div>
               ))}
             </div>
@@ -117,6 +151,40 @@ export function BatchRunsPanel({
         ))}
       </div>
     </div>
+  );
+}
+
+function QueueGovernanceControls({
+  item,
+  busy,
+  onAction,
+}: {
+  item: RunQueueItem;
+  busy: boolean;
+  onAction: (id: string, action: RunQueueGovernanceAction) => void;
+}) {
+  const t = useTranslations();
+
+  if (item.status === "completed" || item.status === "paused" || item.status === "skipped" || item.status === "cancelled") {
+    return null;
+  }
+
+  return (
+    <span className="inline-actions">
+      {item.status === "failed" ? (
+        <button className="button compact secondary" onClick={() => onAction(item.id, "retry-now")} disabled={busy}>
+          {t("worker.retryNow")}
+        </button>
+      ) : null}
+      {item.status === "failed" || item.status === "running" ? (
+        <button className="button compact secondary" onClick={() => onAction(item.id, "requeue")} disabled={busy}>
+          {t("worker.requeue")}
+        </button>
+      ) : null}
+      <button className="button compact secondary" onClick={() => onAction(item.id, "cancel")} disabled={busy}>
+        {t("worker.cancelItem")}
+      </button>
+    </span>
   );
 }
 

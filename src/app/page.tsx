@@ -8,7 +8,7 @@ import { ResumeCheckpointActions } from "@/components/resume-checkpoint-actions"
 import { SettingsPanel } from "@/components/settings-panel";
 import { TargetAuditActions } from "@/components/target-audit-actions";
 import { summarizeProfileQuality } from "@/lib/profile-quality";
-import { getAutomationReport, getAutomationSettings, getBrokerMatrix, getOperationalSummary, getRunDetail, getRunnerWorkerHealth, listBrowserSessions, listBusinessDiffs, listChanges, listHumanTasks, listResumeCheckpoints, listRunBatches, listRuns } from "@/lib/store";
+import { getAutomationReport, getAutomationSettings, getBrokerMatrix, getOperationalSummary, getRunDetail, getRunnerWorkerHealth, listBrowserSessions, listBusinessDiffs, listChanges, listHumanTasks, listResumeCheckpoints, listRunBatches, listRunnerWorkerExecutions, listRuns } from "@/lib/store";
 import type { FlowStage, StepStatus } from "@/lib/types";
 import { getTranslations } from "next-intl/server";
 import Image from "next/image";
@@ -68,7 +68,7 @@ export default async function Home() {
     ["poa", t("stages.poa")],
   ];
 
-  const [summary, matrix, runs, humanTasks, browserSessions, changes, batches, resumeCheckpoints, businessDiffs, settings, report, workerHealth] = await Promise.all([
+  const [summary, matrix, runs, humanTasks, browserSessions, changes, batches, resumeCheckpoints, businessDiffs, settings, report, workerHealth, workerExecutions] = await Promise.all([
     getOperationalSummary(),
     getBrokerMatrix(),
     listRuns(),
@@ -81,6 +81,7 @@ export default async function Home() {
     getAutomationSettings(),
     getAutomationReport(),
     getRunnerWorkerHealth(),
+    listRunnerWorkerExecutions(5),
   ]);
   const profileQualitySummary = summarizeProfileQuality(matrix.map((broker) => broker.profileQuality));
   const latestDetail = runs[0] ? await getRunDetail(runs[0].id) : undefined;
@@ -265,6 +266,7 @@ export default async function Home() {
             brokerIds={matrix.filter((broker) => broker.enabled).map((broker) => broker.id)}
             batches={batches}
             workerHealth={workerHealth}
+            workerExecutions={workerExecutions}
           />
         </section>
 

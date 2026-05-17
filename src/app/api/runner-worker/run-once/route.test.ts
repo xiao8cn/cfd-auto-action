@@ -32,6 +32,10 @@ describe("runner worker run-once API", () => {
         paused: 1,
       },
     });
-    expect(store.runDueQueueItems).toHaveBeenCalledWith({ limit: 1 });
+    expect(store.runDueQueueItems).toHaveBeenCalledWith({
+      limit: 1,
+      triggerType: "api",
+      operator: "local-operator",
+    });
   });
 });

@@ -20,10 +20,13 @@ import type {
   HumanTaskWithEvidence,
   MaterializedLiveProbe,
   ResumeCheckpoint,
+  RunQueueGovernanceAction,
   RunBatch,
   RunDetail,
   RunMode,
   RunQueueItem,
+  RunnerWorkerExecution,
+  RunnerWorkerExecutionTrigger,
   StepBusinessSnapshot,
   TargetAuditStatus,
   TestInboxEvidence,
@@ -31,6 +34,7 @@ import type {
   VisualDiffDecisionStatus,
   VisualDiffSummary,
 } from "@/lib/types";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import {
   DEFAULT_AUTOMATION_SETTINGS,
@@ -91,6 +95,7 @@ const stages: FlowStage[] = [
   "deposit-gate",
 ];
 const runnerWorkerMaxAttempts = Number(process.env.RUNNER_WORKER_MAX_ATTEMPTS ?? 3);
+const runnerWorkerStaleMs = Number(process.env.RUNNER_WORKER_STALE_MS ?? 15 * 60 * 1000);
 
 // ── Row mapping: snake_case DB columns → camelCase TS properties ──
 
@@ -319,6 +324,20 @@ function dbRowToRunQueueItem(row: DbRow): RunQueueItem {
     createdAt: str(row, "created_at"),
     updatedAt: str(row, "updated_at"),
     mode: (payload.mode as RunMode | undefined) ?? (str(row, "mode") as RunMode),
+  };
+}
+
+function dbRowToRunnerWorkerExecution(row: DbRow): RunnerWorkerExecution {
+  return {
+    id: str(row, "id"),
+    triggerType: str(row, "trigger_type") as RunnerWorkerExecution["triggerType"],
+    status: str(row, "status") as RunnerWorkerExecution["status"],
+    startedAt: str(row, "started_at"),
+    endedAt: optionalStr(row, "ended_at"),
+    selectedQueueItemIds: strArray(row, "selected_queue_item_ids"),
+    summary: jsonObject<RunnerWorkerExecution["summary"]>(row, "summary_json"),
+    error: optionalStr(row, "error"),
+    operator: str(row, "operator"),
   };
 }
 
@@ -891,18 +910,46 @@ export async function startRunBatch(
 export async function runDueQueueItems({
   limit = 3,
   now = new Date(),
+  triggerType = "api",
+  operator = "local-worker",
 }: {
   limit?: number;
   now?: Date;
+  triggerType?: RunnerWorkerExecutionTrigger;
+  operator?: string;
 } = {}): Promise<{
   processedAt: string;
   selected: RunQueueItem[];
   results: RunnerWorkerResult[];
   summary: RunnerWorkerSummary;
+  execution: RunnerWorkerExecution;
 }> {
   const sql = await getSeededDb();
+  const executionId = `runner-worker-execution-${randomUUID()}`;
+  const emptySummary: RunnerWorkerSummary = {
+    processed: 0,
+    completed: 0,
+    paused: 0,
+    failed: 0,
+    running: 0,
+  };
   try {
     await ensureSchema(sql);
+    await sql`
+      insert into runner_worker_executions (
+        id, trigger_type, status, started_at, selected_queue_item_ids,
+        summary_json, operator, payload
+      ) values (
+        ${executionId},
+        ${triggerType},
+        'running',
+        ${now.toISOString()},
+        ${sql.array([])},
+        ${sql.json(emptySummary)},
+        ${operator},
+        ${sql.json({ triggerType, operator })}
+      )
+    `;
     const rows = await sql`
       select *
       from run_queue_items
@@ -920,15 +967,123 @@ export async function runDueQueueItems({
     for (const item of selected) {
       results.push(await startRunQueueItem(item.id));
     }
+    const summary = summarizeRunnerWorkerRun(results);
+    const executionRows = await sql`
+      update runner_worker_executions
+      set
+        status = 'completed',
+        ended_at = now(),
+        selected_queue_item_ids = ${sql.array(selected.map((item) => item.id))},
+        summary_json = ${sql.json(summary)},
+        payload = payload || ${sql.json({ selectedQueueItemIds: selected.map((item) => item.id), summary })}
+      where id = ${executionId}
+      returning *
+    `;
 
     return {
       processedAt: now.toISOString(),
       selected,
       results,
-      summary: summarizeRunnerWorkerRun(results),
+      summary,
+      execution: dbRowToRunnerWorkerExecution(executionRows[0]),
     };
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
+    await sql`
+      update runner_worker_executions
+      set
+        status = 'failed',
+        ended_at = now(),
+        error = ${message},
+        payload = payload || ${sql.json({ error: message })}
+      where id = ${executionId}
+    `.catch(() => undefined);
     throw new Error(`runDueQueueItems failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+export async function listRunnerWorkerExecutions(limit = 5): Promise<RunnerWorkerExecution[]> {
+  const sql = await getSeededDb();
+  try {
+    await ensureSchema(sql);
+    const rows = await sql`
+      select * from runner_worker_executions
+      order by started_at desc
+      limit ${limit}
+    `;
+    return rows.map(dbRowToRunnerWorkerExecution);
+  } catch (err) {
+    throw new Error(`listRunnerWorkerExecutions failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+export async function updateRunQueueItemGovernance(
+  id: string,
+  input: {
+    action: RunQueueGovernanceAction;
+    operator?: string;
+    notes?: string;
+  },
+): Promise<RunQueueItem> {
+  const sql = await getSeededDb();
+  try {
+    await ensureSchema(sql);
+    const itemRows = await sql`select * from run_queue_items where id = ${id}`;
+    if (itemRows.length === 0) {
+      throw new Error("Run queue item not found");
+    }
+
+    const item = dbRowToRunQueueItem(itemRows[0]);
+    const operator = input.operator || "local-operator";
+    const notes = input.notes || "";
+    const audit = {
+      action: input.action,
+      operator,
+      notes,
+      at: new Date().toISOString(),
+    };
+    const rows = input.action === "requeue"
+      ? await sql`
+        update run_queue_items
+        set
+          status = 'queued',
+          attempts = 0,
+          next_run_at = null,
+          last_error = null,
+          updated_at = now(),
+          payload = payload || ${sql.json({ governance: audit })}
+        where id = ${id}
+        returning *
+      `
+      : input.action === "retry-now"
+        ? await sql`
+          update run_queue_items
+          set
+            next_run_at = null,
+            updated_at = now(),
+            payload = payload || ${sql.json({ governance: audit })}
+          where id = ${id} and status = 'failed'
+          returning *
+        `
+        : await sql`
+          update run_queue_items
+          set
+            status = 'cancelled',
+            next_run_at = null,
+            updated_at = now(),
+            payload = payload || ${sql.json({ governance: audit })}
+          where id = ${id}
+          returning *
+        `;
+
+    if (rows.length === 0) {
+      throw new Error(`Run queue item cannot be ${input.action}`);
+    }
+
+    await refreshBatchStatus(item.batchId);
+    return dbRowToRunQueueItem(rows[0]);
+  } catch (err) {
+    throw new Error(`updateRunQueueItemGovernance failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -945,6 +1100,7 @@ export async function getRunnerWorkerHealth({
       items: rows.map(dbRowToRunQueueItem),
       now,
       maxAttempts: runnerWorkerMaxAttempts,
+      staleRunningMs: runnerWorkerStaleMs,
     });
   } catch (err) {
     throw new Error(`getRunnerWorkerHealth failed: ${err instanceof Error ? err.message : String(err)}`);

@@ -50,7 +50,9 @@ For one-shot local verification:
 npm run worker:once
 ```
 
-Failed queue items are retried with exponential backoff through `next_run_at`. `RUNNER_WORKER_MAX_ATTEMPTS` controls when a failed item stops being selected by the worker. The dashboard Batch Runs section and `GET /api/runner-worker/health` expose due, delayed, running, paused, and exhausted-failure counts.
+Failed queue items are retried with exponential backoff through `next_run_at`. `RUNNER_WORKER_MAX_ATTEMPTS` controls when a failed item stops being selected by the worker. `RUNNER_WORKER_STALE_MS` controls the stale-running threshold used by health checks. The dashboard Batch Runs section and `GET /api/runner-worker/health` expose due, delayed, running, stale-running, paused, and exhausted-failure counts.
+
+Each worker pass writes a `runner_worker_executions` audit row with trigger source, selected queue items, summary counts, and error state. Queue items can be requeued, retried immediately, or cancelled through the Batch Runs controls or `PATCH /api/run-queue/:id`.
 
 ## Safety boundary
 

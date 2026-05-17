@@ -10,7 +10,11 @@ export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => ({}));
     const input = bodySchema.parse(body);
-    const result = await runDueQueueItems({ limit: input.limit ?? 3 });
+    const result = await runDueQueueItems({
+      limit: input.limit ?? 3,
+      triggerType: "api",
+      operator: "local-operator",
+    });
     return NextResponse.json(result);
   } catch (err) {
     return NextResponse.json(

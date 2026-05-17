@@ -19,6 +19,7 @@ export type RunnerWorkerHealth = {
   due: number;
   delayed: number;
   running: number;
+  staleRunning: number;
   paused: number;
   failedExhausted: number;
   nextDueAt?: string;
@@ -27,6 +28,7 @@ export type RunnerWorkerHealth = {
 const defaultMaxAttempts = 3;
 const defaultBaseBackoffMs = 5 * 60 * 1000;
 const defaultMaxBackoffMs = 60 * 60 * 1000;
+const defaultStaleRunningMs = 15 * 60 * 1000;
 
 export function selectDueQueueItems({
   items,
@@ -105,10 +107,12 @@ export function buildRunnerWorkerHealth({
   items,
   now = new Date(),
   maxAttempts = defaultMaxAttempts,
+  staleRunningMs = defaultStaleRunningMs,
 }: {
   items: RunQueueItem[];
   now?: Date;
   maxAttempts?: number;
+  staleRunningMs?: number;
 }): RunnerWorkerHealth {
   const nowTime = now.getTime();
   const retryableItems = items.filter((item) =>
@@ -129,6 +133,9 @@ export function buildRunnerWorkerHealth({
     due,
     delayed: delayedItems.length,
     running: items.filter((item) => item.status === "running").length,
+    staleRunning: items.filter((item) =>
+      item.status === "running" && nowTime - new Date(item.updatedAt).getTime() >= staleRunningMs
+    ).length,
     paused: items.filter((item) => item.status === "paused").length,
     failedExhausted: items.filter((item) => item.status === "failed" && item.attempts >= maxAttempts).length,
     nextDueAt,

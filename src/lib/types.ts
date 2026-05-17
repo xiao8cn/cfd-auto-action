@@ -48,6 +48,12 @@ export type TargetAuditStatus = "pending" | "confirmed" | "needs-review";
 
 export type RunBatchTriggerType = "manual" | "scheduled" | "source-change";
 
+export type RunnerWorkerExecutionTrigger = "manual" | "api" | "worker-loop" | "worker-once" | "scheduled";
+
+export type RunnerWorkerExecutionStatus = "running" | "completed" | "failed";
+
+export type RunQueueGovernanceAction = "requeue" | "retry-now" | "cancel";
+
 export type RunBatchStatus =
   | "queued"
   | "running"
@@ -366,6 +372,24 @@ export type RunQueueItem = {
   createdAt: string;
   updatedAt: string;
   mode: RunMode;
+};
+
+export type RunnerWorkerExecution = {
+  id: string;
+  triggerType: RunnerWorkerExecutionTrigger;
+  status: RunnerWorkerExecutionStatus;
+  startedAt: string;
+  endedAt?: string;
+  selectedQueueItemIds: string[];
+  summary: {
+    processed: number;
+    completed: number;
+    paused: number;
+    failed: number;
+    running: number;
+  };
+  error?: string;
+  operator: string;
 };
 
 export type ResumeCheckpoint = {

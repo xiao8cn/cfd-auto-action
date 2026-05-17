@@ -26,6 +26,7 @@ services:
       RUNNER_WORKER_INTERVAL_MS: 30000
       RUNNER_WORKER_LIMIT: 3
       RUNNER_WORKER_MAX_ATTEMPTS: 3
+      RUNNER_WORKER_STALE_MS: 900000
     volumes:
       - .:/workspace
       - node_modules:/workspace/node_modules

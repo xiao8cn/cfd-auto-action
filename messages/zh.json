@@ -212,10 +212,16 @@
     "due": "待执行",
     "delayed": "延迟中",
     "running": "运行中",
+    "staleRunning": "运行超时",
     "paused": "已暂停",
     "failedExhausted": "失败耗尽",
     "maxAttempts": "最大尝试",
-    "nextDueAt": "下次执行"
+    "nextDueAt": "下次执行",
+    "executions": "最近 worker 执行",
+    "noExecutions": "暂无 worker 执行",
+    "retryNow": "立即重试",
+    "requeue": "重新入队",
+    "cancelItem": "取消"
   },
   "resume": {
     "run": "恢复运行"

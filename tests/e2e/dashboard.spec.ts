@@ -120,3 +120,29 @@ test("manual batch creation sends the selected live-probe mode", async ({ page, 
 
   await expect.poll(() => submittedMode).toBe("live-probe");
 });
+
+test("manual batch creation sends selected broker ids only", async ({ page, context }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+  let submittedBrokerIds: string[] | undefined;
+
+  await page.route("**/api/run-batches", async (route) => {
+    if (route.request().method() === "POST") {
+      submittedBrokerIds = route.request().postDataJSON().brokerIds;
+      await route.fulfill({
+        status: 201,
+        contentType: "application/json",
+        body: JSON.stringify({ batch: { id: "batch-test" }, queueItems: [] }),
+      });
+      return;
+    }
+    await route.continue();
+  });
+
+  await page.goto("/");
+  await expect(page.getByText("Broker selection", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Clear brokers" }).click();
+  await page.getByLabel("Plus500").check();
+  await page.getByRole("button", { name: "Create manual batch" }).click();
+
+  await expect.poll(() => submittedBrokerIds).toEqual(["plus500"]);
+});

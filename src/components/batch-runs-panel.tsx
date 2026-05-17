@@ -7,15 +7,19 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 type BatchRunMode = Extract<RunMode, "mock" | "live-probe">;
+type BatchBrokerOption = {
+  id: string;
+  name: string;
+};
 
 export function BatchRunsPanel({
-  brokerIds,
+  brokers,
   batches,
   workerHealth,
   workerExecutions,
   defaultRunMode,
 }: {
-  brokerIds: string[];
+  brokers: BatchBrokerOption[];
   batches: Array<{ batch: RunBatch; queueItems: RunQueueItem[] }>;
   workerHealth: RunnerWorkerHealth;
   workerExecutions: RunnerWorkerExecution[];
@@ -26,6 +30,15 @@ export function BatchRunsPanel({
   const [batchMode, setBatchMode] = useState<BatchRunMode>(
     defaultRunMode === "live-probe" ? "live-probe" : "mock",
   );
+  const [selectedBrokerIds, setSelectedBrokerIds] = useState(() => brokers.map((broker) => broker.id));
+
+  function toggleBroker(id: string, checked: boolean) {
+    setSelectedBrokerIds((current) =>
+      checked
+        ? [...current, id].filter((brokerId, index, list) => list.indexOf(brokerId) === index)
+        : current.filter((brokerId) => brokerId !== id)
+    );
+  }
 
   async function createBatch() {
     setBusy("create");
@@ -34,7 +47,7 @@ export function BatchRunsPanel({
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         name: `Manual CFD batch ${new Date().toLocaleString()}`,
-        brokerIds,
+        brokerIds: selectedBrokerIds,
         mode: batchMode,
         createdBy: "local-operator",
       }),
@@ -81,7 +94,7 @@ export function BatchRunsPanel({
   return (
     <div className="batch-panel">
       <div className="toolbar-row">
-        <button className="button primary" onClick={createBatch} disabled={busy !== null || brokerIds.length === 0}>
+        <button className="button primary" onClick={createBatch} disabled={busy !== null || selectedBrokerIds.length === 0}>
           <Plus size={16} />
           {t("batches.create")}
         </button>
@@ -108,6 +121,32 @@ export function BatchRunsPanel({
           <Play size={16} />
           {t("batches.runWorkerOnce")}
         </button>
+      </div>
+      <div className="queue-list" aria-label={t("batches.brokerSelection")}>
+        <div className="queue-item">
+          <strong>{t("batches.brokerSelection")}</strong>
+          <span className="inline-actions">
+            <button className="button compact secondary" onClick={() => setSelectedBrokerIds(brokers.map((broker) => broker.id))} disabled={busy !== null}>
+              {t("batches.selectAllBrokers")}
+            </button>
+            <button className="button compact secondary" onClick={() => setSelectedBrokerIds([])} disabled={busy !== null}>
+              {t("batches.clearBrokers")}
+            </button>
+          </span>
+        </div>
+        <div className="stage-grid" aria-label={t("batches.selectedBrokerCount", { count: selectedBrokerIds.length })}>
+          {brokers.map((broker) => (
+            <label className="stage-chip" key={broker.id}>
+              <input
+                type="checkbox"
+                checked={selectedBrokerIds.includes(broker.id)}
+                onChange={(event) => toggleBroker(broker.id, event.currentTarget.checked)}
+                disabled={busy !== null}
+              />
+              {broker.name}
+            </label>
+          ))}
+        </div>
       </div>
       <div className="quality-summary" aria-label="Worker health counters">
         <WorkerMetric label={t("worker.due")} value={workerHealth.due} />

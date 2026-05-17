@@ -338,7 +338,7 @@ export default async function Home() {
             <span className="badge blue">{batches.length}</span>
           </div>
           <BatchRunsPanel
-            brokerIds={matrix.filter((broker) => broker.enabled).map((broker) => broker.id)}
+            brokers={matrix.filter((broker) => broker.enabled).map((broker) => ({ id: broker.id, name: broker.name }))}
             batches={batches}
             workerHealth={workerHealth}
             workerExecutions={workerExecutions}

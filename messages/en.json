@@ -234,7 +234,11 @@
     "runWorkerOnce": "Run due queue",
     "modeLabel": "Batch mode",
     "modeMock": "Mock batch",
-    "modeLiveProbe": "Live probe batch"
+    "modeLiveProbe": "Live probe batch",
+    "brokerSelection": "Broker selection",
+    "selectAllBrokers": "Select all brokers",
+    "clearBrokers": "Clear brokers",
+    "selectedBrokerCount": "{count} brokers selected"
   },
   "batchTrigger": {
     "manual": "manual",

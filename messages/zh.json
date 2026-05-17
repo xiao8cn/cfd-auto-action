@@ -234,7 +234,11 @@
     "runWorkerOnce": "运行待处理队列",
     "modeLabel": "批次模式",
     "modeMock": "Mock 批次",
-    "modeLiveProbe": "Live probe 批次"
+    "modeLiveProbe": "Live probe 批次",
+    "brokerSelection": "券商选择",
+    "selectAllBrokers": "选择全部券商",
+    "clearBrokers": "清空券商",
+    "selectedBrokerCount": "已选择 {count} 个券商"
   },
   "batchTrigger": {
     "manual": "手动",

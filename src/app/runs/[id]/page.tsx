@@ -115,6 +115,31 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
 
       <section className="section">
         <div className="section-header">
+          <h3>{t("sections.artifacts")}</h3>
+          <span className="badge blue">{detail.artifacts.length}</span>
+        </div>
+        <div className="change-list">
+          {detail.artifacts.map((artifact) => (
+            <article className="change" key={artifact.id}>
+              <h4>
+                {t(`artifactKind.${artifact.kind}`)} <span className={`badge ${artifact.privacy === "sensitive-raw" ? "red" : "green"}`}>{t(`artifactPrivacy.${artifact.privacy}`)}</span>
+              </h4>
+              <p className="mono">{artifact.stepId}</p>
+              <p className="mono">{artifact.id}</p>
+              {artifact.skippedReason ? <p>{artifact.skippedReason}</p> : null}
+              {artifact.uri ? (
+                <a className="artifact-link" href={`/api/artifacts/${artifact.id}`} target="_blank">
+                  {t("artifacts.open")}
+                </a>
+              ) : null}
+            </article>
+          ))}
+          {detail.artifacts.length === 0 ? <p className="muted">{t("artifacts.empty")}</p> : null}
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section-header">
           <h3>{t("sections.browserSessions")}</h3>
           <span className="badge blue">{detail.browserSessions.length}</span>
         </div>

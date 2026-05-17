@@ -19,6 +19,7 @@ export type AssistedObservationInput = {
   depositGateState?: BusinessSnapshotJson["depositGateState"];
   pageText?: string;
   fieldHints?: string[];
+  detectedLabels?: string[];
   manualBlockerReason?: string;
   operatorNotes?: string;
   operator?: string;
@@ -53,7 +54,17 @@ export function createAssistedObservation(input: AssistedObservationInput): Assi
   });
   const stage = input.stage === "signup" && deepObservation.stage ? deepObservation.stage : input.stage;
   const sensitive = sensitiveStages.has(stage) || deepObservation.sensitive;
-  const baseDetectedLabels = labelsForSelectedStage(input, stage, deepObservation.labels);
+  const inferredLabels = deepObservation.labels.length > 0
+    ? deepObservation.labels
+    : businessLabelsFromPageText({
+      bodyText: input.pageText ?? "",
+      fieldHints: input.fieldHints,
+    });
+  const baseDetectedLabels = labelsForSelectedStage(
+    input,
+    stage,
+    mergeLabels(input.detectedLabels, inferredLabels),
+  );
   const detectedLabels = baseDetectedLabels.length > 0
     ? baseDetectedLabels
     : businessLabelsFromPageText({
@@ -108,10 +119,13 @@ function labelsForSelectedStage(
     `broker-stage:${input.brokerId}:${stage}`,
     ...labels.filter((label) =>
       !label.startsWith("deep-flow-stage:") &&
-      !label.startsWith("broker-stage:") &&
-      !label.startsWith("deep-flow-hint:")
+      !label.startsWith("broker-stage:")
     ),
   ];
+}
+
+function mergeLabels(...lists: Array<string[] | undefined>) {
+  return [...new Set(lists.flatMap((list) => list ?? []).map((label) => label.trim()).filter(Boolean))];
 }
 
 function normalizeList(values?: string[]) {

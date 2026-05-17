@@ -109,6 +109,7 @@ export function BrowserSessionOpenActions({
           suitabilityQuestions: observationDraft.snapshotJson.suitabilityQuestions,
           depositGateState: observationDraft.snapshotJson.depositGateState,
           fieldHints: observationDraft.fieldHints,
+          detectedLabels: observationDraft.detectedLabels,
           operatorNotes: "Saved from browser takeover observation draft.",
         }),
       });

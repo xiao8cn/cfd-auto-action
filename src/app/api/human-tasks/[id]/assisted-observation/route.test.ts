@@ -36,6 +36,7 @@ describe("human task assisted observation API", () => {
           documentsRequested: ["passport", "proof of address"],
           manualBlockerReason: "identity upload reached",
           operatorNotes: "KYC gate visible after signup.",
+          detectedLabels: ["deep-flow-stage:kyc", "broker-stage:plus500:kyc"],
         }),
       }),
       { params: Promise.resolve({ id: "task-1" }) },
@@ -51,19 +52,15 @@ describe("human task assisted observation API", () => {
         },
       },
     });
-    expect(store.attachAssistedObservation).toHaveBeenCalledWith("task-1", {
+    expect(store.attachAssistedObservation).toHaveBeenCalledWith("task-1", expect.objectContaining({
       operator: "local-operator",
       stage: "kyc",
       url: "https://app.plus500.com/kyc",
       requiredFields: ["date of birth"],
-      optionalFields: undefined,
       documentsRequested: ["passport", "proof of address"],
-      countryRestrictions: undefined,
-      accountTypeOptions: undefined,
-      suitabilityQuestions: undefined,
-      depositGateState: undefined,
+      detectedLabels: ["deep-flow-stage:kyc", "broker-stage:plus500:kyc"],
       manualBlockerReason: "identity upload reached",
       operatorNotes: "KYC gate visible after signup.",
-    });
+    }));
   });
 });

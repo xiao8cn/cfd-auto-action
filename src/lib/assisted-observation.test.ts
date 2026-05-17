@@ -116,4 +116,34 @@ describe("assisted observations", () => {
       },
     });
   });
+
+  it("preserves detected labels from a browser takeover observation draft", () => {
+    const observation = createAssistedObservation({
+      humanTaskId: "task-5",
+      runId: "run-1",
+      brokerId: "fp-markets",
+      brokerName: "FP Markets",
+      stage: "profile",
+      url: "https://portal.fpmarkets.com/sc-EN/register",
+      fieldHints: ["First Name", "Last Name", "Country"],
+      detectedLabels: [
+        "deep-flow-stage:profile",
+        "broker-stage:fp-markets:profile",
+        "deep-flow-hint:fp-markets-profile",
+        "profile-form-observed:signup-preflight",
+        "required-field:first name",
+        "required-field:last name",
+      ],
+      createdAt: "2026-05-17T10:20:00.000Z",
+    });
+
+    expect(observation.detectedLabels).toEqual(expect.arrayContaining([
+      "deep-flow-stage:profile",
+      "broker-stage:fp-markets:profile",
+      "deep-flow-hint:fp-markets-profile",
+      "profile-form-observed:signup-preflight",
+      "required-field:first name",
+      "required-field:country",
+    ]));
+  });
 });

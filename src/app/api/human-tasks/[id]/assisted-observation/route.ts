@@ -17,6 +17,7 @@ const bodySchema = z.object({
   depositGateState: z.enum(["not-reached", "before-kyc", "after-kyc", "after-poa", "unknown"]).optional(),
   pageText: z.string().trim().optional(),
   fieldHints: listSchema,
+  detectedLabels: listSchema,
   manualBlockerReason: z.string().trim().optional(),
   operatorNotes: z.string().trim().optional(),
 });

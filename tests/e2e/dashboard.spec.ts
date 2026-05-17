@@ -255,6 +255,7 @@ test("closing a browser takeover shows and saves the extracted observation draft
     url?: string;
     fieldHints?: string[];
     requiredFields?: string[];
+    detectedLabels?: string[];
   } | undefined;
 
   const startResponse = await request.post("/api/runs", {
@@ -338,6 +339,7 @@ test("closing a browser takeover shows and saves the extracted observation draft
     url: "https://app.plus500.com/account/questionnaire",
     fieldHints: ["CFD experience", "Financial knowledge"],
     requiredFields: ["cfd experience", "financial knowledge"],
+    detectedLabels: ["deep-flow-stage:suitability", "broker-stage:plus500:suitability"],
   });
 });
 

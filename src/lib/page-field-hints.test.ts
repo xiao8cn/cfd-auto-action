@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { pageFieldHintsFromControlMetadata } from "@/lib/page-field-hints";
+import {
+  pageFieldHintsFromControlMetadata,
+  pageFieldHintsFromFrameControlMetadata,
+} from "@/lib/page-field-hints";
 
 describe("page field hint extraction", () => {
   it("captures labels placeholders select options and radio groups from broker onboarding forms", () => {
@@ -53,5 +56,25 @@ describe("page field hint extraction", () => {
       { tagName: "button", type: "submit", text: "Continue" },
       { tagName: "button", text: "Risk acknowledgement" },
     ])).toEqual(["Email", "Risk acknowledgement"]);
+  });
+
+  it("merges signup field hints from accessible child frames", () => {
+    const hints = pageFieldHintsFromFrameControlMetadata([
+      [
+        { tagName: "input", type: "email", explicitLabel: "Email" },
+      ],
+      [
+        { tagName: "input", type: "text", explicitLabel: "First name" },
+        { tagName: "input", type: "text", explicitLabel: "Last name" },
+        { tagName: "select", explicitLabel: "Country of residence" },
+      ],
+    ]);
+
+    expect(hints).toEqual([
+      "Email",
+      "First name",
+      "Last name",
+      "Country of residence",
+    ]);
   });
 });

@@ -98,6 +98,13 @@ export function pageFieldHintsFromControlMetadata(controls: Array<PageControlMet
   return hints;
 }
 
+export function pageFieldHintsFromFrameControlMetadata(
+  frameControls: PageControlMetadata[][],
+  limit = 60,
+) {
+  return pageFieldHintsFromControlMetadata(frameControls.flat(), limit);
+}
+
 function isSkippedControl(control: PageControlMetadata) {
   if (/^(hidden|submit|button|reset)$/i.test(control.type ?? "") && !control.text && !control.ariaLabel) {
     return true;

@@ -15,7 +15,7 @@ import { storeArtifactFile } from "@/lib/artifact-storage";
 import { businessLabelsFromPageText } from "@/lib/business-labels";
 import { createBrowserSessionForTask } from "@/lib/browser-session";
 import { persistBrowserSessionFiles } from "@/lib/browser-session-files";
-import { pageControlMetadataFromElements, pageFieldHintsFromControlMetadata } from "@/lib/page-field-hints";
+import { pageControlMetadataFromElements, pageFieldHintsFromFrameControlMetadata } from "@/lib/page-field-hints";
 import { createArtifactPolicy } from "@/lib/privacy";
 import type { Artifact, BrowserSession, BrokerTarget, HumanTask, MaterializedLiveProbe, FlowStep } from "@/lib/types";
 
@@ -454,11 +454,15 @@ async function attemptSamePageSignupClick(page: Page, text: string) {
 }
 
 async function extractFieldHints(page: Page): Promise<string[]> {
-  return page
-    .locator("input, select, textarea, button, [role=radio], [role=checkbox], [role=option]")
-    .evaluateAll(pageControlMetadataFromElements)
-    .then((metadata) => pageFieldHintsFromControlMetadata(metadata))
-    .catch(() => []);
+  const frameControls = await Promise.all(
+    page.frames().map((frame) =>
+      frame
+        .locator("input, select, textarea, button, [role=radio], [role=checkbox], [role=option]")
+        .evaluateAll(pageControlMetadataFromElements)
+        .catch(() => []),
+    ),
+  );
+  return pageFieldHintsFromFrameControlMetadata(frameControls);
 }
 
 export async function detectOnboardingSignals(page: Page, profile = getBrokerScriptProfile("generic")): Promise<ProbeDetection> {

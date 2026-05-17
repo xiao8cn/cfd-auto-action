@@ -2041,6 +2041,8 @@ export async function attachAssistedObservation(
       return insertedRows;
     });
 
+    await persistBusinessDiffsFromStoredSnapshotsForRun(observation.runId);
+
     return dbRowToAssistedObservation(rows[0]);
   } catch (err) {
     throw new Error(`attachAssistedObservation failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -3134,6 +3136,72 @@ async function persistBusinessAnalysisForRun(runId: string) {
       `;
     }
 
+    for (const diff of diffs) {
+      await trx`
+        insert into business_diffs (
+          id, broker_id, broker_name, baseline_run_id, current_run_id,
+          stage, category, severity, title, summary, before_json, after_json,
+          evidence_artifact_ids, decision, notes, created_at, payload
+        ) values (
+          ${diff.id},
+          ${diff.brokerId},
+          ${diff.brokerName},
+          ${diff.baselineRunId ?? null},
+          ${diff.currentRunId},
+          ${diff.stage},
+          ${diff.category},
+          ${diff.severity},
+          ${diff.title},
+          ${diff.summary},
+          ${diff.beforeJson ? trx.json(diff.beforeJson) : null},
+          ${trx.json(diff.afterJson)},
+          ${trx.array(diff.evidenceArtifactIds)},
+          ${diff.decision},
+          ${diff.notes ?? null},
+          ${diff.createdAt},
+          ${trx.json(diff)}
+        )
+      `;
+    }
+  });
+}
+
+async function persistBusinessDiffsFromStoredSnapshotsForRun(runId: string) {
+  const sql = getDb();
+  const runRows = await sql`select * from automation_runs where id = ${runId}`;
+  if (runRows.length === 0) {
+    return;
+  }
+
+  const run = dbRowToRun(runRows[0]);
+  const currentSnapshots = (await sql`
+    select * from step_business_snapshots
+    where run_id = ${runId}
+    order by created_at
+  `).map(dbRowToBusinessSnapshot);
+  const baselineRunRows = await sql`
+    select * from automation_runs
+    where broker_id = ${run.brokerId}
+      and id <> ${run.id}
+      and status = 'completed'
+    order by started_at desc
+    limit 1
+  `;
+  const baselineRun = baselineRunRows.length > 0 ? dbRowToRun(baselineRunRows[0]) : undefined;
+  const baselineSnapshots = baselineRun
+    ? (await sql`select * from step_business_snapshots where run_id = ${baselineRun.id}`).map(dbRowToBusinessSnapshot)
+    : [];
+  const diffs = createBusinessDiffs({
+    brokerId: run.brokerId,
+    brokerName: run.brokerName,
+    currentRunId: run.id,
+    baselineRunId: baselineRun?.id,
+    baselineSnapshots,
+    currentSnapshots,
+  });
+
+  await sql.begin(async (trx) => {
+    await trx`delete from business_diffs where current_run_id = ${runId}`;
     for (const diff of diffs) {
       await trx`
         insert into business_diffs (

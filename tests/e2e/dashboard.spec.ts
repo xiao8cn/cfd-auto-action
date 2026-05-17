@@ -196,10 +196,23 @@ test("assisted observation updates observed deep-flow evidence", async ({ page, 
       }),
     ]),
   );
+  expect(profilePayload.businessDiffs).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        stage: "suitability",
+        title: "Initial suitability profile captured",
+        afterJson: expect.objectContaining({
+          suitabilityQuestions: expect.arrayContaining(["source of funds"]),
+        }),
+      }),
+    ]),
+  );
 
   await page.goto("/brokers/plus500");
   await expect(page.getByRole("heading", { name: "Observed Deep Flow Evidence" })).toBeVisible();
   await expect(page.getByText("broker-stage:plus500:suitability").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Business Change Log" })).toBeVisible();
+  await expect(page.getByText("Initial suitability profile captured").first()).toBeVisible();
 
   await page.goto("/brokers");
   const plus500Row = page.getByRole("row").filter({ hasText: "Plus500" }).first();

@@ -322,5 +322,6 @@ function humanTaskWithEvidence(
       createdAt: generatedAt,
       auditTrail: [],
     })),
+    assistedObservations: [],
   };
 }

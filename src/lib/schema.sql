@@ -85,6 +85,22 @@ create table if not exists test_inbox_evidence (
   payload jsonb not null
 );
 
+create table if not exists assisted_observations (
+  id text primary key,
+  human_task_id text not null references human_tasks(id),
+  run_id text not null references automation_runs(id),
+  broker_id text not null references broker_targets(id),
+  broker_name text not null,
+  stage text not null,
+  url text not null,
+  snapshot_json jsonb not null,
+  sensitivity text not null,
+  operator text not null,
+  created_at timestamptz not null,
+  audit_trail text[] not null,
+  payload jsonb not null
+);
+
 create table if not exists browser_sessions (
   id text primary key,
   run_id text not null references automation_runs(id),
@@ -263,6 +279,8 @@ create index if not exists idx_flow_steps_run on flow_steps(run_id);
 create index if not exists idx_human_tasks_run on human_tasks(run_id);
 create index if not exists idx_test_inbox_evidence_task on test_inbox_evidence(human_task_id);
 create index if not exists idx_test_inbox_evidence_run on test_inbox_evidence(run_id);
+create index if not exists idx_assisted_observations_task on assisted_observations(human_task_id);
+create index if not exists idx_assisted_observations_run on assisted_observations(run_id);
 create index if not exists idx_browser_sessions_run on browser_sessions(run_id);
 create index if not exists idx_browser_sessions_human_task on browser_sessions(human_task_id);
 create index if not exists idx_browser_sessions_status on browser_sessions(status);

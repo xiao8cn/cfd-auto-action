@@ -46,6 +46,7 @@ describe("store schema initialization", () => {
     expect(queryLog.slice(1)).toEqual([
       "select * from human_tasks order by created_at desc",
       "select * from test_inbox_evidence order by created_at desc",
+      "select * from assisted_observations order by created_at desc",
     ]);
   });
 

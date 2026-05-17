@@ -182,7 +182,14 @@
     "saveInboxEvidence": "Save inbox evidence",
     "inboxEvidence": "Inbox evidence",
     "evidenceLinks": "Links",
-    "evidenceCodeDetected": "Code detected"
+    "evidenceCodeDetected": "Code detected",
+    "assistedObservations": "Assisted observations",
+    "saveAssistedObservation": "Save assisted observation",
+    "observationUrlPlaceholder": "Current broker page URL",
+    "requiredFieldsPlaceholder": "Required fields, comma separated",
+    "documentsRequestedPlaceholder": "Documents requested, comma separated",
+    "manualBlockerPlaceholder": "Manual blocker reason",
+    "operatorObservationPlaceholder": "Structured observation notes; do not enter field values"
   },
   "browserSessions": {
     "handoff": "Browser handoff",

@@ -54,6 +54,10 @@ Failed queue items are retried with exponential backoff through `next_run_at`. `
 
 Each worker pass writes a `runner_worker_executions` audit row with trigger source, selected queue items, summary counts, and error state. Queue items can be requeued, retried immediately, or cancelled through the Batch Runs controls or `PATCH /api/run-queue/:id`.
 
+## Assisted observations
+
+When a live probe pauses for an operator, the Run Detail human task panel can capture structured assisted-flow observations from the same browser session. Observations store stage, URL, requirement labels, document labels, blocker reason, and notes. They do not store entered field values, identity numbers, document contents, or uploaded files. KYC and POA observations are treated as redacted/sensitive metadata while raw screenshot policy remains controlled separately for authorized test runs.
+
 ## Safety boundary
 
 The runner does not bypass Cloudflare, CAPTCHA, sliders, MFA, email verification, liveness checks, KYC, or POA gates. Those events create human tasks and audit entries.

@@ -2,6 +2,7 @@
 
 import type { HumanTaskStatus } from "@/lib/types";
 import type { HumanTaskReason } from "@/lib/types";
+import type { FlowStage } from "@/lib/types";
 import { CheckCircle2, MailCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
@@ -20,6 +21,12 @@ export function HumanTaskActions({
   const [notes, setNotes] = useState("");
   const [emailSubject, setEmailSubject] = useState("");
   const [emailBody, setEmailBody] = useState("");
+  const [observationStage, setObservationStage] = useState<FlowStage>("signup");
+  const [observationUrl, setObservationUrl] = useState("");
+  const [requiredFields, setRequiredFields] = useState("");
+  const [documentsRequested, setDocumentsRequested] = useState("");
+  const [manualBlockerReason, setManualBlockerReason] = useState("");
+  const [operatorNotes, setOperatorNotes] = useState("");
 
   async function completeTask() {
     setBusy(true);
@@ -41,6 +48,24 @@ export function HumanTaskActions({
         subject: emailSubject,
         text: emailBody,
         html: "",
+      }),
+    });
+    window.location.reload();
+  }
+
+  async function saveAssistedObservation() {
+    setBusy(true);
+    await fetch(`/api/human-tasks/${taskId}/assisted-observation`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        operator: "local-operator",
+        stage: observationStage,
+        url: observationUrl,
+        requiredFields: csv(requiredFields),
+        documentsRequested: csv(documentsRequested),
+        manualBlockerReason,
+        operatorNotes,
       }),
     });
     window.location.reload();
@@ -77,6 +102,55 @@ export function HumanTaskActions({
           </button>
         </div>
       ) : null}
+      <div className="inbox-evidence-form">
+        <select
+          className="text-input"
+          value={observationStage}
+          onChange={(event) => setObservationStage(event.target.value as FlowStage)}
+        >
+          {["signup", "email-verification", "profile", "suitability", "kyc", "poa", "deposit-gate"].map((stage) => (
+            <option key={stage} value={stage}>{stage}</option>
+          ))}
+        </select>
+        <input
+          className="text-input"
+          value={observationUrl}
+          onChange={(event) => setObservationUrl(event.target.value)}
+          placeholder={t("tasks.observationUrlPlaceholder")}
+        />
+        <input
+          className="text-input"
+          value={requiredFields}
+          onChange={(event) => setRequiredFields(event.target.value)}
+          placeholder={t("tasks.requiredFieldsPlaceholder")}
+        />
+        <input
+          className="text-input"
+          value={documentsRequested}
+          onChange={(event) => setDocumentsRequested(event.target.value)}
+          placeholder={t("tasks.documentsRequestedPlaceholder")}
+        />
+        <input
+          className="text-input"
+          value={manualBlockerReason}
+          onChange={(event) => setManualBlockerReason(event.target.value)}
+          placeholder={t("tasks.manualBlockerPlaceholder")}
+        />
+        <textarea
+          className="note-input"
+          value={operatorNotes}
+          onChange={(event) => setOperatorNotes(event.target.value)}
+          placeholder={t("tasks.operatorObservationPlaceholder")}
+        />
+        <button
+          className="button compact secondary"
+          onClick={saveAssistedObservation}
+          disabled={busy || observationUrl.trim().length === 0}
+          title={t("tasks.saveAssistedObservation")}
+        >
+          {t("tasks.saveAssistedObservation")}
+        </button>
+      </div>
       <textarea
         className="note-input"
         value={notes}
@@ -89,4 +163,9 @@ export function HumanTaskActions({
       </button>
     </div>
   );
+}
+
+function csv(value: string) {
+  const items = value.split(",").map((item) => item.trim()).filter(Boolean);
+  return items.length > 0 ? items : undefined;
 }

@@ -281,6 +281,22 @@ export type TestInboxEvidence = {
 
 export type HumanTaskWithEvidence = HumanTask & {
   inboxEvidence: TestInboxEvidence[];
+  assistedObservations: AssistedObservation[];
+};
+
+export type AssistedObservation = {
+  id: string;
+  humanTaskId: string;
+  runId: string;
+  brokerId: string;
+  brokerName: string;
+  stage: FlowStage;
+  url: string;
+  snapshotJson: BusinessSnapshotJson;
+  sensitivity: BusinessSnapshotSensitivity;
+  operator: string;
+  createdAt: string;
+  auditTrail: string[];
 };
 
 export type BrowserSession = {

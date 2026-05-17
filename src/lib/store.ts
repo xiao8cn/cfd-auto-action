@@ -2,6 +2,7 @@ import { fetchBestBrokersSnapshot } from "@/lib/bestbrokers";
 import { getDb, waitForInitialSeed } from "@/lib/db";
 import type {
   Artifact,
+  AssistedObservation,
   AutomationSettings,
   AutomationSettingsPatch,
   AutomationRun,
@@ -36,6 +37,7 @@ import type {
 } from "@/lib/types";
 import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
+import { createAssistedObservation, type AssistedObservationInput } from "@/lib/assisted-observation";
 import {
   DEFAULT_AUTOMATION_SETTINGS,
   applyAutomationSettingsPatch,
@@ -248,6 +250,23 @@ function dbRowToTestInboxEvidence(row: DbRow): TestInboxEvidence {
     code: optionalStr(row, "code"),
     links: strArray(row, "links"),
     redactedTextPreview: str(row, "redacted_text_preview"),
+    operator: str(row, "operator"),
+    createdAt: str(row, "created_at"),
+    auditTrail: strArray(row, "audit_trail"),
+  };
+}
+
+function dbRowToAssistedObservation(row: DbRow): AssistedObservation {
+  return {
+    id: str(row, "id"),
+    humanTaskId: str(row, "human_task_id"),
+    runId: str(row, "run_id"),
+    brokerId: str(row, "broker_id"),
+    brokerName: str(row, "broker_name"),
+    stage: str(row, "stage") as AssistedObservation["stage"],
+    url: str(row, "url"),
+    snapshotJson: jsonObject(row, "snapshot_json"),
+    sensitivity: str(row, "sensitivity") as AssistedObservation["sensitivity"],
     operator: str(row, "operator"),
     createdAt: str(row, "created_at"),
     auditTrail: strArray(row, "audit_trail"),
@@ -1211,11 +1230,12 @@ export async function getRunDetail(
       return undefined;
     }
     const run = dbRowToRun(runRows[0]);
-    const [steps, artifacts, humanTasks, inboxEvidence, browserSessions, resumeCheckpoints, businessSnapshots, businessDiffs, changes, visualDiffDecisions] = await Promise.all([
+    const [steps, artifacts, humanTasks, inboxEvidence, assistedObservations, browserSessions, resumeCheckpoints, businessSnapshots, businessDiffs, changes, visualDiffDecisions] = await Promise.all([
       sql`select * from flow_steps where run_id = ${id} order by started_at`,
       sql`select * from artifacts where run_id = ${id} order by created_at`,
       sql`select * from human_tasks where run_id = ${id} order by created_at desc`,
       sql`select * from test_inbox_evidence where run_id = ${id} order by created_at desc`,
+      sql`select * from assisted_observations where run_id = ${id} order by created_at desc`,
       sql`select * from browser_sessions where run_id = ${id} order by created_at desc`,
       sql`select * from resume_checkpoints where run_id = ${id} order by created_at desc`,
       sql`select * from step_business_snapshots where run_id = ${id} order by created_at`,
@@ -1227,6 +1247,7 @@ export async function getRunDetail(
     const taskList = attachEvidenceToHumanTasks(
       humanTasks.map(dbRowToHumanTask),
       inboxEvidence.map(dbRowToTestInboxEvidence),
+      assistedObservations.map(dbRowToAssistedObservation),
     );
     const changeList = changes.map(dbRowToChange);
     return {
@@ -1389,13 +1410,15 @@ export async function listHumanTasks(): Promise<HumanTaskWithEvidence[]> {
   const sql = getDb();
   try {
     await ensureSchema(sql);
-    const [taskRows, evidenceRows] = await Promise.all([
+    const [taskRows, evidenceRows, observationRows] = await Promise.all([
       sql`select * from human_tasks order by created_at desc`,
       sql`select * from test_inbox_evidence order by created_at desc`,
+      sql`select * from assisted_observations order by created_at desc`,
     ]);
     return attachEvidenceToHumanTasks(
       taskRows.map(dbRowToHumanTask),
       evidenceRows.map(dbRowToTestInboxEvidence),
+      observationRows.map(dbRowToAssistedObservation),
     );
   } catch (err) {
     throw new Error(`listHumanTasks failed: ${err instanceof Error ? err.message : String(err)}`);
@@ -1485,6 +1508,123 @@ export async function attachTestInboxEvidence(
     return dbRowToTestInboxEvidence(insertedRows[0]);
   } catch (err) {
     throw new Error(`attachTestInboxEvidence failed: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+export async function attachAssistedObservation(
+  humanTaskId: string,
+  input: Omit<AssistedObservationInput, "humanTaskId" | "runId" | "brokerId" | "brokerName">,
+): Promise<AssistedObservation | undefined> {
+  const sql = getDb();
+  try {
+    await ensureSchema(sql);
+    const taskRows = await sql`select * from human_tasks where id = ${humanTaskId}`;
+    if (taskRows.length === 0) {
+      return undefined;
+    }
+
+    const task = dbRowToHumanTask(taskRows[0]);
+    const observation = createAssistedObservation({
+      ...input,
+      humanTaskId,
+      runId: task.runId,
+      brokerId: task.brokerId,
+      brokerName: task.brokerName,
+    });
+    const step: FlowStep = {
+      id: `${observation.id}-step`,
+      runId: observation.runId,
+      stage: observation.stage,
+      url: observation.url,
+      status: observation.snapshotJson.manualBlockerReason ? "paused" : "passed",
+      startedAt: observation.createdAt,
+      endedAt: observation.createdAt,
+      detectedLabels: ["assisted-observation", `operator:${observation.operator}`],
+      notes: observation.snapshotJson.operatorNotes ?? observation.snapshotJson.manualBlockerReason ?? "Assisted observation captured.",
+      sensitive: observation.sensitivity !== "non-sensitive",
+    };
+    const snapshot = createSnapshotForStep(step, observation.snapshotJson);
+
+    const rows = await sql.begin(async (trx) => {
+      await trx`
+        insert into flow_steps (
+          id, run_id, stage, url, status, started_at, ended_at,
+          detected_labels, notes, sensitive, payload
+        ) values (
+          ${step.id},
+          ${step.runId},
+          ${step.stage},
+          ${step.url},
+          ${step.status},
+          ${step.startedAt},
+          ${step.endedAt ?? null},
+          ${trx.array(step.detectedLabels)},
+          ${step.notes},
+          ${step.sensitive},
+          ${trx.json({ assistedObservationId: observation.id })}
+        )
+      `;
+      await trx`
+        insert into step_business_snapshots (
+          id, run_id, step_id, stage, snapshot_json, sensitivity,
+          comparable_hash, created_at, payload
+        ) values (
+          ${snapshot.id},
+          ${snapshot.runId},
+          ${snapshot.stepId},
+          ${snapshot.stage},
+          ${trx.json(snapshot.snapshotJson)},
+          ${snapshot.sensitivity},
+          ${snapshot.comparableHash},
+          ${snapshot.createdAt},
+          ${trx.json({ ...snapshot, assistedObservationId: observation.id })}
+        )
+        on conflict (id) do update set
+          snapshot_json = excluded.snapshot_json,
+          sensitivity = excluded.sensitivity,
+          comparable_hash = excluded.comparable_hash,
+          payload = excluded.payload
+      `;
+      const insertedRows = await trx`
+        insert into assisted_observations (
+          id, human_task_id, run_id, broker_id, broker_name, stage, url,
+          snapshot_json, sensitivity, operator, created_at, audit_trail, payload
+        ) values (
+          ${observation.id},
+          ${observation.humanTaskId},
+          ${observation.runId},
+          ${observation.brokerId},
+          ${observation.brokerName},
+          ${observation.stage},
+          ${observation.url},
+          ${trx.json(observation.snapshotJson)},
+          ${observation.sensitivity},
+          ${observation.operator},
+          ${observation.createdAt},
+          ${trx.array(observation.auditTrail)},
+          ${trx.json(observation)}
+        )
+        returning *
+      `;
+      await trx`
+        update human_tasks
+        set audit_trail = array_append(audit_trail, ${`Captured assisted observation ${observation.id} at ${observation.stage} by ${observation.operator}.`})
+        where id = ${humanTaskId}
+      `;
+      await trx`
+        update browser_sessions
+        set
+          last_known_url = ${observation.url},
+          updated_at = now(),
+          audit_trail = array_append(audit_trail, ${`Assisted observation captured for ${observation.stage}.`})
+        where id = ${task.browserSessionRef}
+      `;
+      return insertedRows;
+    });
+
+    return dbRowToAssistedObservation(rows[0]);
+  } catch (err) {
+    throw new Error(`attachAssistedObservation failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 

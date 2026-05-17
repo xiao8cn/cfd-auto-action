@@ -1,5 +1,6 @@
 import { BrowserSessionOpenActions } from "@/components/browser-session-open-actions";
 import { BusinessDiffActions } from "@/components/business-diff-actions";
+import { HumanTaskActions } from "@/components/human-task-actions";
 import { ResumeCheckpointActions } from "@/components/resume-checkpoint-actions";
 import { VisualDiffActions } from "@/components/visual-diff-actions";
 import { getRunDetail } from "@/lib/store";
@@ -140,6 +141,18 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
               </h4>
               <p>{task.instructions}</p>
               <p className="mono">{task.browserSessionRef}</p>
+              {task.assistedObservations.length > 0 ? (
+                <div className="evidence-list">
+                  <strong>{t("tasks.assistedObservations")}</strong>
+                  {task.assistedObservations.map((observation) => (
+                    <div className="evidence-item" key={observation.id}>
+                      <p className="mono">{observation.stage} · {observation.url}</p>
+                      <pre>{JSON.stringify(observation.snapshotJson, null, 2)}</pre>
+                      <span className="badge">{observation.sensitivity}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
               {task.inboxEvidence.length > 0 ? (
                 <div className="evidence-list">
                   <strong>{t("tasks.inboxEvidence")}</strong>
@@ -153,6 +166,7 @@ export default async function RunDetailPage({ params }: { params: Promise<{ id: 
                   ))}
                 </div>
               ) : null}
+              <HumanTaskActions taskId={task.id} status={task.status} reason={task.reason} />
             </article>
           ))}
         </div>

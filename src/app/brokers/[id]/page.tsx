@@ -147,6 +147,7 @@ export default async function BrokerBusinessProfilePage({ params }: { params: Pr
                   <span className="badge" key={label}>{label}</span>
                 ))}
               </div>
+              <BusinessDiffEvidenceLinks diff={evidence} label={t("businessDiff.openEvidenceArtifact")} />
             </article>
           ))}
           {profile.deepFlowEvidence.length === 0 ? <p className="muted">No observed deep-flow evidence yet.</p> : null}

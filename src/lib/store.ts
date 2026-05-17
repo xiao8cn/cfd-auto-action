@@ -2331,7 +2331,7 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
     const runs = runRows.map(dbRowToRun);
     const latestRun = runs[0];
     const baselineRun = runs.find((run) => run.id !== latestRun?.id && run.status === "completed");
-    const [snapshotRows, diffRows, taskRows, artifactRows, changeRows, decisionRows, stepRows] = await Promise.all([
+    const [snapshotRows, diffRows, taskRows, artifactRows, evidenceArtifactRows, changeRows, decisionRows, stepRows] = await Promise.all([
       latestRun
         ? sql`select * from step_business_snapshots where run_id = ${latestRun.id} order by created_at`
         : Promise.resolve([]),
@@ -2339,6 +2339,9 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
       sql`select * from human_tasks where broker_id = ${id} and status = 'open' order by created_at desc`,
       runs.length > 0
         ? sql`select * from artifacts where run_id in ${sql(runs.map((run) => run.id))} and kind = 'visual-diff' order by created_at desc`
+        : Promise.resolve([]),
+      runs.length > 0
+        ? sql`select * from artifacts where run_id in ${sql(runs.map((run) => run.id))} and kind <> 'visual-diff' and uri is not null order by created_at desc`
         : Promise.resolve([]),
       sql`select * from change_records where broker_id = ${id} and changed_area like 'Screenshot diff:%' order by created_at desc`,
       sql`select * from visual_diff_decisions where broker_id = ${id} order by created_at desc`,
@@ -2360,7 +2363,7 @@ export async function getBrokerBusinessProfile(id: string): Promise<{
       businessDiffs: diffRows.map(dbRowToBusinessDiff),
       visualDiffs,
       deepFlowCoverage: createDeepFlowCoverage(getBrokerScriptProfile(id), stepRows.map(dbRowToStep)),
-      deepFlowEvidence: summarizeObservedDeepFlowEvidence(id, stepRows.map(dbRowToStep)),
+      deepFlowEvidence: summarizeObservedDeepFlowEvidence(id, stepRows.map(dbRowToStep), evidenceArtifactRows.map(dbRowToArtifact)),
       openHumanTasks: taskRows.map(dbRowToHumanTask),
     };
   } catch (err) {
@@ -3033,7 +3036,13 @@ function createResumedSteps(checkpoint: ResumeCheckpoint, existingCount: number)
       stage: "profile",
       url: `${baseUrl}/profile`,
       status: "passed",
-      detectedLabels: ["profile-fields", "country", "date-of-birth"],
+      detectedLabels: [
+        "deep-flow-stage:profile",
+        `broker-stage:${checkpoint.brokerId}:profile`,
+        "profile-fields",
+        "required-field:country of residence",
+        "required-field:date of birth",
+      ],
       notes: "Operator-assisted resume captured profile requirement schema.",
       sensitive: false,
     },
@@ -3041,7 +3050,12 @@ function createResumedSteps(checkpoint: ResumeCheckpoint, existingCount: number)
       stage: "suitability",
       url: `${baseUrl}/suitability`,
       status: "passed",
-      detectedLabels: ["suitability-questionnaire", "trading-experience"],
+      detectedLabels: [
+        "deep-flow-stage:suitability",
+        `broker-stage:${checkpoint.brokerId}:suitability`,
+        "suitability-questionnaire",
+        "suitability-question:trading experience",
+      ],
       notes: "Suitability questionnaire requirement schema captured after human checkpoint.",
       sensitive: false,
     },
@@ -3049,7 +3063,12 @@ function createResumedSteps(checkpoint: ResumeCheckpoint, existingCount: number)
       stage: "kyc",
       url: `${baseUrl}/identity-verification`,
       status: "paused",
-      detectedLabels: ["identity-verification", "document-upload"],
+      detectedLabels: [
+        "deep-flow-stage:kyc",
+        `broker-stage:${checkpoint.brokerId}:kyc`,
+        "identity-verification",
+        "document-requested:government identity document",
+      ],
       notes: "KYC requirement schema captured. Raw test screenshot persisted for controlled baseline comparison; identity values remain test-only.",
       sensitive: true,
     },
@@ -3057,7 +3076,12 @@ function createResumedSteps(checkpoint: ResumeCheckpoint, existingCount: number)
       stage: "poa",
       url: `${baseUrl}/proof-of-address`,
       status: "paused",
-      detectedLabels: ["proof-of-address", "document-upload"],
+      detectedLabels: [
+        "deep-flow-stage:poa",
+        `broker-stage:${checkpoint.brokerId}:poa`,
+        "proof-of-address",
+        "document-requested:proof of address",
+      ],
       notes: "POA requirement schema captured. Raw test screenshot persisted for controlled baseline comparison; documents remain test-only.",
       sensitive: true,
     },
@@ -3065,7 +3089,11 @@ function createResumedSteps(checkpoint: ResumeCheckpoint, existingCount: number)
       stage: "deposit-gate",
       url: `${baseUrl}/deposit`,
       status: "passed",
-      detectedLabels: ["deposit-gate", "after-kyc"],
+      detectedLabels: [
+        "deep-flow-stage:deposit-gate",
+        `broker-stage:${checkpoint.brokerId}:deposit-gate`,
+        "deposit-gate:after-poa",
+      ],
       notes: "Deposit gate appears after KYC/POA requirements in assisted resume flow.",
       sensitive: false,
     },

@@ -151,6 +151,7 @@ export type BrokerDeepFlowEvidence = {
   status: StepStatus;
   observedAt: string;
   sensitive: boolean;
+  evidenceArtifactIds: string[];
   labels: string[];
 };
 

@@ -5,8 +5,18 @@ const deepFlowStages: FlowStage[] = ["profile", "suitability", "kyc", "poa", "de
 export function summarizeObservedDeepFlowEvidence(
   brokerId: string,
   steps: FlowStep[],
+  artifacts: Array<{ id: string; stepId: string; uri?: string }> = [],
 ): BrokerDeepFlowEvidence[] {
   const latestByStage = new Map<FlowStage, FlowStep>();
+  const evidenceArtifactIdsByStep = artifacts.reduce((map, artifact) => {
+    if (!artifact.uri) {
+      return map;
+    }
+    const ids = map.get(artifact.stepId) ?? [];
+    ids.push(artifact.id);
+    map.set(artifact.stepId, ids);
+    return map;
+  }, new Map<string, string[]>());
 
   for (const step of steps) {
     if (!isObservedDeepFlowStep(brokerId, step)) {
@@ -30,6 +40,7 @@ export function summarizeObservedDeepFlowEvidence(
       status: step.status,
       observedAt: step.startedAt,
       sensitive: step.sensitive,
+      evidenceArtifactIds: evidenceArtifactIdsByStep.get(step.id) ?? [],
       labels: step.detectedLabels.filter((label) =>
         label.startsWith("broker-stage:")
         || label.startsWith("deep-flow-stage:")

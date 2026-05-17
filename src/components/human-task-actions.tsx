@@ -160,7 +160,7 @@ export function HumanTaskActions({
             <strong>{t("tasks.observationTemplate")} · {template.brokerName}</strong>
             <p className="muted">{template.safetyNotes.join(" ")}</p>
             <div className="inline-actions">
-              {template.stages.slice(0, 4).map((stageTemplate) => (
+              {template.stages.map((stageTemplate) => (
                 <button
                   className="button compact secondary"
                   key={stageTemplate.stage}

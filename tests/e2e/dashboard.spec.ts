@@ -218,6 +218,22 @@ test("broker profile shows the assisted deep-flow observation plan", async ({ pa
   await expect(page.getByText("Do not enter or store field values.").first()).toBeVisible();
 });
 
+test("human task observation template exposes POA and deposit gate stages", async ({ page, context, request }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+
+  const startResponse = await request.post("/api/runs", {
+    data: { brokerId: "plus500" },
+  });
+  expect(startResponse.ok()).toBeTruthy();
+
+  await page.goto("/tasks");
+  const plus500Task = page.locator("article.task").filter({ hasText: "Plus500" }).first();
+  await expect(plus500Task.getByText("Observation template · Plus500")).toBeVisible();
+  await expect(plus500Task.getByRole("button", { name: "KYC" })).toBeVisible();
+  await expect(plus500Task.getByRole("button", { name: "POA" })).toBeVisible();
+  await expect(plus500Task.getByRole("button", { name: "Deposit" })).toBeVisible();
+});
+
 test("manual batch creation sends the selected live-probe mode", async ({ page, context }) => {
   await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
   let submittedMode: string | undefined;

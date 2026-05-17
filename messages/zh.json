@@ -310,6 +310,42 @@
     "country-restriction": "国家限制",
     "regulator-source": "监管来源"
   },
+  "securityAudit": {
+    "title": "安全审计日志",
+    "description": "安全、策略、产物、邮箱和操作员动作的审计记录。",
+    "filters": "安全审计筛选",
+    "filterDesc": "按结果、角色、来源和资源筛选审计事件。",
+    "showing": "显示 {filtered}/{total}",
+    "outcomeFilter": "结果筛选",
+    "roleFilter": "角色筛选",
+    "sourceFilter": "来源筛选",
+    "resourceFilter": "资源筛选",
+    "allOutcomes": "全部结果",
+    "allRoles": "全部角色",
+    "allSources": "全部来源",
+    "allResources": "全部资源",
+    "applyFilters": "应用筛选",
+    "clearFilters": "清除筛选",
+    "filteredEvents": "筛选结果",
+    "empty": "暂无安全审计事件",
+    "openFullLog": "打开完整安全审计日志"
+  },
+  "securityAuditOutcome": {
+    "allowed": "已允许",
+    "denied": "已拒绝"
+  },
+  "securityRole": {
+    "viewer": "查看者",
+    "operator": "操作员",
+    "admin": "管理员",
+    "system": "系统"
+  },
+  "securitySource": {
+    "api": "API",
+    "ui": "界面",
+    "worker": "Worker",
+    "system": "系统"
+  },
   "changeRecord": {
     "actions": "源变更操作",
     "accept": "接受源变更",

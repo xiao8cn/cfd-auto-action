@@ -204,7 +204,9 @@ export function SettingsPanel({
         </div>
       </div>
       <div className="settings-field wide">
-        <span>{t("settings.securityAudit")}</span>
+        <span>
+          {t("settings.securityAudit")} · <a className="artifact-link" href="/security-audit">{t("securityAudit.openFullLog")}</a>
+        </span>
         <div className="queue-list">
           {securityAuditEvents.length === 0 ? <span className="muted">{t("settings.noSecurityAudit")}</span> : null}
           {securityAuditEvents.slice(0, 4).map((event) => (

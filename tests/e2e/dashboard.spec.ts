@@ -56,6 +56,15 @@ test("dashboard exposes BestBrokers source and broker automation matrix", async 
 
 test("assisted repeated runs produce screenshot diff history", async ({ page, context, request }) => {
   await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+  await request.patch("/api/settings", {
+    headers: {
+      "x-otacation-operator": "e2e-admin",
+      "x-otacation-role": "admin",
+    },
+    data: {
+      sensitiveArtifactPolicy: "allow-raw-test-only",
+    },
+  });
 
   await runAssistedMockFlow(request);
   const second = await runAssistedMockFlow(request);
@@ -285,4 +294,39 @@ test("business change log filters latest business diffs", async ({ page, context
   await expect(page.getByLabel("Stage filter")).toHaveValue(diff.stage);
   await expect(page.getByText(diff.title).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Open broker profile" }).first()).toBeVisible();
+});
+
+test("security audit log filters settings policy events", async ({ page, context, request }) => {
+  await context.addCookies([{ name: "locale", value: "en", domain: "127.0.0.1", path: "/" }]);
+
+  const updateResponse = await request.patch("/api/settings", {
+    headers: {
+      "x-otacation-operator": "security-e2e-admin",
+      "x-otacation-role": "admin",
+    },
+    data: {
+      sensitiveArtifactPolicy: "redacted-only",
+      updatedBy: "ignored-body-operator",
+    },
+  });
+  expect(updateResponse.ok()).toBeTruthy();
+
+  await page.goto("/security-audit?outcome=allowed&role=admin&resourceType=automation_settings");
+
+  await expect(page.getByRole("heading", { name: "Security Audit Log" })).toBeVisible();
+  await expect(page.getByLabel("Outcome filter")).toHaveValue("allowed");
+  await expect(page.getByLabel("Role filter")).toHaveValue("admin");
+  await expect(page.getByLabel("Resource filter")).toHaveValue("automation_settings");
+  await expect(page.getByText("settings.security-policy.update").first()).toBeVisible();
+  await expect(page.getByText("security-e2e-admin").first()).toBeVisible();
+
+  await request.patch("/api/settings", {
+    headers: {
+      "x-otacation-operator": "security-e2e-admin",
+      "x-otacation-role": "admin",
+    },
+    data: {
+      sensitiveArtifactPolicy: "allow-raw-test-only",
+    },
+  });
 });

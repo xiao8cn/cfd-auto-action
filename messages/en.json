@@ -310,6 +310,42 @@
     "country-restriction": "Country restriction",
     "regulator-source": "Regulator source"
   },
+  "securityAudit": {
+    "title": "Security Audit Log",
+    "description": "Audited security, policy, artifact, mailbox, and operator actions.",
+    "filters": "Security audit filters",
+    "filterDesc": "Filter audit events by outcome, role, source, and resource.",
+    "showing": "Showing {filtered}/{total}",
+    "outcomeFilter": "Outcome filter",
+    "roleFilter": "Role filter",
+    "sourceFilter": "Source filter",
+    "resourceFilter": "Resource filter",
+    "allOutcomes": "All outcomes",
+    "allRoles": "All roles",
+    "allSources": "All sources",
+    "allResources": "All resources",
+    "applyFilters": "Apply filters",
+    "clearFilters": "Clear filters",
+    "filteredEvents": "Filtered events",
+    "empty": "No security audit events yet",
+    "openFullLog": "Open full security audit log"
+  },
+  "securityAuditOutcome": {
+    "allowed": "allowed",
+    "denied": "denied"
+  },
+  "securityRole": {
+    "viewer": "viewer",
+    "operator": "operator",
+    "admin": "admin",
+    "system": "system"
+  },
+  "securitySource": {
+    "api": "api",
+    "ui": "ui",
+    "worker": "worker",
+    "system": "system"
+  },
   "changeRecord": {
     "actions": "Source change actions",
     "accept": "Accept source change",

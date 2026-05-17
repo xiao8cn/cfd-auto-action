@@ -3,6 +3,7 @@ import { getBrokerScriptProfile } from "@/lib/broker-script-profiles";
 import {
   buildSignupHandoffPlan,
   classifySignupPreflight,
+  createSignupProfileObservationStep,
   createLiveProbeObservation,
   detectDefensiveCheckpoint,
   resolveSignupCandidateUrl,
@@ -191,6 +192,62 @@ describe("live probe runner helpers", () => {
       ]),
     });
     expect(preflight.labels).not.toContain("defensive:kyc");
+  });
+
+  it("creates a profile observation step when signup preflight exposes real profile fields", () => {
+    const preflight = classifySignupPreflight({
+      title: "Forex Broker and CFD Provider",
+      bodyText: [
+        "Register an individual or corporate account.",
+        "Enter first name, last name, email, country, and gender.",
+      ].join(" "),
+      currentUrl: "https://portal.fpmarkets.com/sc-EN/register",
+      fieldHints: ["Account Types", "Individual", "Corporate", "First Name", "Last Name", "Email", "Country", "Gender"],
+    });
+
+    const step = createSignupProfileObservationStep({
+      preflight,
+      profile: getBrokerScriptProfile("fp-markets"),
+      runId: "run-fp-markets-1",
+      startedAt: "2026-05-17T10:00:00.000Z",
+      sequence: 4,
+    });
+
+    expect(step).toMatchObject({
+      id: "run-fp-markets-1-step-4",
+      runId: "run-fp-markets-1",
+      stage: "profile",
+      url: "https://portal.fpmarkets.com/sc-EN/register",
+      status: "passed",
+      sensitive: false,
+      detectedLabels: expect.arrayContaining([
+        "deep-flow-stage:profile",
+        "broker-stage:fp-markets:profile",
+        "profile-form-observed:signup-preflight",
+        "required-field:first name",
+        "required-field:last name",
+        "required-field:country",
+        "required-field:gender",
+        "account-type:individual",
+      ]),
+    });
+  });
+
+  it("does not create a profile observation for login-only signup preflight fields", () => {
+    const preflight = classifySignupPreflight({
+      title: "Plus500 WebTrader",
+      bodyText: "Create account with email and password.",
+      currentUrl: "https://app.plus500.com/trade",
+      fieldHints: ["Email", "Password"],
+    });
+
+    expect(createSignupProfileObservationStep({
+      preflight,
+      profile: getBrokerScriptProfile("plus500"),
+      runId: "run-plus500-1",
+      startedAt: "2026-05-17T10:00:00.000Z",
+      sequence: 4,
+    })).toBeUndefined();
   });
 
   it("classifies defensive signup preflight pages as human checkpoints", () => {

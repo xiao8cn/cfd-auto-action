@@ -38,6 +38,28 @@ describe("business diff generation", () => {
     });
   });
 
+  it("does not repeat profile in initial profile stage titles", () => {
+    const diffs = createBusinessDiffs({
+      brokerId: "fp-markets",
+      brokerName: "FP Markets",
+      currentRunId: "run-current",
+      baselineRunId: undefined,
+      baselineSnapshots: [],
+      currentSnapshots: [
+        snapshot({
+          stage: "profile",
+          snapshotJson: { requiredFields: ["first name", "last name"] },
+        }),
+      ],
+    });
+
+    expect(diffs[0]).toMatchObject({
+      category: "profile",
+      title: "Initial profile captured",
+      summary: "Initial profile business requirements captured for baseline comparison.",
+    });
+  });
+
   it("classifies new KYC document requirements as high severity", () => {
     const diffs = createBusinessDiffs({
       brokerId: "fusion-markets",

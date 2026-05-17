@@ -59,13 +59,25 @@ function createInitialDiff({
     stage: current.stage,
     category,
     severity: "low",
-    title: `Initial ${label} profile captured`,
-    summary: `Initial ${label} business profile captured for baseline comparison.`,
+    title: initialDiffTitle(current.stage, label),
+    summary: initialDiffSummary(current.stage, label),
     afterJson: current.snapshotJson,
     evidenceArtifactIds: [],
     decision: "new",
     createdAt: new Date().toISOString(),
   };
+}
+
+function initialDiffTitle(stage: FlowStage, label: string) {
+  return stage === "profile"
+    ? "Initial profile captured"
+    : `Initial ${label} profile captured`;
+}
+
+function initialDiffSummary(stage: FlowStage, label: string) {
+  return stage === "profile"
+    ? "Initial profile business requirements captured for baseline comparison."
+    : `Initial ${label} business profile captured for baseline comparison.`;
 }
 
 function createChangedDiff({

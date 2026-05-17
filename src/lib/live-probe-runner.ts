@@ -220,6 +220,16 @@ export async function runLiveProbe(target: BrokerTarget): Promise<MaterializedLi
           labels: signupStep.detectedLabels,
           artifacts,
         });
+        const profileObservationStep = createSignupProfileObservationStep({
+          preflight,
+          profile: scriptProfile,
+          runId,
+          startedAt: new Date().toISOString(),
+          sequence: steps.length + 1,
+        });
+        if (profileObservationStep) {
+          steps.push(profileObservationStep);
+        }
 
         const task = createHumanTask(
           target,
@@ -614,6 +624,67 @@ export function createLiveProbeObservation(input: {
     }),
   };
 }
+
+export function createSignupProfileObservationStep({
+  preflight,
+  profile,
+  runId,
+  startedAt,
+  sequence,
+}: {
+  preflight: SignupPreflightResult;
+  profile: BrokerScriptProfile;
+  runId: string;
+  startedAt: string;
+  sequence: number;
+}): FlowStep | undefined {
+  if (preflight.status !== "reached" || !hasProfileFormSignals(preflight.labels)) {
+    return undefined;
+  }
+
+  const profileHint = profile.deepFlowHints.find((hint) => hint.stage === "profile");
+  const detectedLabels = [
+    "deep-flow-stage:profile",
+    `broker-stage:${profile.brokerId}:profile`,
+    ...(profileHint ? [`deep-flow-hint:${profileHint.id}`] : []),
+    "profile-form-observed:signup-preflight",
+    ...preflight.labels.filter((label) => !label.startsWith("signup-preflight")),
+  ];
+
+  return {
+    id: `${runId}-step-${sequence}`,
+    runId,
+    stage: "profile",
+    url: preflight.url,
+    status: "passed",
+    startedAt,
+    endedAt: startedAt,
+    detectedLabels: [...new Set(detectedLabels)],
+    notes: "Signup preflight exposed a real profile form schema. No values were entered and no form was submitted.",
+    sensitive: false,
+  };
+}
+
+function hasProfileFormSignals(labels: string[]) {
+  const profileFieldCount = labels.filter((label) => {
+    const field = label.replace(/^(required-field|optional-field):/, "");
+    return label !== field && profileFieldSignals.has(field);
+  }).length;
+  const hasAccountType = labels.some((label) => label.startsWith("account-type:"));
+  return profileFieldCount >= 2 || (profileFieldCount >= 1 && hasAccountType);
+}
+
+const profileFieldSignals = new Set([
+  "first name",
+  "last name",
+  "date of birth",
+  "country",
+  "country of residence",
+  "phone number",
+  "gender",
+  "residential address",
+  "tax residency",
+]);
 
 function labelsForObservation(observation: LiveProbeObservation) {
   return [

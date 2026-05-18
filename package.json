@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "data:reset": "tsx scripts/reset-runtime-data.ts",
     "runner:mock": "tsx src/runner/mock-run.ts",
     "runner:live-probe": "tsx src/runner/live-probe.ts",
     "worker": "tsx src/runner/worker.ts",

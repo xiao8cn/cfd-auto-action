@@ -32,6 +32,15 @@ npm run build
 npx playwright test
 ```
 
+To inspect or clear local run/test data:
+
+```bash
+npm run data:reset
+npm run data:reset -- --confirm
+```
+
+The confirmed reset clears automation runs, flow steps, human tasks, browser sessions, artifact metadata, queues, audit rows, assisted observations, inbox evidence, snapshots/diffs, and local runtime files under `artifacts/`, `browser-sessions/`, and `test-results/`. It preserves broker source/config tables: `broker_targets`, `bestbrokers_snapshots`, and `automation_settings`.
+
 ## Artifact storage
 
 Artifact storage supports two drivers:
